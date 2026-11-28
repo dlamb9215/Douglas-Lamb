@@ -28,14 +28,14 @@ on:
         type: choice
         options: [regular, postseason, both]
       home:
-        description: Home college team (Vanderbilt)
+        description: Home college team (Indiana)
         required: true
-        default: Vanderbilt
+        default: Indiana
         type: string
       away:
-        description: Away college team (Tennessee)
+        description: Away college team (Purdue)
         required: true
-        default: Tennessee
+        default: Purdue
         type: string
       trials:
         description: Monte Carlo trials
