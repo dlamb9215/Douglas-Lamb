@@ -28,14 +28,14 @@ on:
         type: choice
         options: [regular, postseason, both]
       home:
-        description: Home college team (Indiana)
+        description: Home college team (Alabama)
         required: true
-        default: Indiana
+        default: Alabama
         type: string
       away:
-        description: Away college team (Purdue)
+        description: Away college team (Auburn)
         required: true
-        default: Purdue
+        default: Auburn
         type: string
       trials:
         description: Monte Carlo trials
@@ -45,7 +45,7 @@ on:
       game_config_json:
         description: Optional JSON for kickoff, lines/odds, neutral site, sourced pregame checks and player inputs
         required: false
-        default: '{"neutral_site":false,"require_verified_pregame":false,"kickoff":"2026-11-28T18:00:00-06:00"}'
+        default: '{"neutral_site":false,"require_verified_pregame":false,"kickoff":"2026-11-28T18:30:00-06:00"}'
         type: string
 jobs:
   simulate:
