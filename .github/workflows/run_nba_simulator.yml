@@ -108,8 +108,8 @@ jobs:
         id: run_matchup
         if: github.event_name == 'workflow_dispatch'
         env:
-          HOME_TEAM: ${{ inputs.home || 'IND' }}
-          AWAY_TEAM: ${{ inputs.away || 'PHI' }}
+          HOME_TEAM: ${{ inputs.home || 'CLE' }}
+          AWAY_TEAM: ${{ inputs.away || 'MIA' }}
           SPREAD: ${{ inputs.spread || '' }}
           TOTAL: ${{ inputs.total || '' }}
           TRIALS: ${{ inputs.trials || '1000000' }}
