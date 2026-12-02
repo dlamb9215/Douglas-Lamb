@@ -31,6 +31,8 @@ class TestNBADataHub(unittest.TestCase):
                 report = build_report("WAS", "DET", date(2026, 11, 12), str(stats))
         self.assertEqual(report["overall_status"], "simulation_only_missing_inputs")
         self.assertFalse(report["readiness"]["confirmed_lineups"])
+        self.assertFalse(report["readiness"]["official_injuries"])
+        self.assertFalse(report["readiness"]["injury_rows_present"])
         self.assertFalse(report["readiness"]["two_sided_odds"])
         self.assertFalse(report["readiness"]["bet_eligible_data"])
 
@@ -63,7 +65,8 @@ class TestNBADataHub(unittest.TestCase):
                 patch.dict(os.environ, {"ODDS_API_KEY": ""}),
             ):
                 report = build_report("GSW", "TOR", date(2026, 11, 12), str(stats), str(lineup))
-        self.assertTrue(report["readiness"]["official_injuries"])
+        self.assertFalse(report["readiness"]["official_injuries"])
+        self.assertFalse(report["readiness"]["injury_rows_present"])
         self.assertTrue(report["readiness"]["confirmed_lineups"])
 
     def test_espn_bet_two_sided_timestamped_odds_can_satisfy_odds_gate(self):
