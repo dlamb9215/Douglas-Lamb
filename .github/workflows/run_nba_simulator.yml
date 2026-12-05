@@ -290,7 +290,7 @@ jobs:
           }
           with open(".github/nba-simulator-latest-run.json", "w", encoding="utf-8") as handle:
               json.dump(data, handle, indent=2)
-              handle.write("\\n")
+              handle.write("\n")
           PY
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
