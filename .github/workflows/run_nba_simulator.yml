@@ -256,3 +256,49 @@ jobs:
             echo "- Artifact ID: ${ARTIFACT_ID:-not produced}"
             if [ -n "${ARTIFACT_URL:-}" ]; then echo "- Artifact URL: ${ARTIFACT_URL}"; fi
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish latest run pointer for retrieval
+        if: always() && github.event_name == 'workflow_dispatch'
+        env:
+          ARTIFACT_ID: ${{ steps.upload_results.outputs.artifact-id }}
+          HOME_TEAM: ${{ inputs.home }}
+          AWAY_TEAM: ${{ inputs.away }}
+          GAME_DATE: ${{ inputs.game_date }}
+          TRIALS: ${{ inputs.trials }}
+          MAX_TRIALS: ${{ inputs.max_trials }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_NUMBER: ${{ github.run_number }}
+          HEAD_SHA: ${{ github.sha }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          mkdir -p .github
+          python - <<'PY'
+          import json, os
+          data = {
+              "run_id": int(os.environ["RUN_ID"]),
+              "run_number": int(os.environ["RUN_NUMBER"]),
+              "run_attempt": int(os.environ["RUN_ATTEMPT"]),
+              "head_sha": os.environ["HEAD_SHA"],
+              "event": "workflow_dispatch",
+              "home": os.environ.get("HOME_TEAM", ""),
+              "away": os.environ.get("AWAY_TEAM", ""),
+              "game_date": os.environ.get("GAME_DATE", ""),
+              "trials": os.environ.get("TRIALS", ""),
+              "max_trials": os.environ.get("MAX_TRIALS", ""),
+              "artifact_id": int(os.environ["ARTIFACT_ID"]) if os.environ.get("ARTIFACT_ID") else None,
+          }
+          with open(".github/nba-simulator-latest-run.json", "w", encoding="utf-8") as handle:
+              json.dump(data, handle, indent=2)
+              handle.write("\\n")
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .github/nba-simulator-latest-run.json
+          if git diff --cached --quiet; then
+            echo "Latest-run pointer is unchanged."
+          else
+            git commit -m "Publish NBA simulator run retrieval pointer ${RUN_ID}"
+            git pull --rebase origin "${GITHUB_REF_NAME}"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
