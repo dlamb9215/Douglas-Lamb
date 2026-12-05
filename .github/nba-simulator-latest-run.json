@@ -1,0 +1,13 @@
+{
+  "run_id": 47486505265,
+  "run_number": 590,
+  "run_attempt": 1,
+  "head_sha": "95e2fd9123bb51f39955420a83ddb6432d31373b",
+  "event": "workflow_dispatch",
+  "home": "DET",
+  "away": "BOS",
+  "game_date": "2026-12-05",
+  "trials": "1000000",
+  "max_trials": "5000000",
+  "artifact_id": 15917679349
+}
