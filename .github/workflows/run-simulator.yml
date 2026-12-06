@@ -38,12 +38,12 @@ on:
       home:
         description: Home team abbreviation
         required: true
-        default: "CHI"
+        default: "TB"
         type: string
       away:
         description: Away team abbreviation
         required: true
-        default: "JAX"
+        default: "LAC"
         type: string
       trials:
         description: Simulation trials
