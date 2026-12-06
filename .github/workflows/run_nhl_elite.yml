@@ -18,13 +18,13 @@ on:
         required: true
         type: choice
         options: [ANA, BOS, BUF, CAR, CBJ, CGY, CHI, COL, DAL, DET, EDM, FLA, LAK, MIN, MTL, NJD, NSH, NYI, NYR, OTT, PHI, PIT, SEA, SJS, STL, TBL, TOR, UTA, VAN, VGK, WPG, WSH]
-        default: UTA
+        default: LAK
       away:
         description: Away team (MTL for Montreal at Utah)
         required: true
         type: choice
         options: [ANA, BOS, BUF, CAR, CBJ, CGY, CHI, COL, DAL, DET, EDM, FLA, LAK, MIN, NJD, MTL, NSH, NYI, NYR, OTT, PHI, PIT, SEA, SJS, STL, TBL, TOR, UTA, VAN, VGK, WPG, WSH]
-        default: MTL
+        default: FLA
       trials:
         description: Monte Carlo trials
         required: true
@@ -34,7 +34,7 @@ on:
       game_date:
         description: Game date in YYYY-MM-DD
         required: true
-        default: "2026-11-30"
+        default: "2026-12-06"
         type: string
       game_config_json:
         description: Optional JSON for total, seed, confirmed goalie IDs, scratched player IDs, and sportsbook prices with source/timestamp
