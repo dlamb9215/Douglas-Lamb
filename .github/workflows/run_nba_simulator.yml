@@ -26,22 +26,22 @@ on:
       home:
         description: Home team abbreviation
         required: true
-        default: "DET"
+        default: "HOU"
         type: string
       away:
         description: Away team abbreviation
         required: true
-        default: "BOS"
+        default: "PHX"
         type: string
       spread:
         description: Home spread, e.g. -3.5; blank to skip
         required: false
-        default: ""
+        default: "-9.5"
         type: string
       total:
         description: Game total; blank to skip
         required: false
-        default: ""
+        default: "220.5"
         type: string
       trials:
         description: Baseline Monte Carlo trials
@@ -56,7 +56,7 @@ on:
       game_date:
         description: Matchup date YYYY-MM-DD
         required: true
-        default: "2026-12-05"
+        default: "2026-12-06"
         type: string
       game_config_json:
         description: Optional JSON object for sportsbook prices, source/timestamp, confirmed lineups, player-prop lines, rest/travel and other settings; see BETTING_ENGINE_UPGRADE.md
@@ -83,15 +83,15 @@ jobs:
       - name: Build multi-source NBA data readiness report
         if: github.event_name == 'workflow_dispatch'
         env:
-          HOME_TEAM: ${{ inputs.home || 'POR' }}
-          AWAY_TEAM: ${{ inputs.away || 'UTA' }}
+          HOME_TEAM: ${{ inputs.home || 'HOU' }}
+          AWAY_TEAM: ${{ inputs.away || 'PHX' }}
           GAME_DATE: ${{ inputs.game_date || '' }}
           GAME_CONFIG_JSON: ${{ inputs.game_config_json || '{"auto_injuries":true,"auto_odds":true,"espn_bet_odds":false,"player_props":true,"prop_trials":50000,"seed":42,"home_rest":0,"away_rest":0}' }}
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
           SPORTRADAR_API_KEY: ${{ secrets.SPORTRADAR_API_KEY }}
         run: |
           set -euo pipefail
-          if [ -z "$GAME_DATE" ]; then GAME_DATE="2026-12-03"; fi
+          if [ -z "$GAME_DATE" ]; then GAME_DATE="2026-12-06"; fi
           python - <<'PY'
           import json, os
           raw = os.environ.get("GAME_CONFIG_JSON", "").strip()
@@ -108,8 +108,8 @@ jobs:
         id: run_matchup
         if: github.event_name == 'workflow_dispatch'
         env:
-          HOME_TEAM: ${{ inputs.home || 'POR' }}
-          AWAY_TEAM: ${{ inputs.away || 'UTA' }}
+          HOME_TEAM: ${{ inputs.home || 'HOU' }}
+          AWAY_TEAM: ${{ inputs.away || 'PHX' }}
           SPREAD: ${{ inputs.spread || '' }}
           TOTAL: ${{ inputs.total || '' }}
           TRIALS: ${{ inputs.trials || '1000000' }}
@@ -130,7 +130,7 @@ jobs:
           PY
           CONFIG=nba-game-config.json
           get_config() { jq -r "$1 // empty" "$CONFIG"; }
-          if [ -z "$GAME_DATE" ]; then GAME_DATE="2026-12-03"; fi
+          if [ -z "$GAME_DATE" ]; then GAME_DATE="2026-12-06"; fi
           HOME_REST="$(jq -r '.home_rest // 2' "$CONFIG")"
           AWAY_REST="$(jq -r '.away_rest // 2' "$CONFIG")"
           HOME_TRAVEL="$(jq -r '.home_travel // 0' "$CONFIG")"
@@ -219,7 +219,7 @@ jobs:
           fi
           PLAYER_PROPS="$(jq -r '.player_props // true' "$CONFIG")"
           if [ "$PLAYER_PROPS" != "true" ]; then echo "Player props disabled by game_config_json."; exit 0; fi
-          if [ -z "$GAME_DATE" ]; then GAME_DATE="2026-12-03"; fi
+          if [ -z "$GAME_DATE" ]; then GAME_DATE="2026-12-06"; fi
           PROP_TRIALS="$(jq -r '.prop_trials // 50000' "$CONFIG")"
           args=(--home "$HOME_TEAM" --away "$AWAY_TEAM" --date "$GAME_DATE" --season 2027 --trials "$PROP_TRIALS" --output nba-player-projections.json)
           if [ -s confirmed-lineups.json ]; then args+=(--lineups-json confirmed-lineups.json); fi
