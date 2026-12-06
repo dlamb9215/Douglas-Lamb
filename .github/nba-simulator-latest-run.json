@@ -1,13 +1,13 @@
 {
-  "run_id": 47614287190,
-  "run_number": 603,
+  "run_id": 47615011751,
+  "run_number": 605,
   "run_attempt": 1,
-  "head_sha": "a20ec1f2eb132c476b6aaae76028d4a9da80e618",
+  "head_sha": "d0e6986616ea429d01db7d306d864e3285111f7b",
   "event": "workflow_dispatch",
-  "home": "OKC",
-  "away": "LAL",
+  "home": "DEN",
+  "away": "SAC",
   "game_date": "2026-12-06",
   "trials": "1000000",
   "max_trials": "5000000",
-  "artifact_id": 15972961652
+  "artifact_id": 15973310691
 }
