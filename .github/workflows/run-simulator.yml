@@ -38,12 +38,12 @@ on:
       home:
         description: Home team abbreviation
         required: true
-        default: "DEN"
+        default: "ARI"
         type: string
       away:
         description: Away team abbreviation
         required: true
-        default: "MIA"
+        default: "PHI"
         type: string
       trials:
         description: Simulation trials
