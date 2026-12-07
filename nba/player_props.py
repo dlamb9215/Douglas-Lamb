@@ -597,8 +597,35 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
                 or _player_name_key(row.get("player", "")) not in roster_keys.get(row.get("team"), set())
             ]
             if bad_rows:
-                warnings.append("Official injury rows failed roster validation; all injury designations are treated as unverified: " + "; ".join(bad_rows))
-                injury_status_map = {}
+                # Do not publish even provisional player projections from a
+                # contaminated injury feed. Ignoring mismatched rows would leave
+                # players with unknown availability in the candidate pool and
+                # could make the output look like a usable slate.
+                warnings.append(
+                    "Player projections withheld: official injury rows failed current-roster "
+                    "validation for " + "; ".join(bad_rows) +
+                    ". Correct the report parser/source mapping and rerun."
+                )
+                return {
+                    "mode": "withheld_invalid_injury_roster",
+                    "bet_eligible": False,
+                    "game_date": game_date.isoformat(),
+                    "home": team_codes[0],
+                    "away": team_codes[1],
+                    "season": season,
+                    "trials_per_player": trials,
+                    "source": "ESPN public roster and historical player game logs",
+                    "injury_report_source": injury_source,
+                    "injury_report_url": injury_url,
+                    "retrieved_at": datetime.now(timezone.utc).isoformat(),
+                    "teams": {team: [] for team in team_codes},
+                    "warnings": warnings,
+                    "limitations": [
+                        "No player projections are emitted while any official injury row is assigned to a player outside that team's current roster.",
+                        "Resolve the injury-report parsing/team-assignment mismatch and rerun before using player props.",
+                        "Confirmed lineups and game-specific minutes are still required for betting-eligible projections.",
+                    ],
+                }
         else:
             warnings.append("Official NBA injury report source was not verified; player availability is unknown.")
     except (RuntimeError, OSError, ValueError) as exc:
