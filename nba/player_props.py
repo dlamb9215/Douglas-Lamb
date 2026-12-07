@@ -565,7 +565,7 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
         "PROVISIONAL ONLY: no confirmed game-specific starting lineups or minutes were supplied.",
         "Player availability may be unknown; verify the latest official NBA injury report before using any projection.",
         "Historical per-minute rates do not model confirmed rotations, matchup adjustments, role changes, or teammate absences.",
-        "No player-prop sportsbook lines are attached. These are projections, not betting recommendations."
+        "DraftKings lines are attached only when SportsGameOdds returns a current two-sided market; missing markets remain unpriced."
     ]
     injury_status_map = {}
     injury_source = "unavailable"
@@ -651,12 +651,15 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
         "source": "ESPN public roster and historical player game logs",
         "injury_report_source": injury_source, "injury_report_url": injury_url,
         "retrieved_at": datetime.now(timezone.utc).isoformat(),
-        "teams": teams, "warnings": warnings,
+        "teams": teams,
+        "best_two_props_by_team": select_best_two_props(teams),
+        "prop_ranking_note": "Best two priced props per team are ranked by no-vig edge when both DraftKings sides are available; otherwise they are ranked by model probability only.",
+        "warnings": warnings,
         "limitations": [
-            "Not a confirmed active-player list or confirmed lineup.",
-            "Projected minutes are historical baselines only.",
-            "No ESPN BET/theScore Bet player-prop odds or lines are fetched in this mode.",
-            "Do not use for betting decisions; the strict confirmed-lineup and market-price gates remain separate."
+            "Not a confirmed active-player list or confirmed lineup; every projection remains bet_eligible=false.",
+            "Projected minutes are historical season/recent baselines, not confirmed game-specific rotations.",
+            "DraftKings lines and over/under probabilities are shown only for matching players and verified two-sided markets returned by SportsGameOdds.",
+            "Questionable, Doubtful, Out, or unverified availability must be checked against the latest official report before any betting decision."
         ]
     }
 
