@@ -181,6 +181,42 @@ Memphis Grizzlies Morant, Ja Out Injury/Illness - Left Hamstring Strain
         )
         self.assertEqual(result["team_submission"]["GS"], "NOT YET SUBMITTED")
 
+    def test_complete_structured_table_is_not_overridden_by_interleaved_text(self):
+        import sys
+        from types import SimpleNamespace
+        from nba.injuries import fetch_official_injuries
+
+        table = [
+            ["Date", "Time", "Matchup", "Team", "Player", "Status", "Reason"],
+            ["12/07/2026", "07:00 (ET)", "MIA@IND", "Indiana Pacers", "—", "—", ""],
+            ["", "", "", "Miami Heat", "—", "—", ""],
+        ]
+
+        class FakePage:
+            def extract_tables(self, table_settings=None):
+                return [table]
+
+        class FakeDocument:
+            pages = [FakePage()]
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+
+        fake_pdfplumber = SimpleNamespace(open=lambda stream: FakeDocument())
+        with (
+            patch("nba.injuries.latest_report_url", return_value="https://example.test/report.pdf"),
+            patch("nba.injuries._get", return_value=b"%PDF-test"),
+            patch.dict(sys.modules, {"pdfplumber": fake_pdfplumber}),
+            patch("nba.injuries.parse_report_text") as text_parser,
+        ):
+            result = fetch_official_injuries(date(2026, 12, 7), "IND", "MIA", 2027)
+
+        self.assertEqual(result["source"], "NBA official injury report")
+        self.assertEqual(result["player_statuses"], [])
+        self.assertEqual(result["team_submission"], {"IND": "SUBMITTED", "MIA": "SUBMITTED"})
+        text_parser.assert_not_called()
+
     def test_uses_labeled_espn_fallback_when_official_site_is_blocked(self):
         import json
         payload = {"injuries": [{
