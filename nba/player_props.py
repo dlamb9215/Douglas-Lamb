@@ -551,6 +551,111 @@ def build_matchup_player_projections(home: str, away: str, game_date: date, seas
         ],
     }
 
+
+def build_provisional_matchup_projections(home: str, away: str, game_date: date,
+                                          season: int = 2027, trials: int = 50000,
+                                          seed: int = 42) -> dict[str, Any]:
+    """Produce clearly non-betting historical-baseline projections without lineup confirmation."""
+    aliases = {"GSW": "GS", "NOP": "NO", "NYK": "NY", "SAS": "SA", "UTA": "UTAH", "WAS": "WSH"}
+    team_codes = [aliases.get(home.upper(), home.upper()), aliases.get(away.upper(), away.upper())]
+    warnings = [
+        "PROVISIONAL ONLY: no confirmed game-specific starting lineups or minutes were supplied.",
+        "Player availability may be unknown; verify the latest official NBA injury report before using any projection.",
+        "Historical per-minute rates do not model confirmed rotations, matchup adjustments, role changes, or teammate absences.",
+        "No player-prop sportsbook lines are attached. These are projections, not betting recommendations."
+    ]
+    injury_status_map = {}
+    injury_source = "unavailable"
+    injury_url = None
+    try:
+        injury = fetch_official_injuries(game_date, home, away, season)
+        injury_source = injury.get("source", "unknown")
+        injury_url = injury.get("report_url")
+        if injury_source == "NBA official injury report":
+            submissions = injury.get("team_submission", {})
+            for team in team_codes:
+                if submissions.get(team) != "SUBMITTED":
+                    warnings.append(f"{team} official injury submission is not confirmed; availability remains unknown.")
+            injury_status_map = {
+                (row.get("team"), _player_name_key(row.get("player", ""))): row.get("status")
+                for row in injury.get("player_statuses", [])
+                if row.get("team") in team_codes
+            }
+            # Validate every official injury row against the correct current roster before trusting any status.
+            rosters_for_validation = {team: fetch_roster(team) for team in team_codes}
+            roster_keys = {
+                team: {_player_name_key(p.get("name", "")) for p in roster}
+                for team, roster in rosters_for_validation.items()
+            }
+            bad_rows = [
+                f"{row.get('player')} ({row.get('team')})"
+                for row in injury.get("player_statuses", [])
+                if row.get("team") not in roster_keys
+                or _player_name_key(row.get("player", "")) not in roster_keys.get(row.get("team"), set())
+            ]
+            if bad_rows:
+                warnings.append("Official injury rows failed roster validation; all injury designations are treated as unverified: " + "; ".join(bad_rows))
+                injury_status_map = {}
+        else:
+            warnings.append("Official NBA injury report source was not verified; player availability is unknown.")
+    except (RuntimeError, OSError, ValueError) as exc:
+        warnings.append(f"Official injury report unavailable ({exc}); player availability is unknown.")
+
+    teams = {}
+    for team_code in team_codes:
+        try:
+            roster = fetch_roster(team_code)
+        except (RuntimeError, OSError, ValueError) as exc:
+            warnings.append(f"Could not retrieve {team_code} roster: {exc}")
+            teams[team_code] = []
+            continue
+        projections = []
+        for player in roster:
+            if not player.get("active", False):
+                continue
+            status = injury_status_map.get((team_code, _player_name_key(player.get("name", ""))))
+            # Exclude only verified unavailable designations. Questionable/Doubtful are omitted
+            # from this provisional list to avoid presenting uncertain participants as likely players.
+            if status in EXCLUDED_STATUSES:
+                continue
+            try:
+                time.sleep(0.25)
+                games = fetch_player_gamelog(player["id"], season, game_date)
+                projection = project_player(
+                    player, games, status, trials,
+                    seed + int(player["id"]) % 100000
+                )
+                if projection:
+                    projection["availability"] = (
+                        "listed available/probable in official report" if status in {"Available", "Probable"}
+                        else "not confirmed; check official report and lineup"
+                    )
+                    projection["bet_eligible"] = False
+                    projection["warnings"] = [
+                        "Minutes are a historical season/recent blend, not a confirmed game-specific rotation projection.",
+                        "Availability and starting status are not confirmed by this projection."
+                    ]
+                    projections.append(projection)
+            except (RuntimeError, ValueError) as exc:
+                warnings.append(f"Skipped {player.get('name')} ({team_code}): {exc}")
+        teams[team_code] = sorted(projections, key=lambda row: row["projected_minutes"], reverse=True)
+    return {
+        "mode": "provisional_projection_only",
+        "bet_eligible": False,
+        "game_date": game_date.isoformat(), "home": team_codes[0], "away": team_codes[1],
+        "season": season, "trials_per_player": trials,
+        "source": "ESPN public roster and historical player game logs",
+        "injury_report_source": injury_source, "injury_report_url": injury_url,
+        "retrieved_at": datetime.now(timezone.utc).isoformat(),
+        "teams": teams, "warnings": warnings,
+        "limitations": [
+            "Not a confirmed active-player list or confirmed lineup.",
+            "Projected minutes are historical baselines only.",
+            "No ESPN BET/theScore Bet player-prop odds or lines are fetched in this mode.",
+            "Do not use for betting decisions; the strict confirmed-lineup and market-price gates remain separate."
+        ]
+    }
+
 def main():
     parser = argparse.ArgumentParser(description="Generate experimental NBA player points/rebounds/assists projections")
     parser.add_argument("--home", required=True)
@@ -561,7 +666,8 @@ def main():
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--output", default="nba-player-projections.json")
     parser.add_argument("--lines-json", default="", help="Optional JSON mapping lowercase player names to points/rebounds/assists/pra lines")
-    parser.add_argument("--lineups-json", default="", help="Required for player props: JSON with confirmed game-specific lineups and minutes")
+    parser.add_argument("--lineups-json", default="", help="Confirmed game-specific lineups and minutes")
+    parser.add_argument("--provisional", action="store_true", help="Emit historical-baseline player projections without confirmed lineups; never betting eligible")
     args = parser.parse_args()
     lines = {}
     if args.lines_json:
@@ -574,7 +680,7 @@ def main():
         lineups = json.loads(Path(args.lineups_json).read_text(encoding="utf-8"))
         if not isinstance(lineups, dict):
             parser.error("--lineups-json must contain an object with source, confirmed_at and teams")
-    result = build_matchup_player_projections(args.home, args.away, date.fromisoformat(args.date), args.season, args.trials, args.seed, lines, lineups)
+    if args.provisional:\n        result = build_provisional_matchup_projections(args.home, args.away, date.fromisoformat(args.date), args.season, args.trials, args.seed)\n    else:\n        result = build_matchup_player_projections(args.home, args.away, date.fromisoformat(args.date), args.season, args.trials, args.seed, lines, lineups)
     Path(args.output).write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(result, indent=2))
 
