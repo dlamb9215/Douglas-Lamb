@@ -145,11 +145,15 @@ def fetch_player_prop_lines(home: str, away: str, game_date: date, api_key: str,
     for (player_key, stat, _line), row in grouped.items():
         if row.get("over_odds") is None or row.get("under_odds") is None:
             continue
-        lines.setdefault(player_key, {})[stat] = {
+        market = {
             key: row[key] for key in (
                 "line", "over_odds", "under_odds", "book", "source", "quoted_at"
             )
         }
+        # Keep team identity in the primary key to prevent cross-team quote joins.
+        lines.setdefault(f"{row['team']}:{player_key}", {})[stat] = market
+        # Preserve legacy name lookup for existing integrations.
+        lines.setdefault(player_key, {}).setdefault(stat, market)
         complete += 1
 
     return lines, {
