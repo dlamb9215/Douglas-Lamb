@@ -75,7 +75,7 @@ jobs:
       - name: Install dependencies
         run: python -m pip install --upgrade pip -r requirements-nba.txt PyYAML
       - name: Run NBA and shared betting-engine tests
-        run: python -m unittest -v nba.test_simulator nba.test_backtest nba.test_data_quality nba.test_data_hub nba.test_schedule nba.test_odds nba.test_espn_odds nba.test_injuries nba.test_player_props nba.test_player_props_backtest nba.test_prediction_ledger nba.test_settle_ledger betting_engine.test_decision betting_engine.test_integrations
+        run: python -m unittest -v nba.test_simulator nba.test_backtest nba.test_data_quality nba.test_data_hub nba.test_schedule nba.test_odds nba.test_espn_odds nba.test_injuries nba.test_player_props nba.test_player_prop_odds nba.test_player_props_backtest nba.test_prediction_ledger nba.test_settle_ledger betting_engine.test_decision betting_engine.test_integrations
       - name: Require refreshed NBA data
         run: |
           test -s nba/team_stats.json
@@ -205,6 +205,8 @@ jobs:
           AWAY_TEAM: ${{ inputs.away }}
           GAME_DATE: ${{ inputs.game_date }}
           TRIALS: ${{ inputs.trials }}
+          SPORTSGAMEODDS_API_KEY: ${{ secrets.SPORTSGAMEODDS_API_KEY }}
+          SPORTSGAMEODDS_BOOKMAKER: draftkings
         run: |
           set -euo pipefail
           CONFIG=nba-game-config.json
