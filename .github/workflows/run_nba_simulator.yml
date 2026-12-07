@@ -26,12 +26,12 @@ on:
       home:
         description: Home team abbreviation
         required: true
-        default: "ATL"
+        default: "NOP"
         type: string
       away:
         description: Away team abbreviation
         required: true
-        default: "BOS"
+        default: "GSW"
         type: string
       spread:
         description: Home spread, e.g. -3.5; blank to skip
@@ -56,10 +56,10 @@ on:
       game_date:
         description: Matchup date YYYY-MM-DD
         required: true
-        default: "2026-12-08"
+        default: "2026-12-07"
         type: string
       game_config_json:
-        description: 'JSON config. For confirmed props include confirmed_lineups_json with source, confirmed_at (ISO-8601), and teams ATL/BOS each listing exactly five starters: { "Player Name": {"starter":true,"confirmed":true,"status":"available","minutes":34,"minutes_sd":3} }. Add all confirmed rotation players with minutes as needed. Without fresh confirmed lineups, player props are provisional only; see BETTING_ENGINE_UPGRADE.md.'
+        description: 'JSON config. For confirmed props include confirmed_lineups_json with source, confirmed_at (ISO-8601), and teams NOP/GSW each listing exactly five starters: { "Player Name": {"starter":true,"confirmed":true,"status":"available","minutes":34,"minutes_sd":3} }. Add all confirmed rotation players with minutes as needed. Without fresh confirmed lineups, player props are provisional only; see BETTING_ENGINE_UPGRADE.md.'
         required: false
         default: '{"auto_injuries":true,"auto_odds":false,"espn_bet_odds":true,"player_props":true,"prop_trials":50000,"seed":42,"home_rest":0,"away_rest":0}'
         type: string
@@ -83,15 +83,15 @@ jobs:
       - name: Build multi-source NBA data readiness report
         if: github.event_name == 'workflow_dispatch'
         env:
-          HOME_TEAM: ${{ inputs.home || 'CHI' }}
-          AWAY_TEAM: ${{ inputs.away || 'BKN' }}
+          HOME_TEAM: ${{ inputs.home || 'NOP' }}
+          AWAY_TEAM: ${{ inputs.away || 'GSW' }}
           GAME_DATE: ${{ inputs.game_date || '' }}
           GAME_CONFIG_JSON: ${{ inputs.game_config_json || '{"auto_injuries":true,"auto_odds":false,"espn_bet_odds":true,"player_props":true,"prop_trials":50000,"seed":42,"home_rest":0,"away_rest":0}' }}
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
           SPORTRADAR_API_KEY: ${{ secrets.SPORTRADAR_API_KEY }}
         run: |
           set -euo pipefail
-          if [ -z "$GAME_DATE" ]; then GAME_DATE="2026-12-08"; fi
+          if [ -z "$GAME_DATE" ]; then GAME_DATE="2026-12-07"; fi
           python - <<'PY'
           import json, os
           raw = os.environ.get("GAME_CONFIG_JSON", "").strip()
