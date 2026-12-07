@@ -463,6 +463,42 @@ def select_best_two_props(teams):
     return selected
 
 
+
+def select_provisional_prop_watchlist(teams, limit_per_team=5):
+    """Rank historical-baseline prop candidates for research; never betting eligible."""
+    watchlists = {}
+    for team, players in teams.items():
+        candidates = []
+        for player in players:
+            for stat, projection in player.get("projections", {}).items():
+                line = projection.get("line")
+                over_p = projection.get("over_probability")
+                under_p = projection.get("under_probability")
+                if line is None or over_p is None or under_p is None:
+                    continue
+                market = projection.get("market") or {}
+                for side, probability, odds_key in (
+                    ("OVER", over_p, "over_odds"), ("UNDER", under_p, "under_odds")
+                ):
+                    candidates.append({
+                        "team": team,
+                        "player": player.get("player"),
+                        "stat": stat.upper(),
+                        "side": side,
+                        "line": line,
+                        "model_probability": probability,
+                        "odds": market.get(odds_key),
+                        "book": market.get("book") or market.get("source"),
+                        "availability": player.get("availability", "unconfirmed"),
+                        "projected_minutes": player.get("projected_minutes"),
+                        "minutes_source": player.get("minutes_source", "historical baseline"),
+                        "bet_eligible": False,
+                        "ranking_basis": "historical-baseline model probability only; not a betting recommendation",
+                    })
+        candidates.sort(key=lambda row: row["model_probability"], reverse=True)
+        watchlists[team] = candidates[:limit_per_team]
+    return watchlists
+
 def build_matchup_player_projections(home: str, away: str, game_date: date, season: int = 2027,
                                      trials: int = 50000, seed: int = 42,
                                      lines_by_player: dict[str, dict[str, float]] | None = None,
@@ -692,7 +728,8 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
         "retrieved_at": datetime.now(timezone.utc).isoformat(),
         "teams": teams,
         "best_two_props_by_team": select_best_two_props(teams),
-        "prop_ranking_note": "Best two priced props per team are ranked by no-vig edge when both DraftKings sides are available; otherwise they are ranked by model probability only.",
+        "provisional_prop_watchlist_by_team": select_provisional_prop_watchlist(teams),
+        "prop_ranking_note": "Confirmed best-two shortlist remains gated by confirmed availability/minutes; provisional watchlist is historical-baseline research only and never betting eligible.",
         "warnings": warnings,
         "limitations": [
             "Not a confirmed active-player list or confirmed lineup; every projection remains bet_eligible=false.",
