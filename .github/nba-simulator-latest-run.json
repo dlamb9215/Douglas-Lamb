@@ -1,13 +1,13 @@
 {
-  "run_id": 47719755561,
-  "run_number": 625,
+  "run_id": 47720572742,
+  "run_number": 627,
   "run_attempt": 1,
-  "head_sha": "9dedd893c2b5e9e6c8292d3ddadf66529d195abd",
+  "head_sha": "9198847c550a844c13659e30188d30320dbff1f3",
   "event": "workflow_dispatch",
-  "home": "TOR",
-  "away": "CHA",
+  "home": "CHI",
+  "away": "BKN",
   "game_date": "2026-12-07",
   "trials": "1000000",
   "max_trials": "5000000",
-  "artifact_id": 16017256544
+  "artifact_id": 16017825726
 }
