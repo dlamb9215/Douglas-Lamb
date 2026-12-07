@@ -165,15 +165,30 @@ def fetch_roster(team: str) -> list[dict[str, Any]]:
             f"ESPN roster team mismatch: requested {requested} ({expected_label}), "
             f"received {returned_code}"
         )
+    # Only traverse the roster's athletes collection. Walking the entire
+    # response can accidentally collect player references from unrelated
+    # nested metadata and assign them to this team.
+    roster_nodes = payload.get("athletes")
+    if not isinstance(roster_nodes, list) or not roster_nodes:
+        raise RuntimeError(f"ESPN roster has no athletes collection for {team}")
     players = {}
-    for raw in _walk_players(payload):
+    for raw in _walk_players(roster_nodes):
+        # If ESPN includes an athlete-level team tag, it must agree with the
+        # requested team. The top-level team object alone is not sufficient.
+        raw_team = raw.get("team") if isinstance(raw.get("team"), dict) else {}
+        raw_code = str(raw_team.get("abbreviation") or raw.get("teamAbbreviation") or "").upper()
+        if raw_code and raw_code not in expected_codes:
+            continue
         pid = str(raw["id"])
         position = raw.get("position") or {}
         if isinstance(position, dict):
             position = position.get("abbreviation", "")
+        name = raw.get("fullName") or raw.get("displayName")
+        if not name:
+            continue
         players[pid] = {
             "id": pid,
-            "name": raw.get("fullName") or raw.get("displayName"),
+            "name": name,
             "position": str(position or ""),
             "active": raw.get("active", True) is not False,
             "team_code": requested,
@@ -349,6 +364,7 @@ def project_player(player: dict[str, Any], games: list[dict[str, Any]], injury_s
         "projected_minutes": projected_minutes,
         "minutes_source": "confirmed game-specific input" if confirmed_minutes is not None else "unconfirmed historical baseline",
         "confirmed_minutes_sd": confirmed_minutes_sd,
+        "availability_confirmed": confirmed_minutes is not None,
         "injury_status": injury_status or "No designation in official report",
         "projections": projections,
         "warnings": ["Projected minutes are a recent/season statistical blend, not a confirmed rotation or starting-lineup projection."],
@@ -420,7 +436,7 @@ def select_best_two_props(teams):
                         sportsbook=market.get("source") or market.get("book") or "",
                         quoted_at=market.get("quoted_at") or market.get("checked_at_utc") or "",
                         data_ready=int(player.get("games_used") or 0) >= MIN_GAMES,
-                        availability_confirmed=True,
+                        availability_confirmed=player.get("availability_confirmed") is True,
                         calibration_ready=False,
                         notes="Player passed explicit confirmed-lineup/minutes and official injury-report gates; NBA player-prop dispersion and edge calibration remain experimental.",
                     )
