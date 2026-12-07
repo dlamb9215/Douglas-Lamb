@@ -23,7 +23,7 @@ from betting_engine.integrations import evaluate_two_way_market
 
 SITE = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba"
 WEB = "https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba"
-ALIASES = {"GS": "GSW", "NO": "NOP", "NY": "NYK", "SA": "SAS", "UTAH": "UTA", "WSH": "WAS"}
+ALIASES = {"GSW": "GS", "NOP": "NO", "NYK": "NY", "SAS": "SA", "UTA": "UTAH", "WAS": "WSH"}
 EXCLUDED_STATUSES = {"Out", "Doubtful", "Questionable"}
 MIN_GAMES = 5
 MIN_AVERAGE_MINUTES = 10.0
