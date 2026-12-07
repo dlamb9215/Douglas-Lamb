@@ -157,9 +157,9 @@ def fetch_roster(team: str) -> list[dict[str, Any]]:
     # ESPN's roster endpoint can return a valid JSON payload for an unexpected
     # team slug. Never silently attach those players to the requested team.
     root_team = payload.get("team") if isinstance(payload.get("team"), dict) else {}
-    returned_code = str(root_team.get("abbreviation") or root_team.get("shortDisplayName") or "").upper()
+    returned_code = str(root_team.get("abbreviation") or "").upper()
     expected_codes = {requested, ALIASES.get(requested, requested)}
-    if returned_code and returned_code not in expected_codes:
+    if not returned_code or returned_code not in expected_codes:
         expected_label = "/".join(sorted(expected_codes))
         raise RuntimeError(
             f"ESPN roster team mismatch: requested {requested} ({expected_label}), "
@@ -181,6 +181,22 @@ def fetch_roster(team: str) -> list[dict[str, Any]]:
     if not players:
         raise RuntimeError(f"ESPN roster returned no player records for {team}")
     return [players[key] for key in sorted(players)]
+
+
+def _player_lines_for_team(lines: dict[str, Any], team_code: str, player_name: str) -> dict[str, Any] | None:
+    """Prefer team-qualified live markets and reject quotes tagged to another team."""
+    team_key = f"{team_code.upper()}:{player_name.casefold()}"
+    qualified = lines.get(team_key)
+    if isinstance(qualified, dict):
+        return qualified
+    legacy = lines.get(player_name.casefold())
+    if not isinstance(legacy, dict):
+        return None
+    if any(isinstance(spec, dict) and spec.get("team") and
+           str(spec.get("team")).upper() != team_code.upper()
+           for spec in legacy.values()):
+        return None
+    return legacy
 
 def _minutes(value: Any) -> float | None:
     if value is None:
@@ -523,7 +539,7 @@ def build_matchup_player_projections(home: str, away: str, game_date: date, seas
             try:
                 time.sleep(0.25)
                 games = fetch_player_gamelog(player["id"], season, game_date)
-                player_lines = (lines_by_player or {}).get(player["name"].casefold())
+                player_lines = _player_lines_for_team(lines_by_player or {}, team_code, player["name"])
                 projection = project_player(player, games, status, trials,
                     seed + int(player["id"]) % 100000, player_lines, minutes, minutes_sd)
                 if projection:
