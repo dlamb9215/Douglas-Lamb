@@ -680,7 +680,8 @@ def main():
         lineups = json.loads(Path(args.lineups_json).read_text(encoding="utf-8"))
         if not isinstance(lineups, dict):
             parser.error("--lineups-json must contain an object with source, confirmed_at and teams")
-    if args.provisional:\n        result = build_provisional_matchup_projections(args.home, args.away, date.fromisoformat(args.date), args.season, args.trials, args.seed)\n    else:\n        result = build_matchup_player_projections(args.home, args.away, date.fromisoformat(args.date), args.season, args.trials, args.seed, lines, lineups)
+    if args.provisional:
+        result = build_provisional_matchup_projections(args.home, args.away, date.fromisoformat(args.date), args.season, args.trials, args.seed)\n    else:\n        result = build_matchup_player_projections(args.home, args.away, date.fromisoformat(args.date), args.season, args.trials, args.seed, lines, lineups)
     Path(args.output).write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(result, indent=2))
 
