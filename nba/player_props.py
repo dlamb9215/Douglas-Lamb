@@ -17,6 +17,8 @@ from pathlib import Path
 from typing import Any
 
 from nba.injuries import fetch_official_injuries
+from nba.player_prop_odds import fetch_player_prop_lines
+import os
 from betting_engine.integrations import evaluate_two_way_market
 
 SITE = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba"
@@ -554,7 +556,8 @@ def build_matchup_player_projections(home: str, away: str, game_date: date, seas
 
 def build_provisional_matchup_projections(home: str, away: str, game_date: date,
                                           season: int = 2027, trials: int = 50000,
-                                          seed: int = 42) -> dict[str, Any]:
+                                          seed: int = 42,
+                                          lines_by_player: dict[str, dict[str, Any]] | None = None) -> dict[str, Any]:
     """Produce clearly non-betting historical-baseline projections without lineup confirmation."""
     aliases = {"GSW": "GS", "NOP": "NO", "NYK": "NY", "SAS": "SA", "UTA": "UTAH", "WAS": "WSH"}
     team_codes = [aliases.get(home.upper(), home.upper()), aliases.get(away.upper(), away.upper())]
@@ -621,9 +624,10 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
             try:
                 time.sleep(0.25)
                 games = fetch_player_gamelog(player["id"], season, game_date)
+                player_lines = (lines_by_player or {}).get(player["name"].casefold())
                 projection = project_player(
                     player, games, status, trials,
-                    seed + int(player["id"]) % 100000
+                    seed + int(player["id"]) % 100000, player_lines
                 )
                 if projection:
                     projection["availability"] = (
@@ -680,10 +684,33 @@ def main():
         lineups = json.loads(Path(args.lineups_json).read_text(encoding="utf-8"))
         if not isinstance(lineups, dict):
             parser.error("--lineups-json must contain an object with source, confirmed_at and teams")
+    game_day = date.fromisoformat(args.date)
+    bookmaker = os.getenv("SPORTSGAMEODDS_BOOKMAKER", "draftkings")
+    try:
+        live_lines, odds_metadata = fetch_player_prop_lines(
+            args.home, args.away, game_day,
+            os.getenv("SPORTSGAMEODDS_API_KEY", ""), bookmaker
+        )
+    except RuntimeError as exc:
+        live_lines, odds_metadata = {}, {
+            "status": "unavailable", "provider": "SportsGameOdds",
+            "bookmaker": bookmaker, "error": str(exc)
+        }
+    for player_name, markets in live_lines.items():
+        lines.setdefault(player_name, {}).update(markets)
     if args.provisional:
-        result = build_provisional_matchup_projections(args.home, args.away, date.fromisoformat(args.date), args.season, args.trials, args.seed)
+        result = build_provisional_matchup_projections(
+            args.home, args.away, game_day, args.season, args.trials, args.seed, lines
+        )
     else:
-        result = build_matchup_player_projections(args.home, args.away, date.fromisoformat(args.date), args.season, args.trials, args.seed, lines, lineups)
+        result = build_matchup_player_projections(
+            args.home, args.away, game_day, args.season, args.trials, args.seed, lines, lineups
+        )
+    result["player_prop_odds"] = odds_metadata
+    if odds_metadata.get("status") != "available":
+        result.setdefault("warnings", []).append(
+            "No verified two-sided DraftKings player-prop lines were retrieved; model projections may still be shown without sportsbook comparisons."
+        )
     Path(args.output).write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(result, indent=2))
 
