@@ -338,6 +338,27 @@ def parse_report_tables(tables: list[list[list[Any]]], teams: set[str], game_dat
     return {"players": rows, "team_submission": submissions, "target_game_found": target_game_found}
 
 
+def _tables_contain_target_game(tables: list[list[list[Any]]], teams: set[str], game_date: date) -> bool:
+    """Detect the requested date/matchup in extracted table cells, even if row parsing failed.
+
+    This is a fail-closed guard: if structured cells show the target game but the
+    table parser cannot preserve Team/Player associations, do not replace them
+    with linear PDF text, which can interleave the NBA report's side-by-side columns.
+    """
+    target = {TEAM_CODE_ALIASES.get(code.upper(), code.upper()) for code in teams}
+    matchup_tokens = {
+        "@".join(sorted(target)),
+        "@".join(sorted(target, reverse=True)),
+    }
+    date_token = game_date.strftime("%m/%d/%Y")
+    values = [
+        re.sub(r"\\s+", " ", str(cell or "")).strip()
+        for table in tables for row in (table or []) for cell in (row or [])
+    ]
+    joined = " ".join(values).upper().replace(" ", "")
+    return date_token in joined and any(token in joined for token in matchup_tokens)
+
+
 def _espn_injury_fallback(game_date: date, target_teams: set[str]) -> dict[str, Any]:
     """Third-party fallback used only when the NBA-hosted report is inaccessible."""
     url = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/injuries"
@@ -441,7 +462,19 @@ def fetch_official_injuries(game_date: date, home: str, away: str, season: int =
             parsed.get("target_game_found")
             and len(parsed.get("team_submission", {})) == len(target_teams)
         )
-        if not structured_matchup_complete:
+        structured_target_hint = _tables_contain_target_game(extracted_tables, target_teams, game_date)
+        if not structured_matchup_complete and structured_target_hint:
+            # Structured cells prove this exact game is present, but the parser
+            # could not reliably map the Team/Player columns. Never fall back to
+            # linear text here: its two-column reading order caused cross-team
+            # assignments (for example, Warriors players attached to Miami).
+            parsed = {
+                "players": [],
+                "team_submission": {},
+                "target_game_found": True,
+            }
+            extraction_mode = "structured_table_incomplete_fail_closed"
+        elif not structured_matchup_complete:
             reader = PdfReader(io.BytesIO(pdf))
             candidates = []
             for mode in ("layout", "plain"):
@@ -492,6 +525,10 @@ def fetch_official_injuries(game_date: date, home: str, away: str, season: int =
                 "Questionable and Doubtful players are not treated as confirmed active.",
                 "This report does not confirm starters or minutes projections.",
                 "Team point adjustments are not inferred from status labels; player impact must be modeled separately.",
+            *(
+                ["Structured PDF cells identified the requested game but Team/Player row associations could not be verified; player statuses were withheld rather than risk assigning an injury to the wrong team."]
+                if extraction_mode == "structured_table_incomplete_fail_closed" else []
+            ),
             ],
         }
     except (RuntimeError, OSError, ValueError, urllib.error.URLError) as official_error:
