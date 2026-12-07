@@ -108,8 +108,8 @@ jobs:
         id: run_matchup
         if: github.event_name == 'workflow_dispatch'
         env:
-          HOME_TEAM: ${{ inputs.home || 'CHI' }}
-          AWAY_TEAM: ${{ inputs.away || 'BKN' }}
+          HOME_TEAM: ${{ inputs.home || 'NOP' }}
+          AWAY_TEAM: ${{ inputs.away || 'GSW' }}
           SPREAD: ${{ inputs.spread || '' }}
           TOTAL: ${{ inputs.total || '' }}
           TRIALS: ${{ inputs.trials || '1000000' }}
@@ -130,7 +130,7 @@ jobs:
           PY
           CONFIG=nba-game-config.json
           get_config() { jq -r "$1 // empty" "$CONFIG"; }
-          if [ -z "$GAME_DATE" ]; then GAME_DATE="2026-12-08"; fi
+          if [ -z "$GAME_DATE" ]; then GAME_DATE="2026-12-07"; fi
           HOME_REST="$(jq -r '.home_rest // 2' "$CONFIG")"
           AWAY_REST="$(jq -r '.away_rest // 2' "$CONFIG")"
           HOME_TRAVEL="$(jq -r '.home_travel // 0' "$CONFIG")"
