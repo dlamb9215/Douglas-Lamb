@@ -120,7 +120,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && steps.run_matchup.outcome == 'success'
         env:
           RUN_ID: ${{ github.run_id }}
-          GAME_DATE: ${{ inputs.game_date || '' }}
+          GAME_DATE: ${{ inputs.game_date || '2026-12-07' }}
         run: |
           set -euo pipefail
           if [[ -z "$GAME_DATE" ]]; then GAME_DATE="$(TZ=America/New_York date +%F)"; fi
