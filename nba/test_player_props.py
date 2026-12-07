@@ -220,6 +220,22 @@ class TestNBAPlayerProps(unittest.TestCase):
         self.assertIsNotNone(result[0]["ev_per_100"])
 
 
+    def test_provisional_watchlist_includes_research_candidates_but_never_eligible(self):
+        from nba.player_props import select_provisional_prop_watchlist
+        teams = {"GS": [{
+            "player": "Test Guard", "availability": "not confirmed",
+            "projected_minutes": 31.0, "minutes_source": "historical baseline",
+            "projections": {"points": {
+                "line": 19.5, "over_probability": 64.0, "under_probability": 36.0,
+                "market": {"book": "DraftKings", "over_odds": -110, "under_odds": -110},
+            }},
+        }]}
+        result = select_provisional_prop_watchlist(teams)
+        self.assertEqual(result["GS"][0]["player"], "Test Guard")
+        self.assertEqual(result["GS"][0]["side"], "OVER")
+        self.assertFalse(result["GS"][0]["bet_eligible"])
+        self.assertIn("historical-baseline", result["GS"][0]["ranking_basis"])
+
     def test_best_two_props_excludes_unconfirmed_player_availability(self):
         from nba.player_props import select_best_two_props
         teams = {"BOS": [{
