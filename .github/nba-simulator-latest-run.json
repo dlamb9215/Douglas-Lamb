@@ -1,13 +1,13 @@
 {
-  "run_id": 47776463261,
-  "run_number": 673,
+  "run_id": 47776972875,
+  "run_number": 674,
   "run_attempt": 1,
-  "head_sha": "39e04846886bf8796c010668592b60a9f387fe79",
+  "head_sha": "4e3441f83852ab5fdc9980dac7cb64ac8d76710f",
   "event": "workflow_dispatch",
   "home": "NOP",
   "away": "GSW",
   "game_date": "2026-12-07",
   "trials": "1000000",
   "max_trials": "5000000",
-  "artifact_id": 16041031652
+  "artifact_id": 16040347284
 }
