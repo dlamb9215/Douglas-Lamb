@@ -219,6 +219,18 @@ class TestNBAPlayerProps(unittest.TestCase):
         self.assertGreater(result[0]["edge_percentage_points"], 0)
         self.assertIsNotNone(result[0]["ev_per_100"])
 
+
+    def test_best_two_props_excludes_unconfirmed_player_availability(self):
+        from nba.player_props import select_best_two_props
+        teams = {"BOS": [{
+            "player": "Provisional Player", "availability_confirmed": False, "games_used": 20,
+            "projections": {"points": {
+                "line": 20.5, "over_probability": 90.0, "under_probability": 10.0,
+                "market": {"over_odds": -110, "under_odds": -110, "book": "DraftKings"},
+            }},
+        }]}
+        self.assertEqual(select_best_two_props(teams)["BOS"], [])
+
     def test_numeric_and_structured_market_lines_are_supported(self):
         from nba.player_props import _market_line
         self.assertEqual(_market_line(22.5), (22.5, {}))
