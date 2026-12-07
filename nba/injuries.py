@@ -433,9 +433,15 @@ def fetch_official_injuries(game_date: date, home: str, away: str, season: int =
             # cannot handle the NBA report's multi-column layout.
             parsed = {"players": [], "team_submission": {}, "target_game_found": False}
             extraction_mode = "pdfplumber_unavailable"
-        if (not parsed.get("target_game_found")
-                or len(parsed.get("team_submission", {})) != len(target_teams)
-                or not parsed.get("players")):
+        # Structured PDF table rows preserve the explicit Team column. If the
+        # requested matchup and both team submissions were found, do not replace
+        # those rows with linear text extraction: NBA's side-by-side PDF layout
+        # can interleave players from adjacent games and attach them to the wrong team.
+        structured_matchup_complete = (
+            parsed.get("target_game_found")
+            and len(parsed.get("team_submission", {})) == len(target_teams)
+        )
+        if not structured_matchup_complete:
             reader = PdfReader(io.BytesIO(pdf))
             candidates = []
             for mode in ("layout", "plain"):
