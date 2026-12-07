@@ -24,6 +24,30 @@ class TestNBAPlayerProps(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "roster team mismatch"):
                 fetch_roster("WSH")
 
+    def test_pelicans_roster_uses_espn_canonical_no_slug(self):
+        from unittest.mock import patch
+        from nba.player_props import fetch_roster
+        payload = {
+            "team": {"abbreviation": "NO"},
+            "athletes": [{"id": "1", "fullName": "Example Pelican"}],
+        }
+        with patch("nba.player_props._get_json", return_value=payload) as get_json:
+            roster = fetch_roster("NO")
+        self.assertIn("/teams/no/roster", get_json.call_args.args[0])
+        self.assertEqual(roster[0]["team_code"], "NO")
+
+    def test_pelicans_modern_alias_normalizes_to_espn_no(self):
+        from unittest.mock import patch
+        from nba.player_props import fetch_roster
+        payload = {
+            "team": {"abbreviation": "NO"},
+            "athletes": [{"id": "1", "fullName": "Example Pelican"}],
+        }
+        with patch("nba.player_props._get_json", return_value=payload) as get_json:
+            roster = fetch_roster("NOP")
+        self.assertIn("/teams/no/roster", get_json.call_args.args[0])
+        self.assertEqual(roster[0]["team_code"], "NOP")
+
     def test_roster_endpoint_accepts_espn_canonical_alias(self):
         from unittest.mock import patch
         from nba.player_props import fetch_roster
