@@ -200,14 +200,14 @@ class TestNBAPlayerProps(unittest.TestCase):
     def test_best_two_props_per_team_rank_by_no_vig_edge(self):
         from nba.player_props import select_best_two_props
         teams = {"BOS": [
-            {"player": "A", "projections": {
+            {"player": "A", "availability_confirmed": True, "projections": {
                 "points": {"line": 20.5, "over_probability": 65.0, "under_probability": 35.0,
                            "market": {"over_odds": -110, "under_odds": -110, "book": "ESPN BET"}},
                 "rebounds": {"line": 8.5, "over_probability": 55.0, "under_probability": 45.0,
                              "market": {"over_odds": -110, "under_odds": -110, "book": "ESPN BET"}},
                 "assists": {"line": None, "over_probability": None, "under_probability": None},
             }},
-            {"player": "B", "projections": {
+            {"player": "B", "availability_confirmed": True, "projections": {
                 "pra": {"line": 30.5, "over_probability": 62.0, "under_probability": 38.0,
                         "market": {"over_odds": -110, "under_odds": -110, "book": "ESPN BET"}},
             }},
