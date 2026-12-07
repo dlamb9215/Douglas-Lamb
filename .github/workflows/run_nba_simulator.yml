@@ -26,12 +26,12 @@ on:
       home:
         description: Home team abbreviation
         required: true
-        default: "CHI"
+        default: "ATL"
         type: string
       away:
         description: Away team abbreviation
         required: true
-        default: "BKN"
+        default: "BOS"
         type: string
       spread:
         description: Home spread, e.g. -3.5; blank to skip
@@ -56,10 +56,10 @@ on:
       game_date:
         description: Matchup date YYYY-MM-DD
         required: true
-        default: "2026-12-07"
+        default: "2026-12-08"
         type: string
       game_config_json:
-        description: 'JSON config. For confirmed props include confirmed_lineups_json with source, confirmed_at (ISO-8601), and teams CHI/BKN each listing exactly five starters: { "Player Name": {"starter":true,"confirmed":true,"status":"available","minutes":34,"minutes_sd":3} }. Add all confirmed rotation players with minutes as needed. Without fresh confirmed lineups, player props are provisional only; see BETTING_ENGINE_UPGRADE.md.'
+        description: 'JSON config. For confirmed props include confirmed_lineups_json with source, confirmed_at (ISO-8601), and teams ATL/BOS each listing exactly five starters: { "Player Name": {"starter":true,"confirmed":true,"status":"available","minutes":34,"minutes_sd":3} }. Add all confirmed rotation players with minutes as needed. Without fresh confirmed lineups, player props are provisional only; see BETTING_ENGINE_UPGRADE.md.'
         required: false
         default: '{"auto_injuries":true,"auto_odds":false,"espn_bet_odds":true,"player_props":true,"prop_trials":50000,"seed":42,"home_rest":0,"away_rest":0}'
         type: string
@@ -91,7 +91,7 @@ jobs:
           SPORTRADAR_API_KEY: ${{ secrets.SPORTRADAR_API_KEY }}
         run: |
           set -euo pipefail
-          if [ -z "$GAME_DATE" ]; then GAME_DATE="2026-12-07"; fi
+          if [ -z "$GAME_DATE" ]; then GAME_DATE="2026-12-08"; fi
           python - <<'PY'
           import json, os
           raw = os.environ.get("GAME_CONFIG_JSON", "").strip()
@@ -130,7 +130,7 @@ jobs:
           PY
           CONFIG=nba-game-config.json
           get_config() { jq -r "$1 // empty" "$CONFIG"; }
-          if [ -z "$GAME_DATE" ]; then GAME_DATE="2026-12-07"; fi
+          if [ -z "$GAME_DATE" ]; then GAME_DATE="2026-12-08"; fi
           HOME_REST="$(jq -r '.home_rest // 2' "$CONFIG")"
           AWAY_REST="$(jq -r '.away_rest // 2' "$CONFIG")"
           HOME_TRAVEL="$(jq -r '.home_travel // 0' "$CONFIG")"
@@ -216,7 +216,7 @@ jobs:
           fi
           PLAYER_PROPS="$(jq -r '.player_props // true' "$CONFIG")"
           if [ "$PLAYER_PROPS" != "true" ]; then echo "Player props disabled by game_config_json."; exit 0; fi
-          if [ -z "$GAME_DATE" ]; then GAME_DATE="2026-12-07"; fi
+          if [ -z "$GAME_DATE" ]; then GAME_DATE="2026-12-08"; fi
           PROP_TRIALS="$(jq -r '.prop_trials // 50000' "$CONFIG")"
           args=(--home "$HOME_TEAM" --away "$AWAY_TEAM" --date "$GAME_DATE" --season 2027 --trials "$PROP_TRIALS" --output nba-player-projections.json)
           if [ -s confirmed-lineups.json ]; then args+=(--lineups-json confirmed-lineups.json); else args+=(--provisional); fi
