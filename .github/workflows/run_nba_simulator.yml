@@ -210,19 +210,14 @@ jobs:
           CONFIG=nba-game-config.json
           if [ ! -s "$CONFIG" ]; then echo "No matchup config was generated; skipping props."; exit 0; fi
           if [ ! -s nba-data-readiness.json ]; then
-            echo "PLAYER PROPS BLOCKED: data-readiness report is missing." | tee player-prop-readiness.txt
-            exit 0
-          fi
-          if ! jq -e '.readiness.official_injuries == true and .readiness.injury_roster_consistent == true and .readiness.confirmed_lineups == true' nba-data-readiness.json >/dev/null; then
-            echo "PLAYER PROPS BLOCKED: official injury submissions, roster validation, and confirmed game-specific lineups are all required." | tee player-prop-readiness.txt
-            exit 0
+            echo "Player data-readiness report missing; provisional output will be explicitly marked." | tee player-prop-readiness.txt
           fi
           PLAYER_PROPS="$(jq -r '.player_props // true' "$CONFIG")"
           if [ "$PLAYER_PROPS" != "true" ]; then echo "Player props disabled by game_config_json."; exit 0; fi
           if [ -z "$GAME_DATE" ]; then GAME_DATE="2026-12-07"; fi
           PROP_TRIALS="$(jq -r '.prop_trials // 50000' "$CONFIG")"
           args=(--home "$HOME_TEAM" --away "$AWAY_TEAM" --date "$GAME_DATE" --season 2027 --trials "$PROP_TRIALS" --output nba-player-projections.json)
-          if [ -s confirmed-lineups.json ]; then args+=(--lineups-json confirmed-lineups.json); fi
+          if [ -s confirmed-lineups.json ]; then args+=(--lineups-json confirmed-lineups.json); else args+=(--provisional); fi
           if jq -e '.player_prop_lines_json != null' "$CONFIG" >/dev/null; then
             jq -c '.player_prop_lines_json' "$CONFIG" > player-prop-lines.json
             args+=(--lines-json player-prop-lines.json)
