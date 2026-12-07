@@ -414,6 +414,13 @@ def select_best_two_props(teams):
     for team, players in teams.items():
         candidates = []
         for player in players:
+            # Historical/provisional projections may be retained in the artifact
+            # for research, but they must never be promoted into the "best props"
+            # shortlist until player availability and game-specific minutes are
+            # explicitly confirmed. The shared betting engine independently
+            # applies its calibration and market gates after this filter.
+            if player.get("availability_confirmed") is not True:
+                continue
             for stat, projection in player.get("projections", {}).items():
                 line = projection.get("line")
                 over_p, under_p = projection.get("over_probability"), projection.get("under_probability")
