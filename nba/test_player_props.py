@@ -97,7 +97,7 @@ class TestNBAPlayerProps(unittest.TestCase):
         }
         with patch("nba.player_props._get_json", return_value=payload) as get_json:
             roster = fetch_roster("NOP")
-        self.assertIn("/teams/no/roster", get_json.call_args.args[0])
+        self.assertIn("/teams/no/roster", get_json.call_args_list[0].args[0])
         self.assertEqual(roster[0]["team_code"], "NOP")
 
     def test_roster_endpoint_accepts_espn_canonical_alias(self):
