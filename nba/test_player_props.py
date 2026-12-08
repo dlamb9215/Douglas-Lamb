@@ -53,9 +53,60 @@ class TestNBAPlayerProps(unittest.TestCase):
     def test_roster_fails_closed_when_official_source_unavailable(self):
         from unittest.mock import patch
         from nba.player_props import fetch_roster
-        with patch("nba.player_props._get_nba_stats_json", side_effect=RuntimeError("blocked")):
-            with self.assertRaisesRegex(RuntimeError, "official roster request failed|blocked"):
+        with (
+            patch("nba.player_props._get_nba_stats_json", side_effect=RuntimeError("blocked")),
+            patch("nba.player_props._fetch_espn_roster", side_effect=RuntimeError("ESPN unavailable")),
+        ):
+            with self.assertRaisesRegex(RuntimeError, "verified ESPN roster fallback also failed"):
                 fetch_roster("ATL")
+
+
+    def test_roster_falls_back_to_team_verified_espn_roster(self):
+        from unittest.mock import patch
+        from nba.player_props import fetch_roster
+        payload = {
+            "team": {"abbreviation": "ATL"},
+            "athletes": [
+                {"id": str(i), "fullName": f"Atlanta Player {i}", "position": {"abbreviation": "G"}}
+                for i in range(12)
+            ],
+        }
+        with (
+            patch("nba.player_props._get_nba_stats_json", side_effect=RuntimeError("NBA Stats timeout")),
+            patch("nba.player_props._get_json", return_value=payload),
+        ):
+            roster = fetch_roster("ATL", 2027)
+        self.assertEqual(len(roster), 12)
+        self.assertTrue(all(p["gamelog_provider"] == "ESPN" for p in roster))
+        self.assertTrue(all(p["team_code"] == "ATL" for p in roster))
+
+    def test_espn_roster_fallback_rejects_wrong_team_identity(self):
+        from unittest.mock import patch
+        from nba.player_props import fetch_roster
+        payload = {"team": {"abbreviation": "BOS"}, "athletes": [
+            {"id": str(i), "fullName": f"Player {i}"} for i in range(12)
+        ]}
+        with (
+            patch("nba.player_props._get_nba_stats_json", side_effect=RuntimeError("timeout")),
+            patch("nba.player_props._get_json", return_value=payload),
+        ):
+            with self.assertRaisesRegex(RuntimeError, "team identity mismatch"):
+                fetch_roster("ATL", 2027)
+
+    def test_espn_player_gamelog_uses_espn_roster_id(self):
+        from unittest.mock import patch
+        from nba.player_props import fetch_player_gamelog
+        payload = {
+            "labels": ["MIN", "REB", "AST", "PTS"],
+            "events": {"1": {"gameDate": "2026-12-01T00:00Z", "opponent": {"abbreviation": "BOS"}}},
+            "seasonTypes": [{"displayName": "2026-27 Regular Season", "categories": [
+                {"events": [{"eventId": "1", "stats": ["32", "5", "6", "24"]}]}
+            ]}],
+        }
+        with patch("nba.player_props._get_json", return_value=payload) as get_json:
+            rows = fetch_player_gamelog("espn-123", 2027, provider="ESPN")
+        self.assertIn("/athletes/espn-123/gamelog?", get_json.call_args.args[0])
+        self.assertEqual(rows[0]["points"], 24)
 
     def test_roster_rejects_implausible_roster_size(self):
         from unittest.mock import patch
