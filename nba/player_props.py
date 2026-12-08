@@ -667,6 +667,14 @@ def build_matchup_player_projections(home: str, away: str, game_date: date, seas
             "warnings": warnings + ["Player props withheld: official NBA injury report is not verified."],
             "limitations": ["No player projections are produced unless both official team submissions and every parsed player/team assignment are validated."],
         }
+    if injury.get("player_statuses_verified") is False:
+        return {
+            "game_date": game_date.isoformat(), "home": team_codes[0], "away": team_codes[1],
+            "season": season, "trials_per_player": trials, "teams": empty_teams,
+            "source": "NBA official injury report; player rows not structurally verified",
+            "warnings": warnings + ["Player props withheld: official PDF player/team rows could not be verified from structured Team columns."],
+            "limitations": ["Do not infer player availability from team-submission markers alone."],
+        }
     submissions = injury.get("team_submission", {})
     missing_submissions = [team for team in team_codes if submissions.get(team) != "SUBMITTED"]
     if missing_submissions:
@@ -777,6 +785,9 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
         injury_source = injury.get("source", "unknown")
         injury_url = injury.get("report_url")
         if injury_source == "NBA official injury report":
+            if injury.get("player_statuses_verified") is False:
+                warnings.append("Official injury PDF player rows were not structurally verified; all player availability is unknown for this provisional run.")
+                injury_status_map = {}
             submissions = injury.get("team_submission", {})
             missing_submissions = [team for team in team_codes if submissions.get(team) != "SUBMITTED"]
             for team in missing_submissions:
