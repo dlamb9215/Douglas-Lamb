@@ -59,7 +59,7 @@ on:
         default: "2026-12-08"
         type: string
       game_config_json:
-        description: 'JSON config. For confirmed props include confirmed_lineups_json with source, confirmed_at (ISO-8601), and teams ATL/BOS each listing exactly five starters: { "Player Name": {"starter":true,"confirmed":true,"status":"available","minutes":34,"minutes_sd":3} }. Add all confirmed rotation players with minutes as needed. Without fresh confirmed lineups, player props are provisional only; see BETTING_ENGINE_UPGRADE.md.'
+        description: 'JSON config. Optional projected_lineups_json: source, projected_at (ISO-8601), teams with projected starters/rotation and minutes; estimates remain provisional. confirmed_lineups_json is separate and must be official, fresh, and confirmed to unlock eligibility. Without confirmed inputs, props are research-only.'
         required: false
         default: '{"auto_injuries":true,"auto_odds":false,"espn_bet_odds":true,"player_props":true,"prop_trials":50000,"seed":42,"home_rest":0,"away_rest":0}'
         type: string
