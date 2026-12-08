@@ -148,7 +148,9 @@ Memphis Grizzlies Morant, Ja Out Injury/Illness - Left Hamstring Strain
         self.assertEqual(result["source"], "NBA official injury report")
         self.assertEqual(result["pdf_text_extraction"], "layout")
         self.assertEqual(result["team_submission"], {"PHI": "SUBMITTED", "TOR": "SUBMITTED"})
-        self.assertEqual(len(result["player_statuses"]), 2)
+        self.assertEqual(result["player_statuses"], [])
+        self.assertFalse(result["player_statuses_verified"])
+        self.assertTrue(any("could not be verified" in warning for warning in result["warnings"]))
 
     def test_drops_player_rows_for_teams_not_submitted_for_target_game(self):
         from nba.injuries import fetch_official_injuries
@@ -175,10 +177,8 @@ Memphis Grizzlies Morant, Ja Out Injury/Illness - Left Hamstring Strain
             patch("nba.injuries.parse_report_text", return_value=parsed),
         ):
             result = fetch_official_injuries(date(2026, 11, 19), "GSW", "MEM", 2027)
-        self.assertEqual(
-            [(row["team"], row["player"]) for row in result["player_statuses"]],
-            [("MEM", "Ja Morant")]
-        )
+        self.assertEqual(result["player_statuses"], [])
+        self.assertFalse(result["player_statuses_verified"])
         self.assertEqual(result["team_submission"]["GS"], "NOT YET SUBMITTED")
 
     def test_complete_structured_table_is_not_overridden_by_interleaved_text(self):
@@ -214,6 +214,7 @@ Memphis Grizzlies Morant, Ja Out Injury/Illness - Left Hamstring Strain
 
         self.assertEqual(result["source"], "NBA official injury report")
         self.assertEqual(result["player_statuses"], [])
+        self.assertTrue(result["player_statuses_verified"])
         self.assertEqual(result["team_submission"], {"IND": "SUBMITTED", "MIA": "SUBMITTED"})
         text_parser.assert_not_called()
 
@@ -251,6 +252,7 @@ Memphis Grizzlies Morant, Ja Out Injury/Illness - Left Hamstring Strain
 
         self.assertEqual(result["pdf_text_extraction"], "structured_table_incomplete_fail_closed")
         self.assertEqual(result["player_statuses"], [])
+        self.assertFalse(result["player_statuses_verified"])
         self.assertTrue(result["warnings"][-1].startswith("Structured PDF cells identified"))
         text_parser.assert_not_called()
 
@@ -270,6 +272,7 @@ Memphis Grizzlies Morant, Ja Out Injury/Illness - Left Hamstring Strain
         self.assertIn("third-party fallback", result["source"])
         self.assertEqual(result["player_statuses"][0]["status"], "Out")
         self.assertEqual(result["player_statuses"][0]["team"], "LAL")
+        self.assertFalse(result["player_statuses_verified"])
         self.assertTrue(any("Official NBA injury source unavailable" in w for w in result["warnings"]))
 
     def test_espn_fallback_does_not_treat_unknown_status_as_available(self):
