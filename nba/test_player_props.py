@@ -333,7 +333,7 @@ class TestNBAPlayerProps(unittest.TestCase):
         self.assertEqual(market["book"], "ESPN BET")
 
 
-    def test_provisional_props_blocked_when_official_injury_row_has_wrong_team(self):
+    def test_provisional_props_mark_availability_unknown_when_injury_rows_have_wrong_team(self):
         from unittest.mock import patch
         injury = {
             "source": "NBA official injury report",
@@ -356,16 +356,17 @@ class TestNBAPlayerProps(unittest.TestCase):
             patch("nba.player_props.fetch_official_injuries", return_value=injury),
             patch("nba.player_props.fetch_roster", side_effect=lambda team, season=2027: rosters[team]),
             patch("nba.injuries._espn_injury_fallback", return_value=fallback),
+            patch("nba.player_props.fetch_player_gamelog", return_value=[]),
         ):
             result = __import__("nba.player_props", fromlist=["build_provisional_matchup_projections"]).build_provisional_matchup_projections(
                 "ATL", "BOS", date(2026, 12, 8)
             )
-        self.assertEqual(result["mode"], "blocked_data_quality")
+        self.assertEqual(result["mode"], "provisional_projection_only")
         self.assertEqual(result["teams"], {"ATL": [], "BOS": []})
         self.assertFalse(result["bet_eligible"])
-        self.assertTrue(any("roster validation" in warning for warning in result["warnings"]))
+        self.assertTrue(any("failed NBA-roster validation" in warning for warning in result["warnings"]))
 
-    def test_provisional_props_blocked_when_official_team_report_not_submitted(self):
+    def test_provisional_props_mark_availability_unknown_when_official_team_report_not_submitted(self):
         from unittest.mock import patch
         injury = {
             "source": "NBA official injury report",
@@ -382,14 +383,16 @@ class TestNBAPlayerProps(unittest.TestCase):
             patch("nba.player_props.fetch_official_injuries", return_value=injury),
             patch("nba.player_props.fetch_roster", side_effect=lambda team, season=2027: rosters[team]),
             patch("nba.injuries._espn_injury_fallback", side_effect=RuntimeError("test feed unavailable")),
+            patch("nba.player_props.fetch_player_gamelog", return_value=[]),
         ):
             result = __import__("nba.player_props", fromlist=["build_provisional_matchup_projections"]).build_provisional_matchup_projections(
                 "ATL", "BOS", date(2026, 12, 8)
             )
-        self.assertEqual(result["mode"], "blocked_data_quality")
+        self.assertEqual(result["mode"], "provisional_projection_only")
         self.assertEqual(result["teams"], {"ATL": [], "BOS": []})
         self.assertFalse(result["bet_eligible"])
         self.assertTrue(any("unsubmitted team report" in warning for warning in result["warnings"]))
+        self.assertTrue(any("availability is unknown" in warning for warning in result["warnings"]))
 
 
     def test_render_prop_summary_displays_candidates_and_provisional_gate(self):
