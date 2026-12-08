@@ -793,8 +793,9 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
     if projected_lineups is not None:
         try:
             stamp = datetime.fromisoformat(str(projected_lineups["projected_at"]).replace("Z", "+00:00"))
-            if stamp.tzinfo is None or (datetime.now(timezone.utc) - stamp.astimezone(timezone.utc)) > timedelta(hours=12):
-                raise ValueError("projected_at must be timezone-aware and no older than 12 hours")
+            age = datetime.now(timezone.utc) - stamp.astimezone(timezone.utc) if stamp.tzinfo else None
+            if stamp.tzinfo is None or age < -timedelta(minutes=5) or age > timedelta(hours=12):
+                raise ValueError("projected_at must be timezone-aware, not future-dated, and no older than 12 hours")
             if not str(projected_lineups.get("source", "")).strip():
                 raise ValueError("projected lineup source is required")
             projected_teams = projected_lineups.get("teams", {})
