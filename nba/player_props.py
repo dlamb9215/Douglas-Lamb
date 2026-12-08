@@ -680,7 +680,29 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
             # the same current team rosters before trusting its team assignment.
             if missing_submissions or bad_rows:
                 from nba.injuries import _espn_injury_fallback
-                fallback = _espn_injury_fallback(game_date, set(team_codes))
+                try:
+                    fallback = _espn_injury_fallback(game_date, set(team_codes))
+                except Exception as fallback_error:
+                    reason = []
+                    if missing_submissions:
+                        reason.append("unsubmitted team report(s): " + ", ".join(missing_submissions))
+                    if bad_rows:
+                        reason.append("official injury rows failed team-roster validation")
+                    return {
+                        "mode": "blocked_data_quality",
+                        "bet_eligible": False,
+                        "game_date": game_date.isoformat(), "home": team_codes[0], "away": team_codes[1],
+                        "season": season, "trials_per_player": trials,
+                        "source": "ESPN public roster and historical player game logs",
+                        "injury_report_source": injury_source, "injury_report_url": injury_url,
+                        "retrieved_at": datetime.now(timezone.utc).isoformat(),
+                        "teams": {team: [] for team in team_codes},
+                        "best_two_props_by_team": {team: [] for team in team_codes},
+                        "provisional_prop_watchlist_by_team": {team: [] for team in team_codes},
+                        "warnings": warnings + ["Player projections blocked: " + "; ".join(reason)
+                                                + f"; ESPN injury fallback unavailable ({fallback_error})."],
+                        "limitations": ["Provisional projections require an independently retrievable injury feed when the official PDF fails validation."],
+                    }
                 fallback_rows = fallback.get("player_statuses", [])
                 fallback_bad_rows = [
                     f"{row.get('player')} ({row.get('team')})"
