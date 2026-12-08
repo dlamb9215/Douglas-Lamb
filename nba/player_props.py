@@ -651,9 +651,9 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
         injury_url = injury.get("report_url")
         if injury_source == "NBA official injury report":
             submissions = injury.get("team_submission", {})
-            for team in team_codes:
-                if submissions.get(team) != "SUBMITTED":
-                    warnings.append(f"{team} official injury submission is not confirmed; availability remains unknown.")
+            missing_submissions = [team for team in team_codes if submissions.get(team) != "SUBMITTED"]
+            for team in missing_submissions:
+                warnings.append(f"{team} official injury submission is not confirmed; availability remains unknown.")
             injury_status_map = {
                 (row.get("team"), _player_name_key(row.get("player", ""))): row.get("status")
                 for row in injury.get("player_statuses", [])
@@ -673,7 +673,33 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
             ]
             if bad_rows:
                 warnings.append("Official injury rows failed roster validation; all injury designations are treated as unverified: " + "; ".join(bad_rows))
-                injury_status_map = {}
+            # Never publish a roster-wide provisional watchlist when the injury
+            # report is incomplete or its player/team assignments are suspect.
+            # Clearing the status map and continuing would incorrectly include
+            # players who may be OUT, and can make a bad team assignment look valid.
+            if missing_submissions or bad_rows:
+                reason = []
+                if missing_submissions:
+                    reason.append("unsubmitted team report(s): " + ", ".join(missing_submissions))
+                if bad_rows:
+                    reason.append("injury rows failed team-roster validation")
+                return {
+                    "mode": "blocked_data_quality",
+                    "bet_eligible": False,
+                    "game_date": game_date.isoformat(), "home": team_codes[0], "away": team_codes[1],
+                    "season": season, "trials_per_player": trials,
+                    "source": "ESPN public roster and historical player game logs plus NBA official injury report",
+                    "injury_report_source": injury_source, "injury_report_url": injury_url,
+                    "retrieved_at": datetime.now(timezone.utc).isoformat(),
+                    "teams": {team: [] for team in team_codes},
+                    "best_two_props_by_team": {team: [] for team in team_codes},
+                    "provisional_prop_watchlist_by_team": {team: [] for team in team_codes},
+                    "warnings": warnings + ["Player projections blocked: " + "; ".join(reason) + "."],
+                    "limitations": [
+                        "No player list is emitted when official injury submissions or player-to-team assignments fail validation.",
+                        "Refresh the official report and current team rosters before generating provisional projections.",
+                    ],
+                }
         else:
             warnings.append("Official NBA injury report source was not verified; player availability is unknown.")
     except (RuntimeError, OSError, ValueError) as exc:
