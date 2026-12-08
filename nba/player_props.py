@@ -944,7 +944,9 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
                     )
                     projection["bet_eligible"] = False
                     projection["warnings"] = [
-                        "Minutes are a historical season/recent blend, not a confirmed game-specific rotation projection.",
+                        ("Minutes use a supplied projected rotation estimate, not a confirmed game-specific assignment."
+                         if isinstance(projected_entry, dict)
+                         else "Minutes are a historical season/recent blend, not a confirmed game-specific rotation projection."),
                         "Availability and starting status are not confirmed by this projection."
                     ]
                     projections.append(projection)
@@ -969,7 +971,8 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
         "warnings": warnings,
         "limitations": [
             "Not a confirmed active-player list or confirmed lineup; every projection remains bet_eligible=false.",
-            "Projected minutes are historical season/recent baselines, not confirmed game-specific rotations.",
+            ("Projected minutes are supplied rotation estimates, not confirmed game-specific rotations."
+             if projected_lineups else "Projected minutes are historical season/recent baselines, not confirmed game-specific rotations."),
             "DraftKings lines and over/under probabilities are shown only for matching players and verified two-sided markets returned by SportsGameOdds.",
             "Questionable, Doubtful, Out, or unverified availability must be checked against the latest official report before any betting decision."
         ]
