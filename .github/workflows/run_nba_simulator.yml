@@ -237,10 +237,12 @@ jobs:
           GITHUB_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-          if [ -s nba-player-projections.json ] && [ -s nba-data-readiness.json ]; then
+          if [ -s nba-player-projections.json ] && [ -s nba-data-readiness.json ] \
+             && jq -e '.retrieved_at != null' nba-player-projections.json >/dev/null \
+             && jq -e '.sources.schedule_rest.event.event_id != null and .sources.schedule_rest.event.start_time != null' nba-data-readiness.json >/dev/null; then
             python -m nba.player_prop_ledger --payload nba-player-projections.json --readiness nba-data-readiness.json --ledger nba/ledger/player_props.csv
           else
-            echo "Player prop or readiness artifact missing; no player-prop forecast archived."
+            echo "Player-prop timestamp or scheduled event missing; no forecast archived."
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
