@@ -266,6 +266,7 @@ def parse_report_tables(tables: list[list[list[Any]]], teams: set[str], game_dat
     current_date: date | None = None
     current_matchup: set[str] | None = None
     current_team: str | None = None
+    explicit_team_rows: set[str] = set()
     target_game_found = False
 
     def clean(value: Any) -> str:
@@ -325,6 +326,8 @@ def parse_report_tables(tables: list[list[list[Any]]], teams: set[str], game_dat
                 if current_team is None:
                     code = TEAM_CODE_ALIASES.get(team_value.upper(), team_value.upper())
                     current_team = code if code in set(TEAM_NAMES.values()) else None
+            if current_date == game_date and current_matchup == target and current_team in target:
+                explicit_team_rows.add(current_team)
             if current_date != game_date or current_matchup != target:
                 continue
             if "NOT YET SUBMITTED" in " ".join(cells).upper():
@@ -345,7 +348,12 @@ def parse_report_tables(tables: list[list[list[Any]]], teams: set[str], game_dat
         for code in target:
             submissions.setdefault(code, "SUBMITTED")
     rows = [row for row in rows if submissions.get(row["team"]) == "SUBMITTED"]
-    return {"players": rows, "team_submission": submissions, "target_game_found": target_game_found}
+    return {
+        "players": rows,
+        "team_submission": submissions,
+        "target_game_found": target_game_found,
+        "explicit_team_rows_verified": target_game_found and explicit_team_rows == target,
+    }
 
 
 def _tables_contain_target_game(tables: list[list[list[Any]]], teams: set[str], game_date: date) -> bool:
@@ -471,6 +479,7 @@ def fetch_official_injuries(game_date: date, home: str, away: str, season: int =
         # can interleave players from adjacent games and attach them to the wrong team.
         structured_matchup_complete = (
             parsed.get("target_game_found")
+            and parsed.get("explicit_team_rows_verified") is True
             and len(parsed.get("team_submission", {})) == len(target_teams)
         )
         structured_target_hint = _tables_contain_target_game(extracted_tables, target_teams, game_date)
