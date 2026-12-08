@@ -62,8 +62,8 @@ class TestNBAPlayerProps(unittest.TestCase):
         athlete_profile = {"id": "10", "displayName": "Wrong Team Player",
                            "team": {"$ref": "https://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/teams/2"}}
         with patch("nba.player_props._get_json", side_effect=[roster_payload, athlete_profile]):
-            roster = fetch_roster("ATL")
-        self.assertEqual(roster, [])
+            with self.assertRaisesRegex(RuntimeError, "no direct player records"):
+                fetch_roster("ATL")
 
     def test_roster_rejects_explicit_cross_team_athlete(self):
         from unittest.mock import patch
