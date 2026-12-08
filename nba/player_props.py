@@ -456,7 +456,10 @@ def fetch_player_gamelog(player_id: str, season: int, cutoff: date | None = None
                         provider: str = "NBA Stats") -> list[dict[str, Any]]:
     """Fetch game logs from the same provider that supplied the verified roster ID."""
     if provider == "ESPN":
-        params = urllib.parse.urlencode({"season": str(int(season)), "seasontype": "2"})
+        # ESPN's season query uses the calendar start year (e.g. 2026 for the 2026-27 NBA season),
+        # whereas this simulator stores NBA seasons by ending year (2027).
+        espn_season = int(season) - 1
+        params = urllib.parse.urlencode({"season": str(espn_season), "seasontype": "2"})
         payload = _get_json(f"{SITE}/athletes/{urllib.parse.quote(str(player_id))}/gamelog?{params}", timeout=30)
         return parse_gamelog(payload, {"id": str(player_id)}, cutoff)
     season_label = f"{int(season) - 1}-{str(int(season))[-2:]}"
