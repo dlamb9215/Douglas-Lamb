@@ -77,6 +77,41 @@ class TestNBAPlayerProps(unittest.TestCase):
         self.assertEqual(NBA_TEAM_IDS[ALIASES["GSW"]], "1610612744")
         self.assertEqual(NBA_TEAM_IDS[ALIASES["WAS"]], "1610612764")
 
+    def test_parse_nba_stats_gamelog_uses_nba_columns_and_cutoff(self):
+        from nba.player_props import parse_nba_stats_gamelog
+        payload = {
+            "resultSets": [{
+                "name": "PlayerGameLog",
+                "headers": ["Game_ID", "GAME_DATE", "MATCHUP", "MIN", "PTS", "REB", "AST"],
+                "rowSet": [
+                    ["0022600300", "DEC 07, 2026", "ATL vs. BOS", "34:30", 25, 7, 6],
+                    ["0022600290", "DEC 05, 2026", "ATL @ NYK", "DNP - Coach's Decision", 0, 0, 0],
+                    ["0022600280", "DEC 03, 2026", "ATL @ MIA", "31:00", 18, 5, 4],
+                ],
+            }]
+        }
+        rows = parse_nba_stats_gamelog(payload, date(2026, 12, 6))
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["date"], "2026-12-03")
+        self.assertEqual(rows[0]["minutes"], 31)
+        self.assertEqual(rows[0]["points"], 18)
+
+    def test_fetch_player_gamelog_uses_nba_player_id_endpoint(self):
+        from unittest.mock import patch
+        from nba.player_props import fetch_player_gamelog
+        payload = {
+            "resultSets": [{
+                "name": "PlayerGameLog",
+                "headers": ["Game_ID", "GAME_DATE", "MATCHUP", "MIN", "PTS", "REB", "AST"],
+                "rowSet": [["0022600300", "DEC 07, 2026", "ATL vs. BOS", "34:30", 25, 7, 6]],
+            }]
+        }
+        with patch("nba.player_props._get_nba_stats_json", return_value=payload) as get_json:
+            rows = fetch_player_gamelog("1630162", 2027)
+        self.assertIn("/playergamelog?", get_json.call_args.args[0])
+        self.assertIn("PlayerID=1630162", get_json.call_args.args[0])
+        self.assertEqual(rows[0]["points"], 25)
+
     def test_parse_gamelog_from_espn_v3_shape(self):
         payload = {
             "labels": ["MIN", "FG", "3PT", "FT", "REB", "AST", "STL", "BLK", "PTS"],
