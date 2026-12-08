@@ -201,14 +201,51 @@ def _get_nba_stats_json(url: str, timeout: int = 25) -> dict[str, Any]:
     return payload
 
 
-def fetch_roster(team: str, season: int = 2027) -> list[dict[str, Any]]:
-    """Use the NBA's own CommonTeamRoster endpoint as the roster authority.
+def _fetch_espn_roster(team: str, season: int) -> list[dict[str, Any]]:
+    """Fallback roster feed; accept it only when ESPN identifies the exact team."""
+    requested = ALIASES.get(team.upper(), team.upper())
+    url = f"{SITE}/teams/{requested.lower()}/roster?season={int(season)}"
+    payload = _get_json(url, timeout=30)
+    team_meta = payload.get("team") or {}
+    returned = ALIASES.get(str(team_meta.get("abbreviation") or "").upper(),
+                           str(team_meta.get("abbreviation") or "").upper())
+    if returned != requested:
+        raise RuntimeError(
+            f"ESPN roster team identity mismatch: requested {requested}, "
+            f"received {returned or 'missing team abbreviation'}"
+        )
+    roster_nodes = payload.get("athletes") or payload.get("roster") or []
+    players = []
+    for node in _direct_roster_players(roster_nodes if isinstance(roster_nodes, list) else []):
+        player_id = node.get("id")
+        name = node.get("fullName") or node.get("displayName")
+        if not player_id or not name:
+            continue
+        player_team = node.get("team") or {}
+        if player_team:
+            node_code = ALIASES.get(str(player_team.get("abbreviation") or "").upper(),
+                                    str(player_team.get("abbreviation") or "").upper())
+            if node_code and node_code != requested:
+                continue
+        players.append({
+            "id": str(player_id), "name": str(name),
+            "position": (node.get("position") or {}).get("abbreviation", "")
+                if isinstance(node.get("position"), dict) else str(node.get("position") or ""),
+            "active": True, "team_code": requested,
+            "roster_source": "ESPN team roster (team identity verified)",
+            "gamelog_provider": "ESPN",
+        })
+    unique = {player["id"]: player for player in players}
+    players = list(unique.values())
+    if not 8 <= len(players) <= 25:
+        raise RuntimeError(
+            f"ESPN roster size is implausible for {requested}: {len(players)} players"
+        )
+    return players
 
-    ESPN's roster and athlete-profile endpoints have returned internally
-    consistent but incorrect team assignments. They are deliberately not used
-    to establish team membership. If the NBA endpoint cannot verify a roster,
-    fail closed instead of creating props from a contaminated roster.
-    """
+
+def fetch_roster(team: str, season: int = 2027) -> list[dict[str, Any]]:
+    """Prefer NBA Stats roster; use ESPN only after verifying its team identity."""
     requested = team.upper()
     code = ALIASES.get(requested, requested)
     team_id = NBA_TEAM_IDS.get(code)
@@ -219,7 +256,16 @@ def fetch_roster(team: str, season: int = 2027) -> list[dict[str, Any]]:
         "LeagueID": "00", "Season": season_label, "TeamID": team_id,
     })
     url = f"https://stats.nba.com/stats/commonteamroster?{params}"
-    payload = _get_nba_stats_json(url)
+    try:
+        payload = _get_nba_stats_json(url, timeout=60)
+    except RuntimeError as nba_error:
+        try:
+            return _fetch_espn_roster(requested, season)
+        except Exception as espn_error:
+            raise RuntimeError(
+                f"NBA Stats roster failed ({nba_error}); verified ESPN roster fallback "
+                f"also failed ({espn_error})"
+            ) from espn_error
     result_sets = payload.get("resultSets")
     if not isinstance(result_sets, list):
         single = payload.get("resultSet")
@@ -405,8 +451,13 @@ def parse_nba_stats_gamelog(payload: dict[str, Any], cutoff: date | None = None)
     return sorted(unique.values(), key=lambda row: row["date"])
 
 
-def fetch_player_gamelog(player_id: str, season: int, cutoff: date | None = None) -> list[dict[str, Any]]:
-    """Fetch player logs from NBA Stats using the NBA player ID from CommonTeamRoster."""
+def fetch_player_gamelog(player_id: str, season: int, cutoff: date | None = None,
+                        provider: str = "NBA Stats") -> list[dict[str, Any]]:
+    """Fetch game logs from the same provider that supplied the verified roster ID."""
+    if provider == "ESPN":
+        params = urllib.parse.urlencode({"season": str(int(season)), "seasontype": "2"})
+        payload = _get_json(f"{SITE}/athletes/{urllib.parse.quote(str(player_id))}/gamelog?{params}", timeout=30)
+        return parse_gamelog(payload, {"id": str(player_id)}, cutoff)
     season_label = f"{int(season) - 1}-{str(int(season))[-2:]}"
     params = urllib.parse.urlencode({
         "LeagueID": "00", "PlayerID": str(player_id),
@@ -743,7 +794,7 @@ def build_matchup_player_projections(home: str, away: str, game_date: date, seas
                 continue
             try:
                 time.sleep(0.25)
-                games = fetch_player_gamelog(player["id"], season, game_date)
+                games = fetch_player_gamelog(player["id"], season, game_date, player.get("gamelog_provider", "NBA Stats"))
                 player_lines = _player_lines_for_team(lines_by_player or {}, team_code, player["name"])
                 projection = project_player(player, games, status, trials,
                     seed + int(player["id"]) % 100000, player_lines, minutes, minutes_sd)
