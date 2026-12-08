@@ -37,7 +37,7 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add nba/ledger/player_props.csv
+          if [ -f nba/ledger/player_props.csv ]; then git add nba/ledger/player_props.csv; fi
           if git diff --cached --quiet; then
             echo "No verified player-prop settlements to commit."
           else
