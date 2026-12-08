@@ -508,7 +508,7 @@ def select_best_two_props(teams):
 
 
 
-def select_provisional_prop_watchlist(teams, limit_per_team=5):
+def select_provisional_prop_watchlist(teams, limit_per_team=8):
     """Rank historical-baseline prop candidates for research; never betting eligible."""
     watchlists = {}
     for team, players in teams.items():
@@ -838,7 +838,8 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
         "teams": teams,
         "best_two_props_by_team": select_best_two_props(teams),
         "provisional_prop_watchlist_by_team": select_provisional_prop_watchlist(teams),
-        "prop_ranking_note": "Confirmed best-two shortlist remains gated by confirmed availability/minutes; provisional watchlist is historical-baseline research only and never betting eligible.",
+        "top_provisional_props_by_team": select_provisional_prop_watchlist(teams),
+        "prop_ranking_note": "Confirmed best-two shortlist remains gated by confirmed availability/minutes; top_provisional_props_by_team is a historical-baseline research list only and never betting eligible.",
         "warnings": warnings,
         "limitations": [
             "Not a confirmed active-player list or confirmed lineup; every projection remains bet_eligible=false.",
@@ -847,6 +848,52 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
             "Questionable, Doubtful, Out, or unverified availability must be checked against the latest official report before any betting decision."
         ]
     }
+
+def render_prop_summary(result: dict[str, Any]) -> str:
+    """Create a compact, human-readable prop card without upgrading provisional data."""
+    lines = [
+        "DOUG'S ELITE NBA PLAYER PROP PROJECTIONS",
+        f"Matchup: {result.get('away', '???')} at {result.get('home', '???')}",
+        f"Game date: {result.get('game_date', 'unknown')}",
+        f"Mode: {result.get('mode', 'confirmed-lineup projection')}",
+        f"Bet eligible: {bool(result.get('bet_eligible', False))}",
+        "",
+    ]
+    if result.get("bet_eligible") is not True:
+        lines.extend([
+            "PROVISIONAL RESEARCH ONLY — not confirmed betting picks.",
+            "Availability, starting status, and game-specific minutes are not fully verified.",
+            "",
+        ])
+    watchlists = result.get("top_provisional_props_by_team") or result.get("provisional_prop_watchlist_by_team") or {}
+    confirmed = result.get("best_two_props_by_team") or {}
+    for team in (result.get("away"), result.get("home")):
+        if not team:
+            continue
+        lines.append(f"{team} — TOP PLAYER PROP CANDIDATES")
+        candidates = watchlists.get(team) or confirmed.get(team) or []
+        if not candidates:
+            lines.append("  No qualified player markets returned.")
+        for item in candidates:
+            odds = item.get("odds")
+            odds_text = f"{odds:+g}" if isinstance(odds, (int, float)) else "odds unavailable"
+            line_value = item.get("line")
+            line_text = f"{item.get('side')} {line_value:g}" if isinstance(line_value, (int, float)) else str(item.get("side", ""))
+            probability = item.get("model_probability")
+            probability_text = f"{probability:.1f}%" if isinstance(probability, (int, float)) else "n/a"
+            minutes = item.get("projected_minutes")
+            minutes_text = f"{minutes:.1f} min" if isinstance(minutes, (int, float)) else "minutes unconfirmed"
+            lines.append(
+                f"  {item.get('player', 'Unknown')} | {item.get('stat', 'PROP')} | "
+                f"{line_text} | Model: {probability_text} | {odds_text} | "
+                f"{item.get('book') or 'book unavailable'} | {minutes_text} | NOT BET ELIGIBLE"
+            )
+        lines.append("")
+    if result.get("warnings"):
+        lines.append("DATA WARNINGS")
+        lines.extend(f"- {warning}" for warning in result["warnings"])
+    return "\n".join(lines).rstrip() + "\n"
+
 
 def main():
     parser = argparse.ArgumentParser(description="Generate experimental NBA player points/rebounds/assists projections")
@@ -857,6 +904,7 @@ def main():
     parser.add_argument("--trials", type=int, default=50000)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--output", default="nba-player-projections.json")
+    parser.add_argument("--summary-output", default="", help="Optional human-readable player prop summary path")
     parser.add_argument("--lines-json", default="", help="Optional JSON mapping lowercase player names to points/rebounds/assists/pra lines")
     parser.add_argument("--lineups-json", default="", help="Confirmed game-specific lineups and minutes")
     parser.add_argument("--provisional", action="store_true", help="Emit historical-baseline player projections without confirmed lineups; never betting eligible")
@@ -900,6 +948,8 @@ def main():
             "No verified two-sided DraftKings player-prop lines were retrieved; model projections may still be shown without sportsbook comparisons."
         )
     Path(args.output).write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    if args.summary_output:
+        Path(args.summary_output).write_text(render_prop_summary(result), encoding="utf-8")
     print(json.dumps(result, indent=2))
 
 if __name__ == "__main__":
