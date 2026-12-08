@@ -419,7 +419,9 @@ def fetch_player_gamelog(player_id: str, season: int, cutoff: date | None = None
 def project_player(player: dict[str, Any], games: list[dict[str, Any]], injury_status: str | None = None,
                    trials: int = 50000, seed: int = 42, lines: dict[str, float] | None = None,
                    confirmed_minutes: float | None = None,
-                   confirmed_minutes_sd: float | None = None) -> dict[str, Any] | None:
+                   confirmed_minutes_sd: float | None = None,
+                   projected_minutes: float | None = None,
+                   projected_minutes_sd: float | None = None) -> dict[str, Any] | None:
     import numpy as np
     if injury_status in EXCLUDED_STATUSES:
         return None
@@ -437,6 +439,10 @@ def project_player(player: dict[str, Any], games: list[dict[str, Any]], injury_s
         if confirmed_minutes_sd is None or not 8 <= confirmed_minutes <= 48 or not 0 <= confirmed_minutes_sd <= 8:
             raise ValueError("Confirmed minutes require minutes_sd and must be within safe limits")
         projected_minutes = float(confirmed_minutes)
+    elif projected_minutes is not None:
+        if projected_minutes_sd is None or not 8 <= projected_minutes <= 48 or not 0 <= projected_minutes_sd <= 8:
+            raise ValueError("Projected minutes require minutes_sd and must be within safe limits")
+        projected_minutes = float(projected_minutes)
     rng = np.random.default_rng(seed)
     projections = {}
     draws = {}
@@ -446,6 +452,8 @@ def project_player(player: dict[str, Any], games: list[dict[str, Any]], injury_s
     sampled_minutes = np.asarray([recent[i]["minutes"] for i in shared_idx], dtype=float)
     if confirmed_minutes is not None:
         minute_draw = np.clip(rng.normal(confirmed_minutes, confirmed_minutes_sd, trials), 0, 48)
+    elif projected_minutes_sd is not None:
+        minute_draw = np.clip(rng.normal(projected_minutes, projected_minutes_sd, trials), 0, 48)
     else:
         minute_draw = 0.5 * sampled_minutes + 0.5 * projected_minutes
     for stat in ("points", "rebounds", "assists"):
@@ -489,7 +497,9 @@ def project_player(player: dict[str, Any], games: list[dict[str, Any]], injury_s
         "games_used": len(games), "recent_games_used": len(recent),
         "season_minutes_avg": season_minutes, "recent5_minutes_avg": recent_minutes,
         "projected_minutes": projected_minutes,
-        "minutes_source": "confirmed game-specific input" if confirmed_minutes is not None else "unconfirmed historical baseline",
+        "minutes_source": ("confirmed game-specific input" if confirmed_minutes is not None
+                           else "projected rotation input" if projected_minutes_sd is not None
+                           else "unconfirmed historical baseline"),
         "confirmed_minutes_sd": confirmed_minutes_sd,
         "availability_confirmed": confirmed_minutes is not None,
         "injury_status": injury_status or "No designation in official report",
@@ -767,8 +777,9 @@ def build_matchup_player_projections(home: str, away: str, game_date: date, seas
 def build_provisional_matchup_projections(home: str, away: str, game_date: date,
                                           season: int = 2027, trials: int = 50000,
                                           seed: int = 42,
-                                          lines_by_player: dict[str, dict[str, Any]] | None = None) -> dict[str, Any]:
-    """Produce clearly non-betting historical-baseline projections without lineup confirmation."""
+                                          lines_by_player: dict[str, dict[str, Any]] | None = None,
+                                          projected_lineups: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Produce non-betting projections, optionally guided by an unconfirmed projected rotation."""
     aliases = {"GSW": "GS", "NOP": "NO", "NYK": "NY", "SAS": "SA", "UTA": "UTAH", "WAS": "WSH"}
     team_codes = [aliases.get(home.upper(), home.upper()), aliases.get(away.upper(), away.upper())]
     warnings = [
@@ -777,6 +788,26 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
         "Historical per-minute rates do not model confirmed rotations, matchup adjustments, role changes, or teammate absences.",
         "DraftKings lines are attached only when SportsGameOdds returns a current two-sided market; missing markets remain unpriced."
     ]
+    projected_teams = {}
+    if projected_lineups is not None:
+        try:
+            stamp = datetime.fromisoformat(str(projected_lineups["projected_at"]).replace("Z", "+00:00"))
+            if stamp.tzinfo is None or (datetime.now(timezone.utc) - stamp.astimezone(timezone.utc)) > timedelta(hours=12):
+                raise ValueError("projected_at must be timezone-aware and no older than 12 hours")
+            if not str(projected_lineups.get("source", "")).strip():
+                raise ValueError("projected lineup source is required")
+            projected_teams = projected_lineups.get("teams", {})
+            if not isinstance(projected_teams, dict) or any(
+                team not in projected_teams or not isinstance(projected_teams[team], dict)
+                for team in team_codes
+            ):
+                raise ValueError("projected lineup must include both requested teams")
+        except (KeyError, TypeError, ValueError) as exc:
+            warnings.append(f"Projected lineup ignored: {exc}. Historical minutes will be used.")
+            projected_lineups = None
+            projected_teams = {}
+        else:
+            warnings.append("Projected starters/rotation are estimates, not official confirmations; all projections remain NOT BET ELIGIBLE.")
     injury_status_map = {}
     injury_source = "unavailable"
     injury_url = None
@@ -868,8 +899,18 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
             teams[team_code] = []
             continue
         projections = []
+        projected_roster = projected_teams.get(team_code, {}) if projected_lineups else {}
+        if projected_lineups:
+            roster_keys = {_player_name_key(row.get("name", "")) for row in roster}
+            unknown_names = [name for name in projected_roster if _player_name_key(name) not in roster_keys]
+            if unknown_names:
+                warnings.append(f"{team_code} projected lineup contains names not found on the NBA roster; ignored: {', '.join(unknown_names)}")
         for player in roster:
             if not player.get("active", False):
+                continue
+            projected_entry = next((entry for name, entry in projected_roster.items()
+                                    if _player_name_key(name) == _player_name_key(player.get("name", ""))), None)
+            if projected_lineups and not isinstance(projected_entry, dict):
                 continue
             status = injury_status_map.get((team_code, _player_name_key(player.get("name", ""))))
             # Exclude only verified unavailable designations. Questionable/Doubtful are omitted
@@ -880,13 +921,23 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
                 time.sleep(0.25)
                 games = fetch_player_gamelog(player["id"], season, game_date)
                 player_lines = (lines_by_player or {}).get(player["name"].casefold())
+                rotation_minutes = rotation_sd = None
+                if isinstance(projected_entry, dict):
+                    try:
+                        rotation_minutes = float(projected_entry["minutes"])
+                        rotation_sd = float(projected_entry.get("minutes_sd", 3.0))
+                    except (KeyError, TypeError, ValueError):
+                        warnings.append(f"Skipped {player['name']} ({team_code}): projected minutes are missing or invalid.")
+                        continue
                 projection = project_player(
                     player, games, status, trials,
-                    seed + int(player["id"]) % 100000, player_lines
+                    seed + int(player["id"]) % 100000, player_lines,
+                    projected_minutes=rotation_minutes, projected_minutes_sd=rotation_sd
                 )
                 if projection:
+                    projection["projected_starter"] = bool(projected_entry.get("starter")) if isinstance(projected_entry, dict) else None
                     projection["availability"] = (
-                        "listed available/probable in official report" if status in {"Available", "Probable"}
+                        "listed available/probable in verified official report" if status in {"Available", "Probable"}
                         else "not confirmed; check official report and lineup"
                     )
                     projection["bet_eligible"] = False
@@ -979,6 +1030,7 @@ def main():
     parser.add_argument("--lines-json", default="", help="Optional JSON mapping lowercase player names to points/rebounds/assists/pra lines")
     parser.add_argument("--lineups-json", default="", help="Confirmed game-specific lineups and minutes")
     parser.add_argument("--provisional", action="store_true", help="Emit historical-baseline player projections without confirmed lineups; never betting eligible")
+    parser.add_argument("--projected-lineups-json", default="", help="Unconfirmed projected starters/rotation and minutes; research-only, never betting eligible")
     args = parser.parse_args()
     lines = {}
     if args.lines_json:
@@ -986,6 +1038,11 @@ def main():
         if not isinstance(raw_lines, dict):
             parser.error("--lines-json must contain an object keyed by player name")
         lines = {str(name).casefold(): values for name, values in raw_lines.items() if isinstance(values, dict)}
+    projected_lineups = None
+    if args.projected_lineups_json:
+        projected_lineups = json.loads(Path(args.projected_lineups_json).read_text(encoding="utf-8"))
+        if not isinstance(projected_lineups, dict):
+            parser.error("--projected-lineups-json must contain source, projected_at and teams")
     lineups = None
     if args.lineups_json:
         lineups = json.loads(Path(args.lineups_json).read_text(encoding="utf-8"))
@@ -1007,7 +1064,8 @@ def main():
         lines.setdefault(player_name, {}).update(markets)
     if args.provisional:
         result = build_provisional_matchup_projections(
-            args.home, args.away, game_day, args.season, args.trials, args.seed, lines
+            args.home, args.away, game_day, args.season, args.trials, args.seed, lines,
+            projected_lineups=projected_lineups
         )
     else:
         result = build_matchup_player_projections(
