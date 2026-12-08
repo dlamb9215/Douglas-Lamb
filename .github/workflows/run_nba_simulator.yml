@@ -100,6 +100,10 @@ jobs:
           if lineup is not None:
               with open("preflight-lineups.json", "w", encoding="utf-8") as handle:
                   json.dump(lineup, handle)
+          projected = config.get("projected_lineups_json")
+          if projected is not None:
+              with open("projected-lineups.json", "w", encoding="utf-8") as handle:
+                  json.dump(projected, handle)
           PY
           lineup_args=()
           if [ -s preflight-lineups.json ]; then lineup_args+=(--lineups preflight-lineups.json); fi
@@ -220,6 +224,7 @@ jobs:
           PROP_TRIALS="$(jq -r '.prop_trials // 50000' "$CONFIG")"
           args=(--home "$HOME_TEAM" --away "$AWAY_TEAM" --date "$GAME_DATE" --season 2027 --trials "$PROP_TRIALS" --output nba-player-projections.json --summary-output nba-player-projections.txt)
           if [ -s confirmed-lineups.json ]; then args+=(--lineups-json confirmed-lineups.json); else args+=(--provisional); fi
+          if [ -s projected-lineups.json ]; then args+=(--projected-lineups-json projected-lineups.json); fi
           if jq -e '.player_prop_lines_json != null' "$CONFIG" >/dev/null; then
             jq -c '.player_prop_lines_json' "$CONFIG" > player-prop-lines.json
             args+=(--lines-json player-prop-lines.json)
