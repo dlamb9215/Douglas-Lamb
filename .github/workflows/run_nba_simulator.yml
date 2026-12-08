@@ -75,7 +75,7 @@ jobs:
       - name: Install dependencies
         run: python -m pip install --upgrade pip -r requirements-nba.txt PyYAML
       - name: Run NBA and shared betting-engine tests
-        run: python -m unittest -v nba.test_simulator nba.test_backtest nba.test_data_quality nba.test_data_hub nba.test_schedule nba.test_odds nba.test_espn_odds nba.test_injuries nba.test_player_props nba.test_player_prop_odds nba.test_player_props_backtest nba.test_prediction_ledger nba.test_settle_ledger betting_engine.test_decision betting_engine.test_integrations
+        run: python -m unittest -v nba.test_simulator nba.test_backtest nba.test_data_quality nba.test_data_hub nba.test_schedule nba.test_odds nba.test_espn_odds nba.test_injuries nba.test_player_props nba.test_player_prop_odds nba.test_player_props_backtest nba.test_player_prop_ledger nba.test_prediction_ledger nba.test_settle_ledger betting_engine.test_decision betting_engine.test_integrations
       - name: Require refreshed NBA data
         run: |
           test -s nba/team_stats.json
@@ -230,6 +230,29 @@ jobs:
             args+=(--lines-json player-prop-lines.json)
           fi
           python -m nba.player_props "${args[@]}"
+      - name: Archive pregame player prop projections
+        if: github.event_name == 'workflow_dispatch' && steps.run_matchup.outcome == 'success'
+        env:
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [ -s nba-player-projections.json ] && [ -s nba-data-readiness.json ]; then
+            python -m nba.player_prop_ledger --payload nba-player-projections.json --readiness nba-data-readiness.json --ledger nba/ledger/player_props.csv
+          else
+            echo "Player prop or readiness artifact missing; no player-prop forecast archived."
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add nba/ledger/player_props.csv
+          if git diff --cached --quiet; then
+            echo "No new player-prop forecasts to archive."
+          else
+            git commit -m "Archive NBA player-prop forecasts for run ${GITHUB_RUN_ID}"
+            git pull --rebase origin "${GITHUB_REF_NAME}"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
+
       - name: Upload NBA results artifact
         id: upload_results
         uses: actions/upload-artifact@v6
