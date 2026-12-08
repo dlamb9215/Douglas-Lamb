@@ -59,7 +59,7 @@ on:
         default: "2026-12-08"
         type: string
       game_config_json:
-        description: 'JSON config. For confirmed props include confirmed_lineups_json with source, confirmed_at (ISO-8601), and teams ATL/BOS each listing exactly five starters: { "Player Name": {"starter":true,"confirmed":true,"status":"available","minutes":34,"minutes_sd":3} }. Add all confirmed rotation players with minutes as needed. Without fresh confirmed lineups, player props are provisional only; see BETTING_ENGINE_UPGRADE.md.'
+        description: 'JSON config. Optional projected_lineups_json: source, projected_at (ISO-8601), teams with projected starters/rotation and minutes; estimates remain provisional. confirmed_lineups_json is separate and must be official, fresh, and confirmed to unlock eligibility. Without confirmed inputs, props are research-only.'
         required: false
         default: '{"auto_injuries":true,"auto_odds":false,"espn_bet_odds":true,"player_props":true,"prop_trials":50000,"seed":42,"home_rest":0,"away_rest":0}'
         type: string
@@ -100,6 +100,10 @@ jobs:
           if lineup is not None:
               with open("preflight-lineups.json", "w", encoding="utf-8") as handle:
                   json.dump(lineup, handle)
+          projected = config.get("projected_lineups_json")
+          if projected is not None:
+              with open("projected-lineups.json", "w", encoding="utf-8") as handle:
+                  json.dump(projected, handle)
           PY
           lineup_args=()
           if [ -s preflight-lineups.json ]; then lineup_args+=(--lineups preflight-lineups.json); fi
@@ -220,6 +224,7 @@ jobs:
           PROP_TRIALS="$(jq -r '.prop_trials // 50000' "$CONFIG")"
           args=(--home "$HOME_TEAM" --away "$AWAY_TEAM" --date "$GAME_DATE" --season 2027 --trials "$PROP_TRIALS" --output nba-player-projections.json --summary-output nba-player-projections.txt)
           if [ -s confirmed-lineups.json ]; then args+=(--lineups-json confirmed-lineups.json); else args+=(--provisional); fi
+          if [ -s projected-lineups.json ]; then args+=(--projected-lineups-json projected-lineups.json); fi
           if jq -e '.player_prop_lines_json != null' "$CONFIG" >/dev/null; then
             jq -c '.player_prop_lines_json' "$CONFIG" > player-prop-lines.json
             args+=(--lines-json player-prop-lines.json)

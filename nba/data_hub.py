@@ -52,7 +52,7 @@ def _person_key(value: str) -> str:
 
 def validate_injury_roster_consistency(player_statuses: list[dict[str, Any]],
                                        team_codes: tuple[str, str]) -> dict[str, Any]:
-    """Cross-check every parsed injury row against that team's live ESPN roster.
+    """Cross-check every parsed injury row against that team's NBA Stats CommonTeamRoster.
 
     A mismatch is a hard data-quality failure: the player status is not trusted
     for player-level modeling until the source/team association is corrected.
@@ -76,7 +76,7 @@ def validate_injury_roster_consistency(player_statuses: list[dict[str, Any]],
         "checked_injury_rows": len(player_statuses),
         "mismatches": mismatches,
         "unknown_team_rows": unknown_teams,
-        "roster_provider": "ESPN current team roster",
+        "roster_provider": "NBA Stats CommonTeamRoster",
         "note": "Roster membership cross-check; does not establish game availability or starting status.",
     }
 
@@ -219,6 +219,7 @@ def build_report(home: str, away: str, game_date: date, team_stats_path: str = "
             official and submissions_complete
             and report["readiness"]["injury_roster_consistent"]
             and report["readiness"]["injury_rows_present"]
+            and injuries.get("player_statuses_verified") is True
         )
         if official and submissions_complete and not trusted_statuses:
             report["warnings"].append(

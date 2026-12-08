@@ -260,6 +260,15 @@ class TestNBAPlayerProps(unittest.TestCase):
         self.assertEqual(result["teams"], {"MEM": [], "GS": []})
         self.assertTrue(any("roster mismatches" in warning for warning in result["warnings"]))
 
+    def test_projected_minutes_override_historical_baseline_without_confirmation(self):
+        player = {"id": "1", "name": "Projected Player", "position": "G"}
+        games = [{"minutes": 20, "points": 12, "rebounds": 3, "assists": 4} for _ in range(8)]
+        result = project_player(player, games, "Available", trials=5000, seed=4,
+                                projected_rotation_minutes=34, projected_rotation_minutes_sd=2.5)
+        self.assertEqual(result["projected_minutes"], 34)
+        self.assertEqual(result["minutes_source"], "projected rotation input")
+        self.assertFalse(result["availability_confirmed"])
+
     def test_confirmed_minutes_override_historical_minutes(self):
         player = {"id": "1", "name": "Test Player", "position": "G"}
         games = [{"minutes": 20, "points": 12, "rebounds": 3, "assists": 4} for _ in range(8)]
@@ -424,11 +433,22 @@ class TestNBAPlayerProps(unittest.TestCase):
             patch("nba.player_props.fetch_player_gamelog", return_value=games),
         ):
             result = build_provisional_matchup_projections(
-                "ATL", "BOS", date(2026, 12, 8), trials=2000, lines_by_player=lines
+                "ATL", "BOS", date(2026, 12, 8), trials=2000, lines_by_player=lines,
+                projected_lineups={
+                    "source": "Projected lineup provider",
+                    "projected_at": datetime.now(timezone.utc).isoformat(),
+                    "teams": {
+                        "BOS": {"Boston Player": {"starter": True, "minutes": 35, "minutes_sd": 2}},
+                        "ATL": {"Atlanta Player": {"starter": True, "minutes": 34, "minutes_sd": 2}},
+                    },
+                }
             )
         self.assertEqual(result["mode"], "provisional_projection_only")
         self.assertFalse(result["bet_eligible"])
         self.assertEqual(result["teams"]["BOS"][0]["player"], "Boston Player")
+        self.assertEqual(result["teams"]["BOS"][0]["projected_minutes"], 35)
+        self.assertEqual(result["teams"]["BOS"][0]["minutes_source"], "projected rotation input")
+        self.assertTrue(result["teams"]["BOS"][0]["projected_starter"])
         self.assertEqual(result["teams"]["ATL"][0]["player"], "Atlanta Player")
         self.assertTrue(result["top_provisional_props_by_team"]["BOS"])
         self.assertFalse(result["top_provisional_props_by_team"]["BOS"][0]["bet_eligible"])
