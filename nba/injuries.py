@@ -540,6 +540,7 @@ def fetch_official_injuries(game_date: date, home: str, away: str, season: int =
             "source": "NBA official injury report",
             "pdf_text_extraction": extraction_mode,
             "warnings": [
+                *(["Official PDF player rows were withheld because structured Team/Player columns could not be verified; do not infer availability from text layout."] if not player_statuses_verified else []),
                 "Questionable and Doubtful players are not treated as confirmed active.",
                 "This report does not confirm starters or minutes projections.",
                 "Team point adjustments are not inferred from status labels; player impact must be modeled separately.",
