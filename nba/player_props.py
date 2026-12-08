@@ -350,10 +350,71 @@ def parse_gamelog(payload: dict[str, Any], player: dict[str, Any], cutoff: date 
     deduped = {row["date"] + str(row["opponent"]): row for row in rows}
     return sorted(deduped.values(), key=lambda row: row["date"])
 
+def parse_nba_stats_gamelog(payload: dict[str, Any], cutoff: date | None = None) -> list[dict[str, Any]]:
+    """Parse the NBA Stats PlayerGameLog response using NBA player IDs."""
+    result_sets = payload.get("resultSets")
+    if not isinstance(result_sets, list):
+        single = payload.get("resultSet")
+        result_sets = [single] if isinstance(single, dict) else []
+    game_set = next(
+        (item for item in result_sets
+         if isinstance(item, dict) and item.get("name") == "PlayerGameLog"),
+        None,
+    )
+    if game_set is None:
+        raise ValueError("NBA Stats response omitted PlayerGameLog")
+    headers, rows = game_set.get("headers"), game_set.get("rowSet")
+    if not isinstance(headers, list) or not isinstance(rows, list):
+        raise ValueError("NBA Stats PlayerGameLog response is malformed")
+    required = {"GAME_DATE", "MIN", "PTS", "REB", "AST"}
+    if not required.issubset(set(headers)):
+        raise ValueError("NBA Stats PlayerGameLog missing required columns")
+    parsed = []
+    for values in rows:
+        if not isinstance(values, list) or len(values) != len(headers):
+            continue
+        row = dict(zip(headers, values))
+        raw_date = str(row.get("GAME_DATE") or "").strip()
+        game_day = None
+        for fmt in ("%b %d, %Y", "%B %d, %Y", "%m/%d/%Y", "%Y-%m-%d"):
+            try:
+                game_day = datetime.strptime(raw_date, fmt).date()
+                break
+            except ValueError:
+                continue
+        if game_day is None or (cutoff and game_day >= cutoff):
+            continue
+        minutes = _minutes(row.get("MIN"))
+        points, rebounds, assists = (
+            _stat_number(row.get("PTS")),
+            _stat_number(row.get("REB")),
+            _stat_number(row.get("AST")),
+        )
+        if minutes is None or minutes <= 0 or any(v is None for v in (points, rebounds, assists)):
+            continue
+        parsed.append({
+            "date": game_day.isoformat(), "minutes": minutes,
+            "points": points, "rebounds": rebounds, "assists": assists,
+            "opponent": str(row.get("MATCHUP") or ""),
+            "game_id": str(row.get("Game_ID") or row.get("GAME_ID") or ""),
+        })
+    unique = {}
+    for row in parsed:
+        key = row["game_id"] or row["date"] + row["opponent"]
+        unique[key] = row
+    return sorted(unique.values(), key=lambda row: row["date"])
+
+
 def fetch_player_gamelog(player_id: str, season: int, cutoff: date | None = None) -> list[dict[str, Any]]:
-    url = f"{WEB}/athletes/{urllib.parse.quote(str(player_id))}/gamelog?season={int(season)}"
-    payload = _get_json(url)
-    return parse_gamelog(payload, {"id": player_id}, cutoff)
+    """Fetch player logs from NBA Stats using the NBA player ID from CommonTeamRoster."""
+    season_label = f"{int(season) - 1}-{str(int(season))[-2:]}"
+    params = urllib.parse.urlencode({
+        "LeagueID": "00", "PlayerID": str(player_id),
+        "Season": season_label, "SeasonType": "Regular Season",
+    })
+    url = f"https://stats.nba.com/stats/playergamelog?{params}"
+    payload = _get_nba_stats_json(url)
+    return parse_nba_stats_gamelog(payload, cutoff)
 
 def project_player(player: dict[str, Any], games: list[dict[str, Any]], injury_status: str | None = None,
                    trials: int = 50000, seed: int = 42, lines: dict[str, float] | None = None,
