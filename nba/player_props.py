@@ -210,7 +210,7 @@ def fetch_roster(team: str) -> list[dict[str, Any]]:
             profile_team_id = str(profile_team.get("id") or "")
             team_ref = str(profile_team.get("$ref") or "")
             if not profile_team_id:
-                match = re.search(r"/teams/(\\d+)(?:[/?#]|$)", team_ref)
+                match = re.search(r"/teams/(\d+)(?:[/?#]|$)", team_ref)
                 profile_team_id = match.group(1) if match else ""
             profile_team_code = str(profile_team.get("abbreviation") or "").upper()
             if profile_team_id and profile_team_id != root_team_id:
