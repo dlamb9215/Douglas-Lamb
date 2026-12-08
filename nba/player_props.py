@@ -420,8 +420,8 @@ def project_player(player: dict[str, Any], games: list[dict[str, Any]], injury_s
                    trials: int = 50000, seed: int = 42, lines: dict[str, float] | None = None,
                    confirmed_minutes: float | None = None,
                    confirmed_minutes_sd: float | None = None,
-                   projected_minutes: float | None = None,
-                   projected_minutes_sd: float | None = None) -> dict[str, Any] | None:
+                   projected_rotation_minutes: float | None = None,
+                   projected_rotation_minutes_sd: float | None = None) -> dict[str, Any] | None:
     import numpy as np
     if injury_status in EXCLUDED_STATUSES:
         return None
@@ -439,10 +439,10 @@ def project_player(player: dict[str, Any], games: list[dict[str, Any]], injury_s
         if confirmed_minutes_sd is None or not 8 <= confirmed_minutes <= 48 or not 0 <= confirmed_minutes_sd <= 8:
             raise ValueError("Confirmed minutes require minutes_sd and must be within safe limits")
         projected_minutes = float(confirmed_minutes)
-    elif projected_minutes is not None:
-        if projected_minutes_sd is None or not 8 <= projected_minutes <= 48 or not 0 <= projected_minutes_sd <= 8:
+    elif projected_rotation_minutes is not None:
+        if projected_rotation_minutes_sd is None or not 8 <= projected_rotation_minutes <= 48 or not 0 <= projected_rotation_minutes_sd <= 8:
             raise ValueError("Projected minutes require minutes_sd and must be within safe limits")
-        projected_minutes = float(projected_minutes)
+        projected_minutes = float(projected_rotation_minutes)
     rng = np.random.default_rng(seed)
     projections = {}
     draws = {}
@@ -452,8 +452,8 @@ def project_player(player: dict[str, Any], games: list[dict[str, Any]], injury_s
     sampled_minutes = np.asarray([recent[i]["minutes"] for i in shared_idx], dtype=float)
     if confirmed_minutes is not None:
         minute_draw = np.clip(rng.normal(confirmed_minutes, confirmed_minutes_sd, trials), 0, 48)
-    elif projected_minutes_sd is not None:
-        minute_draw = np.clip(rng.normal(projected_minutes, projected_minutes_sd, trials), 0, 48)
+    elif projected_rotation_minutes_sd is not None:
+        minute_draw = np.clip(rng.normal(projected_minutes, projected_rotation_minutes_sd, trials), 0, 48)
     else:
         minute_draw = 0.5 * sampled_minutes + 0.5 * projected_minutes
     for stat in ("points", "rebounds", "assists"):
@@ -498,7 +498,7 @@ def project_player(player: dict[str, Any], games: list[dict[str, Any]], injury_s
         "season_minutes_avg": season_minutes, "recent5_minutes_avg": recent_minutes,
         "projected_minutes": projected_minutes,
         "minutes_source": ("confirmed game-specific input" if confirmed_minutes is not None
-                           else "projected rotation input" if projected_minutes_sd is not None
+                           else "projected rotation input" if projected_rotation_minutes_sd is not None
                            else "unconfirmed historical baseline"),
         "confirmed_minutes_sd": confirmed_minutes_sd,
         "availability_confirmed": confirmed_minutes is not None,
@@ -932,7 +932,7 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
                 projection = project_player(
                     player, games, status, trials,
                     seed + int(player["id"]) % 100000, player_lines,
-                    projected_minutes=rotation_minutes, projected_minutes_sd=rotation_sd
+                    projected_rotation_minutes=rotation_minutes, projected_rotation_minutes_sd=rotation_sd
                 )
                 if projection:
                     projection["projected_starter"] = bool(projected_entry.get("starter")) if isinstance(projected_entry, dict) else None
