@@ -216,6 +216,7 @@ Memphis Grizzlies Morant, Ja Out Injury/Illness - Left Hamstring Strain
         self.assertEqual(result["player_statuses"], [])
         self.assertTrue(result["player_statuses_verified"])
         self.assertEqual(result["team_submission"], {"IND": "SUBMITTED", "MIA": "SUBMITTED"})
+        self.assertTrue(result["player_statuses_verified"])
         text_parser.assert_not_called()
 
     def test_ambiguous_structured_target_table_never_falls_back_to_interleaved_text(self):
@@ -255,6 +256,16 @@ Memphis Grizzlies Morant, Ja Out Injury/Illness - Left Hamstring Strain
         self.assertFalse(result["player_statuses_verified"])
         self.assertTrue(result["warnings"][-1].startswith("Structured PDF cells identified"))
         text_parser.assert_not_called()
+
+    def test_structured_injury_table_requires_explicit_rows_for_both_teams(self):
+        from nba.injuries import parse_report_tables
+        tables = [[
+            ["Date", "Matchup", "Team", "Player", "Status", "Reason"],
+            ["12/08/2026", "BOS@ATL", "Boston Celtics", "Example, Boston", "Out", "Ankle"],
+        ]]
+        result = parse_report_tables(tables, {"BOS", "ATL"}, date(2026, 12, 8))
+        self.assertTrue(result["target_game_found"])
+        self.assertFalse(result["explicit_team_rows_verified"])
 
     def test_uses_labeled_espn_fallback_when_official_site_is_blocked(self):
         import json
