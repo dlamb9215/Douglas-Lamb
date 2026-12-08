@@ -46,9 +46,11 @@ def _actual_for(row: dict[str, Any], stat: str) -> float:
 
 def settle_player_prop_ledger(
     ledger_path: str,
-    scoreboard_fetcher: Callable[[date], list[dict[str, Any]]] = fetch_scoreboard,
-    player_log_fetcher: Callable[..., list[dict[str, Any]]] = fetch_player_gamelog,
+    scoreboard_fetcher: Callable[[date], list[dict[str, Any]]] | None = None,
+    player_log_fetcher: Callable[..., list[dict[str, Any]]] | None = None,
 ) -> dict[str, Any]:
+    scoreboard_fetcher = scoreboard_fetcher or fetch_scoreboard
+    player_log_fetcher = player_log_fetcher or fetch_player_gamelog
     path = Path(ledger_path)
     if not path.exists():
         return {"status": "ledger_not_created_yet", "checked_events": 0,
