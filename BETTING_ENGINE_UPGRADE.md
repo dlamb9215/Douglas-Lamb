@@ -178,9 +178,12 @@ the scheduled tip-off. It refuses to archive postgame projections. Provisional
 rotation estimates and unconfirmed availability remain explicitly marked and
 never become betting eligible merely because they are archived.
 
-The `actual` and `settled_at` fields remain blank until an auditable settlement
-process supplies verified player box-score results. Once settled rows exist,
-run `python -m nba.player_props_backtest --csv nba/ledger/player_props.csv`.
+The `actual` and `settled_at` fields are populated by the scheduled
+`Settle NBA Player Prop Ledger` workflow only after ESPN confirms the event is
+final and NBA Stats supplies a matching player game-log row for the expected
+team. Missing game-log rows (including possible DNP/inactive cases) remain
+pending and are never converted to zero. Once settled rows exist, run
+`python -m nba.player_props_backtest --csv nba/ledger/player_props.csv`.
 The backtest excludes pushes and postgame forecasts and reports MAE, Brier
 score, log loss, hit rate, and calibration buckets. Do not enable BET decisions
 from sample count alone; require chronological holdout and independent review.

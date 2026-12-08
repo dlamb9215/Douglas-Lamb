@@ -7,6 +7,7 @@ on:
       - ".github/workflows/run_nba_simulator.yml"
       - ".github/workflows/update_nba_stats.yml"
       - ".github/workflows/settle-nba-ledger.yml"
+      - ".github/workflows/settle-nba-player-props.yml"
       - ".github/workflows/nba-ci.yml"
   pull_request:
     paths:
@@ -15,6 +16,7 @@ on:
       - ".github/workflows/run_nba_simulator.yml"
       - ".github/workflows/update_nba_stats.yml"
       - ".github/workflows/nba-ci.yml"
+      - ".github/workflows/settle-nba-player-props.yml"
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -28,7 +30,7 @@ jobs:
       - name: Lint NBA simulator workflow expressions
         uses: rhysd/actionlint@v1.7.7
         with:
-          args: .github/workflows/run_nba_simulator.yml .github/workflows/settle-nba-ledger.yml .github/workflows/nfl_validation.yml
+          args: .github/workflows/run_nba_simulator.yml .github/workflows/settle-nba-ledger.yml .github/workflows/settle-nba-player-props.yml .github/workflows/nfl_validation.yml
       - name: Validate NBA workflow YAML structure
         run: |
           python - <<'PY'
@@ -41,7 +43,7 @@ jobs:
           print("NBA workflow YAML structure: valid")
           PY
       - name: Run NBA unit and backtest tests
-        run: python -m unittest -v nba.test_simulator nba.test_backtest nba.test_prediction_ledger nba.test_settle_ledger nba.test_data_quality nba.test_data_hub nba.test_schedule nba.test_odds nba.test_espn_odds nba.test_injuries nba.test_player_props nba.test_player_props_backtest nba.test_player_prop_ledger betting_engine.test_decision betting_engine.test_integrations
+        run: python -m unittest -v nba.test_simulator nba.test_backtest nba.test_prediction_ledger nba.test_settle_ledger nba.test_data_quality nba.test_data_hub nba.test_schedule nba.test_odds nba.test_espn_odds nba.test_injuries nba.test_player_props nba.test_player_props_backtest nba.test_player_prop_ledger nba.test_settle_player_prop_ledger betting_engine.test_decision betting_engine.test_integrations
       - name: Compile NBA simulator modules
         run: python -m compileall -q nba
       - name: Validate NBA data quality and freshness
