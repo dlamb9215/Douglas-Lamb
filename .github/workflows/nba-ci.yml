@@ -9,7 +9,6 @@ on:
       - ".github/workflows/settle-nba-ledger.yml"
       - ".github/workflows/settle-nba-player-props.yml"
       - ".github/workflows/nba-ci.yml"
-      - ".github/workflows/settle-nba-player-props.yml"
   pull_request:
     paths:
       - "nba/**"
@@ -17,6 +16,7 @@ on:
       - ".github/workflows/run_nba_simulator.yml"
       - ".github/workflows/update_nba_stats.yml"
       - ".github/workflows/nba-ci.yml"
+      - ".github/workflows/settle-nba-player-props.yml"
 jobs:
   test:
     runs-on: ubuntu-latest
