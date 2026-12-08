@@ -21,7 +21,7 @@ class TestNBADataHub(unittest.TestCase):
                     "home_rest_days": 2, "away_rest_days": 1, "warnings": []
                 }),
                 patch("nba.data_hub.fetch_official_injuries", return_value={
-                    "source": "NBA official injury report", "retrieved_at": "2026-11-12T12:00:00Z",
+                    "source": "NBA official injury report", "player_statuses_verified": True, "retrieved_at": "2026-11-12T12:00:00Z",
                     "report_url": "https://official.nba.com/report.pdf", "player_statuses": [],
                     "team_submission": {}, "warnings": []
                 }),
@@ -52,7 +52,7 @@ class TestNBADataHub(unittest.TestCase):
                     "home_rest_days": 2, "away_rest_days": 1, "warnings": []
                 }),
                 patch("nba.data_hub.fetch_official_injuries", return_value={
-                    "source": "NBA official injury report", "retrieved_at": "2026-11-12T12:00:00Z",
+                    "source": "NBA official injury report", "player_statuses_verified": True, "retrieved_at": "2026-11-12T12:00:00Z",
                     "report_url": "https://official.nba.com/report.pdf", "player_statuses": [],
                     "team_submission": {"GS": "SUBMITTED", "TOR": "SUBMITTED"}, "warnings": []
                 }),
@@ -80,7 +80,7 @@ class TestNBADataHub(unittest.TestCase):
                     "home_rest_days": 2, "away_rest_days": 1, "warnings": []
                 }),
                 patch("nba.data_hub.fetch_official_injuries", return_value={
-                    "source": "NBA official injury report", "retrieved_at": "2026-11-12T12:00:00Z",
+                    "source": "NBA official injury report", "player_statuses_verified": True, "retrieved_at": "2026-11-12T12:00:00Z",
                     "report_url": "https://official.nba.com/report.pdf", "player_statuses": [],
                     "team_submission": {}, "warnings": []
                 }),
@@ -112,7 +112,7 @@ class TestNBADataHub(unittest.TestCase):
                     "home_rest_days": 2, "away_rest_days": 1, "warnings": []
                 }),
                 patch("nba.data_hub.fetch_official_injuries", return_value={
-                    "source": "NBA official injury report", "retrieved_at": "2026-11-12T12:00:00Z",
+                    "source": "NBA official injury report", "player_statuses_verified": True, "retrieved_at": "2026-11-12T12:00:00Z",
                     "report_url": "https://official.nba.com/report.pdf", "player_statuses": [],
                     "team_submission": {}, "warnings": []
                 }),
