@@ -105,8 +105,8 @@ class TestNBAPlayerProps(unittest.TestCase):
         }
         with patch("nba.player_props._get_json", return_value=payload) as get_json:
             rows = fetch_player_gamelog("espn-123", 2027, provider="ESPN")
-        self.assertIn("/athletes/espn-123/gamelog?", get_json.call_args.args[0])
-        self.assertIn("season=2026", get_json.call_args.args[0])
+        self.assertIn("site.web.api.espn.com/apis/common/v3/sports/basketball/nba/athletes/espn-123/gamelog?", get_json.call_args.args[0])
+        self.assertIn("season=2027", get_json.call_args.args[0])
         self.assertEqual(rows[0]["points"], 24)
 
     def test_roster_rejects_implausible_roster_size(self):
