@@ -390,5 +390,30 @@ class TestNBAPlayerProps(unittest.TestCase):
         self.assertTrue(any("unsubmitted team report" in warning for warning in result["warnings"]))
 
 
+    def test_render_prop_summary_displays_candidates_and_provisional_gate(self):
+        from nba.player_props import render_prop_summary
+        summary = render_prop_summary({
+            "mode": "provisional_projection_only",
+            "bet_eligible": False,
+            "game_date": "2026-12-08",
+            "home": "ATL",
+            "away": "BOS",
+            "top_provisional_props_by_team": {
+                "BOS": [{
+                    "player": "Test Player", "stat": "POINTS", "side": "OVER",
+                    "line": 20.5, "model_probability": 65.2, "odds": -110,
+                    "book": "DraftKings", "projected_minutes": 32.0,
+                }],
+                "ATL": [],
+            },
+            "warnings": ["Lineup not confirmed."],
+        })
+        self.assertIn("BOS — TOP PLAYER PROP CANDIDATES", summary)
+        self.assertIn("Test Player | POINTS | OVER 20.5", summary)
+        self.assertIn("PROVISIONAL RESEARCH ONLY", summary)
+        self.assertIn("NOT BET ELIGIBLE", summary)
+        self.assertIn("Lineup not confirmed.", summary)
+
+
 if __name__ == "__main__":
     unittest.main()
