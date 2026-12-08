@@ -292,9 +292,16 @@ class TestNBAPlayerProps(unittest.TestCase):
             "BOS": [{"id": "1", "name": "Boston Player", "active": True}],
             "ATL": [{"id": "2", "name": "Atlanta Player", "active": True}],
         }
+        fallback = {
+            "source": "ESPN public injury feed (third-party fallback; not the official NBA report)",
+            "report_url": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/injuries",
+            "player_statuses": [{"team": "ATL", "player": "Not A Hawk", "status": "Out"}],
+            "warnings": [],
+        }
         with (
             patch("nba.player_props.fetch_official_injuries", return_value=injury),
             patch("nba.player_props.fetch_roster", side_effect=lambda team: rosters[team]),
+            patch("nba.injuries._espn_injury_fallback", return_value=fallback),
         ):
             result = __import__("nba.player_props", fromlist=["build_provisional_matchup_projections"]).build_provisional_matchup_projections(
                 "ATL", "BOS", date(2026, 12, 8)
@@ -320,6 +327,7 @@ class TestNBAPlayerProps(unittest.TestCase):
         with (
             patch("nba.player_props.fetch_official_injuries", return_value=injury),
             patch("nba.player_props.fetch_roster", side_effect=lambda team: rosters[team]),
+            patch("nba.injuries._espn_injury_fallback", side_effect=RuntimeError("test feed unavailable")),
         ):
             result = __import__("nba.player_props", fromlist=["build_provisional_matchup_projections"]).build_provisional_matchup_projections(
                 "ATL", "BOS", date(2026, 12, 8)
