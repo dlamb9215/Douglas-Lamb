@@ -284,5 +284,23 @@ Memphis Grizzlies Morant, Ja Out Injury/Illness - Left Hamstring Strain
             result = _espn_injury_fallback(date(2026, 11, 9), {"ATL"})
         self.assertEqual(result["player_statuses"][0]["status"], "Limited")
 
+    def test_explicit_team_cell_alias_is_resolved_and_unknown_team_is_not_inherited(self):
+        from nba.injuries import parse_report_tables
+        tables = [[
+            ["Date", "Matchup", "Team", "Player", "Status", "Reason"],
+            ["12/08/2026", "BOS@ATL", "Boston Celtics", "Example, Boston", "Out", "Ankle"],
+            ["", "", "ATL", "Example, Atlanta", "Questionable", "Knee"],
+            ["", "", "UNKNOWN TEAM", "Example, Misassigned", "Out", "Shoulder"],
+            ["", "", "Atlanta Hawks", "Example, Atlanta Two", "Probable", "Rest"],
+        ]]
+        result = parse_report_tables(tables, {"ATL", "BOS"}, date(2026, 12, 8))
+        self.assertEqual(
+            {(row["team"], row["player"]) for row in result["players"]},
+            {("BOS", "Boston Example"), ("ATL", "Atlanta Example"),
+             ("ATL", "Atlanta Two Example")},
+        )
+        self.assertNotIn("Misassigned Example", {row["player"] for row in result["players"]})
+
+
 if __name__ == "__main__":
     unittest.main()
