@@ -395,6 +395,44 @@ class TestNBAPlayerProps(unittest.TestCase):
         self.assertTrue(any("availability is unknown" in warning for warning in result["warnings"]))
 
 
+    def test_provisional_props_emit_roster_verified_candidates_when_lineup_is_not_confirmed(self):
+        from unittest.mock import patch
+        from nba.player_props import build_provisional_matchup_projections
+        injury = {
+            "source": "NBA official injury report",
+            "report_url": "https://official.nba.com/report.pdf",
+            "team_submission": {"BOS": "SUBMITTED", "ATL": "SUBMITTED"},
+            "player_statuses": [],
+            "warnings": [],
+        }
+        rosters = {
+            "BOS": [{"id": "1001", "name": "Boston Player", "active": True}],
+            "ATL": [{"id": "1002", "name": "Atlanta Player", "active": True}],
+        }
+        games = [
+            {"date": f"2026-11-{i:02d}", "minutes": 30, "points": 20 + i % 3,
+             "rebounds": 5, "assists": 4, "opponent": "OPP"}
+            for i in range(1, 11)
+        ]
+        lines = {
+            "boston player": {"points": {"line": 21.5, "over_odds": -110, "under_odds": -110, "book": "DraftKings"}},
+            "atlanta player": {"points": {"line": 20.5, "over_odds": -110, "under_odds": -110, "book": "DraftKings"}},
+        }
+        with (
+            patch("nba.player_props.fetch_official_injuries", return_value=injury),
+            patch("nba.player_props.fetch_roster", side_effect=lambda team, season=2027: rosters[team]),
+            patch("nba.player_props.fetch_player_gamelog", return_value=games),
+        ):
+            result = build_provisional_matchup_projections(
+                "ATL", "BOS", date(2026, 12, 8), trials=2000, lines_by_player=lines
+            )
+        self.assertEqual(result["mode"], "provisional_projection_only")
+        self.assertFalse(result["bet_eligible"])
+        self.assertEqual(result["teams"]["BOS"][0]["player"], "Boston Player")
+        self.assertEqual(result["teams"]["ATL"][0]["player"], "Atlanta Player")
+        self.assertTrue(result["top_provisional_props_by_team"]["BOS"])
+        self.assertFalse(result["top_provisional_props_by_team"]["BOS"][0]["bet_eligible"])
+
     def test_render_prop_summary_displays_candidates_and_provisional_gate(self):
         from nba.player_props import render_prop_summary
         summary = render_prop_summary({
