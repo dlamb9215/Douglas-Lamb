@@ -260,6 +260,15 @@ class TestNBAPlayerProps(unittest.TestCase):
         self.assertEqual(result["teams"], {"MEM": [], "GS": []})
         self.assertTrue(any("roster mismatches" in warning for warning in result["warnings"]))
 
+    def test_projected_minutes_override_historical_baseline_without_confirmation(self):
+        player = {"id": "1", "name": "Projected Player", "position": "G"}
+        games = [{"minutes": 20, "points": 12, "rebounds": 3, "assists": 4} for _ in range(8)]
+        result = project_player(player, games, "Available", trials=5000, seed=4,
+                                projected_rotation_minutes=34, projected_rotation_minutes_sd=2.5)
+        self.assertEqual(result["projected_minutes"], 34)
+        self.assertEqual(result["minutes_source"], "projected rotation input")
+        self.assertFalse(result["availability_confirmed"])
+
     def test_confirmed_minutes_override_historical_minutes(self):
         player = {"id": "1", "name": "Test Player", "position": "G"}
         games = [{"minutes": 20, "points": 12, "rebounds": 3, "assists": 4} for _ in range(8)]
