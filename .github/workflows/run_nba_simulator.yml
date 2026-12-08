@@ -203,6 +203,7 @@ jobs:
             git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
       - name: Run experimental player prop projections
+        timeout-minutes: 15
         if: github.event_name == 'workflow_dispatch' && steps.run_matchup.outcome == 'success'
         env:
           HOME_TEAM: ${{ inputs.home }}

@@ -529,5 +529,38 @@ class TestNBAPlayerProps(unittest.TestCase):
         self.assertIn("Lineup not confirmed.", summary)
 
 
+    def test_provisional_projection_uses_provider_matching_verified_roster(self):
+        from unittest.mock import patch
+        from nba.player_props import build_provisional_matchup_projections
+        injury = {
+            "source": "NBA official injury report",
+            "report_url": "https://official.nba.com/report.pdf",
+            "team_submission": {"BOS": "SUBMITTED", "ATL": "SUBMITTED"},
+            "player_statuses": [],
+            "warnings": [],
+        }
+        rosters = {
+            "BOS": [{"id": "1001", "name": "Boston Player", "active": True, "gamelog_provider": "ESPN"}],
+            "ATL": [{"id": "1002", "name": "Atlanta Player", "active": True, "gamelog_provider": "ESPN"}],
+        }
+        games = [
+            {"date": f"2026-11-{i:02d}", "minutes": 30, "points": 20, "rebounds": 5, "assists": 4}
+            for i in range(1, 11)
+        ]
+        with (
+            patch("nba.player_props.fetch_official_injuries", return_value=injury),
+            patch("nba.player_props.fetch_roster", side_effect=lambda team, season=2027: rosters[team]) as roster_fetch,
+            patch("nba.player_props.fetch_player_gamelog", return_value=games) as log_fetch,
+        ):
+            result = build_provisional_matchup_projections("ATL", "BOS", date(2026, 12, 8), trials=1000)
+        self.assertEqual(len(result["teams"]["ATL"]), 1)
+        self.assertEqual(len(result["teams"]["BOS"]), 1)
+        self.assertEqual(log_fetch.call_count, 2)
+        self.assertTrue(all(call.args[3] == "ESPN" for call in log_fetch.call_args_list))
+        # The rosters fetched for injury validation are reused for projection.
+        self.assertEqual(roster_fetch.call_count, 2)
+
+
+
 if __name__ == "__main__":
     unittest.main()
