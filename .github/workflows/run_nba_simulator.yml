@@ -218,7 +218,7 @@ jobs:
           if [ "$PLAYER_PROPS" != "true" ]; then echo "Player props disabled by game_config_json."; exit 0; fi
           if [ -z "$GAME_DATE" ]; then GAME_DATE="2026-12-08"; fi
           PROP_TRIALS="$(jq -r '.prop_trials // 50000' "$CONFIG")"
-          args=(--home "$HOME_TEAM" --away "$AWAY_TEAM" --date "$GAME_DATE" --season 2027 --trials "$PROP_TRIALS" --output nba-player-projections.json)
+          args=(--home "$HOME_TEAM" --away "$AWAY_TEAM" --date "$GAME_DATE" --season 2027 --trials "$PROP_TRIALS" --output nba-player-projections.json --summary-output nba-player-projections.txt)
           if [ -s confirmed-lineups.json ]; then args+=(--lineups-json confirmed-lineups.json); else args+=(--provisional); fi
           if jq -e '.player_prop_lines_json != null' "$CONFIG" >/dev/null; then
             jq -c '.player_prop_lines_json' "$CONFIG" > player-prop-lines.json
@@ -239,6 +239,7 @@ jobs:
             nba-simulation-results.txt
             nba-simulation-results.json
             nba-player-projections.json
+            nba-player-projections.txt
             player-prop-readiness.txt
 
       - name: Publish artifact retrieval details
