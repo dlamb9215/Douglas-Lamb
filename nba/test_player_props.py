@@ -24,6 +24,32 @@ class TestNBAPlayerProps(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "roster team mismatch"):
                 fetch_roster("WSH")
 
+    def test_roster_ignores_nested_non_roster_athlete_references(self):
+        from unittest.mock import patch
+        from nba.player_props import fetch_roster
+        payload = {
+            "team": {"id": "1", "abbreviation": "ATL"},
+            "athletes": [{
+                "position": "Guards",
+                "items": [{"id": "10", "fullName": "Roster Guard", "position": {"abbreviation": "G"}}],
+                "metadata": {"id": "99", "fullName": "Unrelated Embedded Player"},
+            }],
+        }
+        with patch("nba.player_props._get_json", return_value=payload):
+            roster = fetch_roster("ATL")
+        self.assertEqual([p["name"] for p in roster], ["Roster Guard"])
+
+    def test_roster_rejects_explicit_cross_team_athlete(self):
+        from unittest.mock import patch
+        from nba.player_props import fetch_roster
+        payload = {
+            "team": {"id": "1", "abbreviation": "ATL"},
+            "athletes": [{"id": "10", "fullName": "Wrong Team", "team": {"id": "2", "abbreviation": "BOS"}}],
+        }
+        with patch("nba.player_props._get_json", return_value=payload):
+            with self.assertRaisesRegex(RuntimeError, "cross-team athlete"):
+                fetch_roster("ATL")
+
     def test_pelicans_roster_uses_espn_canonical_no_slug(self):
         from unittest.mock import patch
         from nba.player_props import fetch_roster
