@@ -314,7 +314,17 @@ def parse_report_tables(tables: list[list[list[Any]]], teams: set[str], game_dat
                     target_game_found = True
             team_value = cell("team")
             if team_value and team_value not in {"—", "-"}:
-                current_team = next((TEAM_NAMES[name] for name in TEAM_NAMES_SORTED if name.casefold() == team_value.casefold()), None)
+                # Resolve every explicit Team cell independently. Never carry a
+                # prior team's identity forward when a non-empty cell is unknown:
+                # that can silently attach a player's row to the previous team.
+                current_team = next(
+                    (TEAM_NAMES[name] for name in TEAM_NAMES_SORTED
+                     if name.casefold() == team_value.casefold()),
+                    None,
+                )
+                if current_team is None:
+                    code = TEAM_CODE_ALIASES.get(team_value.upper(), team_value.upper())
+                    current_team = code if code in set(TEAM_NAMES.values()) else None
             if current_date != game_date or current_matchup != target:
                 continue
             if "NOT YET SUBMITTED" in " ".join(cells).upper():
