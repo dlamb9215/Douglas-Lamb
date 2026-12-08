@@ -14,101 +14,68 @@ class TestNBAPlayerProps(unittest.TestCase):
         found = list(_walk_players(payload))
         self.assertEqual({str(player["id"]) for player in found}, {"10", "11"})
 
-    def test_roster_endpoint_rejects_wrong_returned_team(self):
-        from unittest.mock import patch
-        from nba.player_props import fetch_roster
-        with patch("nba.player_props._get_json", return_value={
-            "team": {"abbreviation": "BOS"},
-            "athletes": [{"id": "1", "fullName": "Example Player"}],
-        }):
-            with self.assertRaisesRegex(RuntimeError, "roster team mismatch"):
-                fetch_roster("WSH")
-
-    def test_roster_ignores_nested_non_roster_athlete_references(self):
+    def test_roster_uses_nba_official_common_team_roster(self):
         from unittest.mock import patch
         from nba.player_props import fetch_roster
         payload = {
-            "team": {"id": "1", "abbreviation": "ATL"},
-            "athletes": [{
-                "position": "Guards",
-                "items": [{"id": "10", "fullName": "Roster Guard", "team": {"id": "1", "abbreviation": "ATL"}, "position": {"abbreviation": "G"}}],
-                "metadata": {"id": "99", "fullName": "Unrelated Embedded Player"},
-            }],
+            "resultSets": [{
+                "name": "CommonTeamRoster",
+                "headers": ["TeamID", "PLAYER", "PLAYER_ID", "POSITION"],
+                "rowSet": [
+                    ["1610612737", f"Atlanta Player {i}", 100 + i, "G"]
+                    for i in range(12)
+                ],
+            }]
         }
-        with patch("nba.player_props._get_json", return_value=payload):
-            roster = fetch_roster("ATL")
-        self.assertEqual([p["name"] for p in roster], ["Roster Guard"])
+        with patch("nba.player_props._get_nba_stats_json", return_value=payload) as get_json:
+            roster = fetch_roster("ATL", 2027)
+        self.assertIn("commonteamroster", get_json.call_args.args[0])
+        self.assertIn("TeamID=1610612737", get_json.call_args.args[0])
+        self.assertIn("Season=2026-27", get_json.call_args.args[0])
+        self.assertEqual(len(roster), 12)
+        self.assertTrue(all(p["roster_source"] == "NBA Stats CommonTeamRoster" for p in roster))
+        self.assertTrue(all(p["team_code"] == "ATL" for p in roster))
 
-    def test_roster_checks_athlete_profile_when_roster_entry_has_no_team(self):
+    def test_roster_rejects_official_response_with_wrong_team_id(self):
         from unittest.mock import patch
         from nba.player_props import fetch_roster
-        roster_payload = {
-            "team": {"id": "1", "abbreviation": "ATL"},
-            "athletes": [{"id": "10", "fullName": "Profile-Verified Guard"}],
+        payload = {
+            "resultSets": [{
+                "name": "CommonTeamRoster",
+                "headers": ["TeamID", "PLAYER", "PLAYER_ID", "POSITION"],
+                "rowSet": [["1610612738", "Wrong Team Player", 1, "G"]] * 10,
+            }]
         }
-        athlete_profile = {"id": "10", "displayName": "Profile-Verified Guard",
-                           "team": {"$ref": "https://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/teams/1"}}
-        with patch("nba.player_props._get_json", side_effect=[roster_payload, athlete_profile]):
-            roster = fetch_roster("ATL")
-        self.assertEqual([p["name"] for p in roster], ["Profile-Verified Guard"])
-
-    def test_roster_excludes_profile_confirmed_cross_team_athlete(self):
-        from unittest.mock import patch
-        from nba.player_props import fetch_roster
-        roster_payload = {
-            "team": {"id": "1", "abbreviation": "ATL"},
-            "athletes": [{"id": "10", "fullName": "Wrong Team Player"}],
-        }
-        athlete_profile = {"id": "10", "displayName": "Wrong Team Player",
-                           "team": {"$ref": "https://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/teams/2"}}
-        with patch("nba.player_props._get_json", side_effect=[roster_payload, athlete_profile]):
-            with self.assertRaisesRegex(RuntimeError, "no direct player records"):
+        with patch("nba.player_props._get_nba_stats_json", return_value=payload):
+            with self.assertRaisesRegex(RuntimeError, "official roster team mismatch"):
                 fetch_roster("ATL")
 
-    def test_roster_rejects_explicit_cross_team_athlete(self):
+    def test_roster_fails_closed_when_official_source_unavailable(self):
         from unittest.mock import patch
         from nba.player_props import fetch_roster
-        payload = {
-            "team": {"id": "1", "abbreviation": "ATL"},
-            "athletes": [{"id": "10", "fullName": "Wrong Team", "team": {"id": "2", "abbreviation": "BOS"}}],
-        }
-        with patch("nba.player_props._get_json", return_value=payload):
-            with self.assertRaisesRegex(RuntimeError, "cross-team athlete"):
+        with patch("nba.player_props._get_nba_stats_json", side_effect=RuntimeError("blocked")):
+            with self.assertRaisesRegex(RuntimeError, "official roster request failed|blocked"):
                 fetch_roster("ATL")
 
-    def test_pelicans_roster_uses_espn_canonical_no_slug(self):
+    def test_roster_rejects_implausible_roster_size(self):
         from unittest.mock import patch
         from nba.player_props import fetch_roster
         payload = {
-            "team": {"id": "3", "abbreviation": "NO"},
-            "athletes": [{"id": "1", "fullName": "Example Pelican", "team": {"id": "3", "abbreviation": "NO"}}],
+            "resultSets": [{
+                "name": "CommonTeamRoster",
+                "headers": ["TeamID", "PLAYER", "PLAYER_ID", "POSITION"],
+                "rowSet": [["1610612737", "Only Player", 1, "G"]],
+            }]
         }
-        with patch("nba.player_props._get_json", return_value=payload) as get_json:
-            roster = fetch_roster("NO")
-        self.assertIn("/teams/no/roster", get_json.call_args_list[0].args[0])
-        self.assertEqual(roster[0]["team_code"], "NO")
+        with patch("nba.player_props._get_nba_stats_json", return_value=payload):
+            with self.assertRaisesRegex(RuntimeError, "implausible"):
+                fetch_roster("ATL")
 
-    def test_pelicans_modern_alias_normalizes_to_espn_no(self):
-        from unittest.mock import patch
-        from nba.player_props import fetch_roster
-        payload = {
-            "team": {"id": "3", "abbreviation": "NO"},
-            "athletes": [{"id": "1", "fullName": "Example Pelican", "team": {"id": "3", "abbreviation": "NO"}}],
-        }
-        with patch("nba.player_props._get_json", return_value=payload) as get_json:
-            roster = fetch_roster("NOP")
-        self.assertIn("/teams/no/roster", get_json.call_args_list[0].args[0])
-        self.assertEqual(roster[0]["team_code"], "NOP")
-
-    def test_roster_endpoint_accepts_espn_canonical_alias(self):
-        from unittest.mock import patch
-        from nba.player_props import fetch_roster
-        with patch("nba.player_props._get_json", return_value={
-            "team": {"id": "5", "abbreviation": "WSH"},
-            "athletes": [{"id": "1", "fullName": "Example Player", "team": {"id": "5", "abbreviation": "WSH"}}],
-        }):
-            roster = fetch_roster("WSH")
-        self.assertEqual(roster[0]["team_code"], "WSH")
+    def test_team_aliases_resolve_to_official_nba_team_ids(self):
+        from nba.player_props import NBA_TEAM_IDS, ALIASES
+        self.assertEqual(NBA_TEAM_IDS[ALIASES["NOP"]], "1610612740")
+        self.assertEqual(NBA_TEAM_IDS[ALIASES["GSW"]], "1610612744")
+        self.assertEqual(NBA_TEAM_IDS[ALIASES["WAS"]], "1610612764")
 
     def test_parse_gamelog_from_espn_v3_shape(self):
         payload = {
@@ -248,7 +215,7 @@ class TestNBAPlayerProps(unittest.TestCase):
         with (
             patch("nba.player_props.validate_lineup_context", return_value=(True, "ok")),
             patch("nba.player_props.fetch_official_injuries", return_value=injury),
-            patch("nba.player_props.fetch_roster", side_effect=lambda team: rosters[team]),
+            patch("nba.player_props.fetch_roster", side_effect=lambda team, season=2027: rosters[team]),
         ):
             result = build_matchup_player_projections(
                 "MEM", "GSW", date(2026, 11, 19),
