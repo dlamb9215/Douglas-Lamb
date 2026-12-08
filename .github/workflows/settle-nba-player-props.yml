@@ -1,0 +1,47 @@
+name: Settle NBA Player Prop Ledger
+
+on:
+  schedule:
+    - cron: "30 14 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: settle-nba-player-props
+  cancel-in-progress: false
+
+jobs:
+  settle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip -r requirements-nba.txt
+      - name: Settle completed player props
+        run: |
+          set -euo pipefail
+          if [ ! -s nba/ledger/player_props.csv ]; then
+            echo "No player-prop forecasts have been archived yet."
+            exit 0
+          fi
+          python -m nba.settle_player_prop_ledger --ledger nba/ledger/player_props.csv | tee player-prop-settlement.json
+      - name: Commit settled player-prop results
+        env:
+          GITHUB_RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add nba/ledger/player_props.csv
+          if git diff --cached --quiet; then
+            echo "No verified player-prop settlements to commit."
+          else
+            git commit -m "Settle NBA player-prop forecasts for run ${GITHUB_RUN_ID}"
+            git pull --rebase origin "${GITHUB_REF_NAME}"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
