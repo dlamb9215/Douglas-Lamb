@@ -787,7 +787,7 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
                 if row.get("team") in team_codes
             }
             # Validate every official injury row against the correct current roster before trusting any status.
-            rosters_for_validation = {team: fetch_roster(team) for team in team_codes}
+            rosters_for_validation = {team: fetch_roster(team, season) for team in team_codes}
             roster_keys = {
                 team: {_player_name_key(p.get("name", "")) for p in roster}
                 for team, roster in rosters_for_validation.items()
