@@ -194,9 +194,15 @@ def fetch_roster(team: str) -> list[dict[str, Any]]:
         raw_code = str(raw_team.get("abbreviation") or raw.get("teamAbbreviation") or "").upper()
         raw_team_id = str(raw_team.get("id") or raw.get("teamId") or "")
         if raw_code and raw_code not in expected_codes:
-            continue
+            raise RuntimeError(
+                f"ESPN roster contains cross-team athlete {raw.get('fullName') or raw.get('displayName')} "
+                f"tagged {raw_code}, requested {requested}"
+            )
         if raw_team_id and raw_team_id != root_team_id:
-            continue
+            raise RuntimeError(
+                f"ESPN roster contains athlete {raw.get('fullName') or raw.get('displayName')} "
+                f"with team id {raw_team_id}, expected {root_team_id}"
+            )
         # ESPN's team-roster endpoint can include athlete references without an
         # embedded team field. Resolve the athlete's canonical profile before
         # accepting the player; never infer team membership from the parent list.
