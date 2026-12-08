@@ -150,12 +150,29 @@ def _walk_players(node: Any):
         for value in node:
             yield from _walk_players(value)
 
+def _direct_roster_players(roster_nodes: list[Any]):
+    """Yield only direct roster entries (or direct items in ESPN position groups).
+
+    Do not recursively walk arbitrary nested metadata: an embedded athlete
+    reference is not proof that the athlete belongs to this team's roster.
+    """
+    for node in roster_nodes:
+        if not isinstance(node, dict):
+            continue
+        if node.get("id") is not None and (node.get("fullName") or node.get("displayName")):
+            yield node
+            continue
+        items = node.get("items")
+        if isinstance(items, list):
+            for item in items:
+                if isinstance(item, dict) and item.get("id") is not None and (item.get("fullName") or item.get("displayName")):
+                    yield item
+
+
 def fetch_roster(team: str) -> list[dict[str, Any]]:
     requested = team.upper()
     code = ALIASES.get(requested, requested).lower()
     payload = _get_json(f"{SITE}/teams/{urllib.parse.quote(code)}/roster")
-    # ESPN's roster endpoint can return a valid JSON payload for an unexpected
-    # team slug. Never silently attach those players to the requested team.
     root_team = payload.get("team") if isinstance(payload.get("team"), dict) else {}
     returned_code = str(root_team.get("abbreviation") or "").upper()
     expected_codes = {requested, ALIASES.get(requested, requested)}
@@ -165,36 +182,36 @@ def fetch_roster(team: str) -> list[dict[str, Any]]:
             f"ESPN roster team mismatch: requested {requested} ({expected_label}), "
             f"received {returned_code}"
         )
-    # Only traverse the roster's athletes collection. Walking the entire
-    # response can accidentally collect player references from unrelated
-    # nested metadata and assign them to this team.
     roster_nodes = payload.get("athletes")
     if not isinstance(roster_nodes, list) or not roster_nodes:
         raise RuntimeError(f"ESPN roster has no athletes collection for {team}")
     players = {}
-    for raw in _walk_players(roster_nodes):
-        # If ESPN includes an athlete-level team tag, it must agree with the
-        # requested team. The top-level team object alone is not sufficient.
+    for raw in _direct_roster_players(roster_nodes):
         raw_team = raw.get("team") if isinstance(raw.get("team"), dict) else {}
         raw_code = str(raw_team.get("abbreviation") or raw.get("teamAbbreviation") or "").upper()
         if raw_code and raw_code not in expected_codes:
-            continue
+            raise RuntimeError(
+                f"ESPN roster contains cross-team athlete {raw.get('fullName') or raw.get('displayName')} "
+                f"tagged {raw_code}, requested {requested}"
+            )
+        raw_team_id = str(raw_team.get("id") or raw.get("teamId") or "")
+        root_team_id = str(root_team.get("id") or "")
+        if raw_team_id and root_team_id and raw_team_id != root_team_id:
+            raise RuntimeError(
+                f"ESPN roster contains athlete {raw.get('fullName') or raw.get('displayName')} "
+                f"with team id {raw_team_id}, expected {root_team_id}"
+            )
         pid = str(raw["id"])
         position = raw.get("position") or {}
         if isinstance(position, dict):
             position = position.get("abbreviation", "")
         name = raw.get("fullName") or raw.get("displayName")
-        if not name:
-            continue
         players[pid] = {
-            "id": pid,
-            "name": name,
-            "position": str(position or ""),
-            "active": raw.get("active", True) is not False,
-            "team_code": requested,
+            "id": pid, "name": name, "position": str(position or ""),
+            "active": raw.get("active", True) is not False, "team_code": requested,
         }
     if not players:
-        raise RuntimeError(f"ESPN roster returned no player records for {team}")
+        raise RuntimeError(f"ESPN roster returned no direct player records for {team}")
     return [players[key] for key in sorted(players)]
 
 
