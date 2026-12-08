@@ -284,6 +284,16 @@ Memphis Grizzlies Morant, Ja Out Injury/Illness - Left Hamstring Strain
             result = _espn_injury_fallback(date(2026, 11, 9), {"ATL"})
         self.assertEqual(result["player_statuses"][0]["status"], "Limited")
 
+    def test_structured_target_hint_normalizes_whitespace_and_detects_matchup(self):
+        from nba.injuries import _tables_contain_target_game
+        tables = [[
+            ["Report Date", "Matchup", "Other"],
+            ["12/08/2026", "BOS @ ATL", "columns extracted separately"],
+        ]]
+        self.assertTrue(
+            _tables_contain_target_game(tables, {"BOS", "ATL"}, date(2026, 12, 8))
+        )
+
     def test_explicit_team_cell_alias_is_resolved_and_unknown_team_is_not_inherited(self):
         from nba.injuries import parse_report_tables
         tables = [[
