@@ -1,13 +1,13 @@
 {
-  "run_id": 48152404791,
-  "run_number": 746,
+  "run_id": 48154902938,
+  "run_number": 748,
   "run_attempt": 1,
-  "head_sha": "3c8c6b049c7186e74b9de4713ccea605521c1908",
+  "head_sha": "0099fa36fd016d6d795701d60013ca0cbc7db0bc",
   "event": "workflow_dispatch",
   "home": "ATL",
   "away": "BOS",
   "game_date": "2026-12-08",
   "trials": "1000000",
   "max_trials": "5000000",
-  "artifact_id": 16210919066
+  "artifact_id": 16212916411
 }
