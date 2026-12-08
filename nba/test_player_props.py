@@ -92,8 +92,8 @@ class TestNBAPlayerProps(unittest.TestCase):
         from unittest.mock import patch
         from nba.player_props import fetch_roster
         payload = {
-            "team": {"abbreviation": "NO"},
-            "athletes": [{"id": "1", "fullName": "Example Pelican"}],
+            "team": {"id": "3", "abbreviation": "NO"},
+            "athletes": [{"id": "1", "fullName": "Example Pelican", "team": {"id": "3", "abbreviation": "NO"}}],
         }
         with patch("nba.player_props._get_json", return_value=payload) as get_json:
             roster = fetch_roster("NOP")
