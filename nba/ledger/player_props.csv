@@ -1,0 +1,1 @@
+forecast_id,forecasted_at,game_start_time,game_date,event_id,home_team,away_team,team,player_id,player,stat,projection,line,over_probability,under_probability,over_odds,under_odds,sportsbook,quote_at,projected_minutes,minutes_source,projected_starter,availability,availability_confirmed,bet_eligible,workflow_run_id,git_sha,actual,settled_at
