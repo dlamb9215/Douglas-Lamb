@@ -278,5 +278,57 @@ class TestNBAPlayerProps(unittest.TestCase):
         self.assertEqual(line, 22.5)
         self.assertEqual(market["book"], "ESPN BET")
 
+
+    def test_provisional_props_blocked_when_official_injury_row_has_wrong_team(self):
+        from unittest.mock import patch
+        injury = {
+            "source": "NBA official injury report",
+            "report_url": "https://official.nba.com/report.pdf",
+            "team_submission": {"BOS": "SUBMITTED", "ATL": "SUBMITTED"},
+            "player_statuses": [{"team": "ATL", "player": "Player Listed On Wrong Team", "status": "Out"}],
+            "warnings": [],
+        }
+        rosters = {
+            "BOS": [{"id": "1", "name": "Boston Player", "active": True}],
+            "ATL": [{"id": "2", "name": "Atlanta Player", "active": True}],
+        }
+        with (
+            patch("nba.player_props.fetch_official_injuries", return_value=injury),
+            patch("nba.player_props.fetch_roster", side_effect=lambda team: rosters[team]),
+        ):
+            result = __import__("nba.player_props", fromlist=["build_provisional_matchup_projections"]).build_provisional_matchup_projections(
+                "ATL", "BOS", date(2026, 12, 8)
+            )
+        self.assertEqual(result["mode"], "blocked_data_quality")
+        self.assertEqual(result["teams"], {"ATL": [], "BOS": []})
+        self.assertFalse(result["bet_eligible"])
+        self.assertTrue(any("roster validation" in warning for warning in result["warnings"]))
+
+    def test_provisional_props_blocked_when_official_team_report_not_submitted(self):
+        from unittest.mock import patch
+        injury = {
+            "source": "NBA official injury report",
+            "report_url": "https://official.nba.com/report.pdf",
+            "team_submission": {"BOS": "SUBMITTED", "ATL": "NOT YET SUBMITTED"},
+            "player_statuses": [],
+            "warnings": [],
+        }
+        rosters = {
+            "BOS": [{"id": "1", "name": "Boston Player", "active": True}],
+            "ATL": [{"id": "2", "name": "Atlanta Player", "active": True}],
+        }
+        with (
+            patch("nba.player_props.fetch_official_injuries", return_value=injury),
+            patch("nba.player_props.fetch_roster", side_effect=lambda team: rosters[team]),
+        ):
+            result = __import__("nba.player_props", fromlist=["build_provisional_matchup_projections"]).build_provisional_matchup_projections(
+                "ATL", "BOS", date(2026, 12, 8)
+            )
+        self.assertEqual(result["mode"], "blocked_data_quality")
+        self.assertEqual(result["teams"], {"ATL": [], "BOS": []})
+        self.assertFalse(result["bet_eligible"])
+        self.assertTrue(any("unsubmitted team report" in warning for warning in result["warnings"]))
+
+
 if __name__ == "__main__":
     unittest.main()
