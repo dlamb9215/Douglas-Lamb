@@ -362,7 +362,7 @@ def _tables_contain_target_game(tables: list[list[list[Any]]], teams: set[str], 
     }
     date_token = game_date.strftime("%m/%d/%Y")
     values = [
-        re.sub(r"\\s+", " ", str(cell or "")).strip()
+        re.sub(r"\s+", " ", str(cell or "")).strip()
         for table in tables for row in (table or []) for cell in (row or [])
     ]
     joined = " ".join(values).upper().replace(" ", "")
@@ -512,7 +512,7 @@ def fetch_official_injuries(game_date: date, home: str, away: str, season: int =
             if len(parsed.get("team_submission", {})) != len(target_teams):
                 try:
                     with pdfplumber.open(io.BytesIO(pdf)) as document:
-                        layout_text = "\\n".join(
+                        layout_text = "\n".join(
                             page.extract_text(layout=True) or "" for page in document.pages
                         )
                     layout_parsed = parse_report_text(layout_text, target_teams, game_date)
