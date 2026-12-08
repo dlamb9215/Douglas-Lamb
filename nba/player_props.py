@@ -24,6 +24,18 @@ from betting_engine.integrations import evaluate_two_way_market
 SITE = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba"
 WEB = "https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba"
 ALIASES = {"GSW": "GS", "NOP": "NO", "NYK": "NY", "SAS": "SA", "UTA": "UTAH", "WAS": "WSH"}
+NBA_TEAM_IDS = {
+    "ATL": "1610612737", "BOS": "1610612738", "BKN": "1610612751",
+    "CHA": "1610612766", "CHI": "1610612741", "CLE": "1610612739",
+    "DAL": "1610612742", "DEN": "1610612743", "DET": "1610612765",
+    "GS": "1610612744", "HOU": "1610612745", "IND": "1610612754",
+    "LAC": "1610612746", "LAL": "1610612747", "MEM": "1610612763",
+    "MIA": "1610612748", "MIL": "1610612749", "MIN": "1610612750",
+    "NO": "1610612740", "NY": "1610612752", "OKC": "1610612760",
+    "ORL": "1610612753", "PHI": "1610612755", "PHX": "1610612756",
+    "POR": "1610612757", "SAC": "1610612758", "SA": "1610612759",
+    "TOR": "1610612761", "UTAH": "1610612762", "WSH": "1610612764",
+}
 EXCLUDED_STATUSES = {"Out", "Doubtful", "Questionable"}
 MIN_GAMES = 5
 MIN_AVERAGE_MINUTES = 10.0
@@ -169,79 +181,88 @@ def _direct_roster_players(roster_nodes: list[Any]):
                     yield item
 
 
-def fetch_roster(team: str) -> list[dict[str, Any]]:
-    requested = team.upper()
-    code = ALIASES.get(requested, requested).lower()
-    payload = _get_json(f"{SITE}/teams/{urllib.parse.quote(code)}/roster")
-    root_team = payload.get("team") if isinstance(payload.get("team"), dict) else {}
-    returned_code = str(root_team.get("abbreviation") or "").upper()
-    expected_codes = {requested, ALIASES.get(requested, requested)}
-    if not returned_code or returned_code not in expected_codes:
-        expected_label = "/".join(sorted(expected_codes))
-        raise RuntimeError(
-            f"ESPN roster team mismatch: requested {requested} ({expected_label}), "
-            f"received {returned_code}"
-        )
-    roster_nodes = payload.get("athletes")
-    if not isinstance(roster_nodes, list) or not roster_nodes:
-        raise RuntimeError(f"ESPN roster has no athletes collection for {team}")
-    root_team_id = str(root_team.get("id") or "")
-    if not root_team_id:
-        raise RuntimeError(f"ESPN roster for {requested} omitted its team ID; player-team membership cannot be verified")
-    players = {}
-    for raw in _direct_roster_players(roster_nodes):
-        raw_team = raw.get("team") if isinstance(raw.get("team"), dict) else {}
-        raw_code = str(raw_team.get("abbreviation") or raw.get("teamAbbreviation") or "").upper()
-        raw_team_id = str(raw_team.get("id") or raw.get("teamId") or "")
-        if raw_code and raw_code not in expected_codes:
-            raise RuntimeError(
-                f"ESPN roster contains cross-team athlete {raw.get('fullName') or raw.get('displayName')} "
-                f"tagged {raw_code}, requested {requested}"
-            )
-        if raw_team_id and raw_team_id != root_team_id:
-            raise RuntimeError(
-                f"ESPN roster contains athlete {raw.get('fullName') or raw.get('displayName')} "
-                f"with team id {raw_team_id}, expected {root_team_id}"
-            )
-        # Verify EVERY athlete against the canonical ESPN profile. The roster
-        # endpoint can return stale or misassigned direct athlete records, even
-        # when a nested team field is present.
-        profile_url = (
-            "https://sports.core.api.espn.com/v2/sports/basketball/"
-            f"leagues/nba/athletes/{urllib.parse.quote(str(raw['id']))}"
-        )
-        profile = _get_json(profile_url)
-        profile_team = profile.get("team") if isinstance(profile.get("team"), dict) else {}
-        profile_team_id = str(profile_team.get("id") or "")
-        team_ref = str(profile_team.get("$ref") or "")
-        if not profile_team_id:
-            match = re.search(r"/teams/([0-9]+)(?:[/?#]|$)", team_ref)
-            profile_team_id = match.group(1) if match else ""
-        profile_team_code = str(profile_team.get("abbreviation") or "").upper()
-        if profile_team_id and profile_team_id != root_team_id:
-            continue
-        if profile_team_code and profile_team_code not in expected_codes:
-            continue
-        if not profile_team_id and not profile_team_code:
-            raise RuntimeError(
-                f"ESPN athlete profile for {raw.get('fullName') or raw.get('displayName')} "
-                "omitted verifiable current-team membership"
-            )
-        if profile_team_id and raw_team_id and raw_team_id != profile_team_id:
-            continue
-        pid = str(raw["id"])
-        position = raw.get("position") or {}
-        if isinstance(position, dict):
-            position = position.get("abbreviation", "")
-        name = raw.get("fullName") or raw.get("displayName")
-        players[pid] = {
-            "id": pid, "name": name, "position": str(position or ""),
-            "active": raw.get("active", True) is not False, "team_code": requested,
-        }
-    if not players:
-        raise RuntimeError(f"ESPN roster returned no direct player records for {team}")
-    return [players[key] for key in sorted(players)]
+def _get_nba_stats_json(url: str, timeout: int = 25) -> dict[str, Any]:
+    """Fetch an NBA Stats response with the headers required by stats.nba.com."""
+    request = urllib.request.Request(url, headers={
+        "Accept": "application/json, text/plain, */*",
+        "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36",
+        "Referer": "https://www.nba.com/",
+        "Origin": "https://www.nba.com",
+        "x-nba-stats-origin": "stats",
+        "x-nba-stats-token": "true",
+    })
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
+        raise RuntimeError(f"NBA official roster request failed: {exc}") from exc
+    if not isinstance(payload, dict):
+        raise RuntimeError("NBA official roster response was not an object")
+    return payload
 
+
+def fetch_roster(team: str, season: int = 2027) -> list[dict[str, Any]]:
+    """Use the NBA's own CommonTeamRoster endpoint as the roster authority.
+
+    ESPN's roster and athlete-profile endpoints have returned internally
+    consistent but incorrect team assignments. They are deliberately not used
+    to establish team membership. If the NBA endpoint cannot verify a roster,
+    fail closed instead of creating props from a contaminated roster.
+    """
+    requested = team.upper()
+    code = ALIASES.get(requested, requested)
+    team_id = NBA_TEAM_IDS.get(code)
+    if not team_id:
+        raise RuntimeError(f"Unknown NBA team code for official roster lookup: {team}")
+    season_label = f"{int(season) - 1}-{str(int(season))[-2:]}"
+    params = urllib.parse.urlencode({
+        "LeagueID": "00", "Season": season_label, "TeamID": team_id,
+    })
+    url = f"https://stats.nba.com/stats/commonteamroster?{params}"
+    payload = _get_nba_stats_json(url)
+    result_sets = payload.get("resultSets")
+    if not isinstance(result_sets, list):
+        single = payload.get("resultSet")
+        result_sets = [single] if isinstance(single, dict) else []
+    roster_set = next(
+        (item for item in result_sets
+         if isinstance(item, dict) and item.get("name") == "CommonTeamRoster"),
+        None,
+    )
+    if roster_set is None:
+        raise RuntimeError(f"NBA official roster response omitted CommonTeamRoster for {requested}")
+    headers = roster_set.get("headers")
+    rows = roster_set.get("rowSet")
+    if not isinstance(headers, list) or not isinstance(rows, list) or not rows:
+        raise RuntimeError(f"NBA official roster is empty or malformed for {requested}")
+    players = []
+    for values in rows:
+        if not isinstance(values, list) or len(values) != len(headers):
+            continue
+        record = dict(zip(headers, values))
+        returned_team_id = str(record.get("TeamID") or "")
+        if returned_team_id != team_id:
+            raise RuntimeError(
+                f"NBA official roster team mismatch: requested {requested} ({team_id}), "
+                f"received {returned_team_id or 'missing team ID'}"
+            )
+        player_id = record.get("PLAYER_ID")
+        name = record.get("PLAYER")
+        if player_id is None or not name:
+            continue
+        players.append({
+            "id": str(player_id), "name": str(name),
+            "position": str(record.get("POSITION") or ""),
+            "active": True, "team_code": requested,
+            "official_team_id": team_id, "roster_source": "NBA Stats CommonTeamRoster",
+        })
+    if not players:
+        raise RuntimeError(f"NBA official roster returned no verifiable players for {requested}")
+    if not 8 <= len(players) <= 25:
+        raise RuntimeError(
+            f"NBA official roster size is implausible for {requested}: {len(players)} players"
+        )
+    return players
 
 def _player_lines_for_team(lines: dict[str, Any], team_code: str, player_name: str) -> dict[str, Any] | None:
     """Prefer team-qualified live markets and reject quotes tagged to another team."""
@@ -595,7 +616,7 @@ def build_matchup_player_projections(home: str, away: str, game_date: date, seas
             "warnings": warnings + ["Player props withheld: official injury submission missing or incomplete for " + ", ".join(missing_submissions) + "."],
             "limitations": ["Unknown or unsubmitted injury status is never treated as Available."],
         }
-    rosters = {team: fetch_roster(team) for team in team_codes}
+    rosters = {team: fetch_roster(team, season) for team in team_codes}
     roster_names = {
         team: {_player_name_key(player.get("name", "")) for player in roster if player.get("name")}
         for team, roster in rosters.items()
@@ -792,7 +813,7 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
     teams = {}
     for team_code in team_codes:
         try:
-            roster = fetch_roster(team_code)
+            roster = fetch_roster(team_code, season)
         except (RuntimeError, OSError, ValueError) as exc:
             warnings.append(f"Could not retrieve {team_code} roster: {exc}")
             teams[team_code] = []
