@@ -185,22 +185,43 @@ def fetch_roster(team: str) -> list[dict[str, Any]]:
     roster_nodes = payload.get("athletes")
     if not isinstance(roster_nodes, list) or not roster_nodes:
         raise RuntimeError(f"ESPN roster has no athletes collection for {team}")
+    root_team_id = str(root_team.get("id") or "")
+    if not root_team_id:
+        raise RuntimeError(f"ESPN roster for {requested} omitted its team ID; player-team membership cannot be verified")
     players = {}
     for raw in _direct_roster_players(roster_nodes):
         raw_team = raw.get("team") if isinstance(raw.get("team"), dict) else {}
         raw_code = str(raw_team.get("abbreviation") or raw.get("teamAbbreviation") or "").upper()
-        if raw_code and raw_code not in expected_codes:
-            raise RuntimeError(
-                f"ESPN roster contains cross-team athlete {raw.get('fullName') or raw.get('displayName')} "
-                f"tagged {raw_code}, requested {requested}"
-            )
         raw_team_id = str(raw_team.get("id") or raw.get("teamId") or "")
-        root_team_id = str(root_team.get("id") or "")
-        if raw_team_id and root_team_id and raw_team_id != root_team_id:
-            raise RuntimeError(
-                f"ESPN roster contains athlete {raw.get('fullName') or raw.get('displayName')} "
-                f"with team id {raw_team_id}, expected {root_team_id}"
+        if raw_code and raw_code not in expected_codes:
+            continue
+        if raw_team_id and raw_team_id != root_team_id:
+            continue
+        # ESPN's team-roster endpoint can include athlete references without an
+        # embedded team field. Resolve the athlete's canonical profile before
+        # accepting the player; never infer team membership from the parent list.
+        if not raw_team_id and not raw_code:
+            profile_url = (
+                "https://sports.core.api.espn.com/v2/sports/basketball/"
+                f"leagues/nba/athletes/{urllib.parse.quote(str(raw['id']))}"
             )
+            profile = _get_json(profile_url)
+            profile_team = profile.get("team") if isinstance(profile.get("team"), dict) else {}
+            profile_team_id = str(profile_team.get("id") or "")
+            team_ref = str(profile_team.get("$ref") or "")
+            if not profile_team_id:
+                match = re.search(r"/teams/(\\d+)(?:[/?#]|$)", team_ref)
+                profile_team_id = match.group(1) if match else ""
+            profile_team_code = str(profile_team.get("abbreviation") or "").upper()
+            if profile_team_id and profile_team_id != root_team_id:
+                continue
+            if profile_team_code and profile_team_code not in expected_codes:
+                continue
+            if not profile_team_id and not profile_team_code:
+                raise RuntimeError(
+                    f"ESPN athlete profile for {raw.get('fullName') or raw.get('displayName')} "
+                    "omitted verifiable current-team membership"
+                )
         pid = str(raw["id"])
         position = raw.get("position") or {}
         if isinstance(position, dict):
