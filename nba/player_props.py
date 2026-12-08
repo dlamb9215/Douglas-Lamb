@@ -6,6 +6,7 @@ confirmed-lineup/minutes input. Without that input, no player props are emitted.
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import json
 import re
 import time
@@ -862,6 +863,7 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
         else:
             warnings.append("Projected starters/rotation are estimates, not official confirmations; all projections remain NOT BET ELIGIBLE.")
     injury_status_map = {}
+    roster_cache: dict[str, list[dict[str, Any]]] = {}
     injury_source = "unavailable"
     injury_url = None
     try:
@@ -883,6 +885,7 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
             }
             # Validate every official injury row against the correct current roster before trusting any status.
             rosters_for_validation = {team: fetch_roster(team, season) for team in team_codes}
+            roster_cache.update(rosters_for_validation)
             roster_keys = {
                 team: {_player_name_key(p.get("name", "")) for p in roster}
                 for team, roster in rosters_for_validation.items()
@@ -946,7 +949,7 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
     teams = {}
     for team_code in team_codes:
         try:
-            roster = fetch_roster(team_code, season)
+            roster = roster_cache.get(team_code) or fetch_roster(team_code, season)
         except (RuntimeError, OSError, ValueError) as exc:
             warnings.append(f"Could not retrieve {team_code} roster: {exc}")
             teams[team_code] = []
@@ -958,6 +961,7 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
             unknown_names = [name for name in projected_roster if _player_name_key(name) not in roster_keys]
             if unknown_names:
                 warnings.append(f"{team_code} projected lineup contains names not found on the NBA roster; ignored: {', '.join(unknown_names)}")
+        eligible_players = []
         for player in roster:
             if not player.get("active", False):
                 continue
@@ -970,39 +974,55 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
             # from this provisional list to avoid presenting uncertain participants as likely players.
             if status in EXCLUDED_STATUSES:
                 continue
-            try:
-                time.sleep(0.25)
-                games = fetch_player_gamelog(player["id"], season, game_date)
-                player_lines = (lines_by_player or {}).get(player["name"].casefold())
-                rotation_minutes = rotation_sd = None
-                if isinstance(projected_entry, dict):
-                    try:
-                        rotation_minutes = float(projected_entry["minutes"])
-                        rotation_sd = float(projected_entry.get("minutes_sd", 3.0))
-                    except (KeyError, TypeError, ValueError):
-                        warnings.append(f"Skipped {player['name']} ({team_code}): projected minutes are missing or invalid.")
-                        continue
-                projection = project_player(
-                    player, games, status, trials,
-                    seed + int(player["id"]) % 100000, player_lines,
-                    projected_rotation_minutes=rotation_minutes, projected_rotation_minutes_sd=rotation_sd
+            rotation_minutes = rotation_sd = None
+            if isinstance(projected_entry, dict):
+                try:
+                    rotation_minutes = float(projected_entry["minutes"])
+                    rotation_sd = float(projected_entry.get("minutes_sd", 3.0))
+                except (KeyError, TypeError, ValueError):
+                    warnings.append(f"Skipped {player['name']} ({team_code}): projected minutes are missing or invalid.")
+                    continue
+            eligible_players.append((player, projected_entry, status, rotation_minutes, rotation_sd))
+
+        def fetch_and_project(item):
+            player, projected_entry, status, rotation_minutes, rotation_sd = item
+            games = fetch_player_gamelog(player["id"], season, game_date, player.get("gamelog_provider", "NBA Stats"))
+            player_lines = _player_lines_for_team(lines_by_player or {}, team_code, player["name"])
+            projection = project_player(
+                player, games, status, trials,
+                seed + int(player["id"]) % 100000, player_lines,
+                projected_rotation_minutes=rotation_minutes,
+                projected_rotation_minutes_sd=rotation_sd,
+            )
+            if projection:
+                projection["projected_starter"] = bool(projected_entry.get("starter")) if isinstance(projected_entry, dict) else None
+                projection["availability"] = (
+                    "listed available/probable in verified official report" if status in {"Available", "Probable"}
+                    else "not confirmed; check official report and lineup"
                 )
-                if projection:
-                    projection["projected_starter"] = bool(projected_entry.get("starter")) if isinstance(projected_entry, dict) else None
-                    projection["availability"] = (
-                        "listed available/probable in verified official report" if status in {"Available", "Probable"}
-                        else "not confirmed; check official report and lineup"
-                    )
-                    projection["bet_eligible"] = False
-                    projection["warnings"] = [
-                        ("Minutes use a supplied projected rotation estimate, not a confirmed game-specific assignment."
-                         if isinstance(projected_entry, dict)
-                         else "Minutes are a historical season/recent blend, not a confirmed game-specific rotation projection."),
-                        "Availability and starting status are not confirmed by this projection."
-                    ]
-                    projections.append(projection)
-            except (RuntimeError, ValueError) as exc:
-                warnings.append(f"Skipped {player.get('name')} ({team_code}): {exc}")
+                projection["bet_eligible"] = False
+                projection["warnings"] = [
+                    ("Minutes use a supplied projected rotation estimate, not a confirmed game-specific assignment."
+                     if isinstance(projected_entry, dict)
+                     else "Minutes are a historical season/recent blend, not a confirmed game-specific rotation projection."),
+                    "Availability and starting status are not confirmed by this projection."
+                ]
+            return player, projection, None
+
+        # Fetch independent player logs concurrently; a single slow request no longer
+        # serializes the entire roster. Per-request HTTP timeouts remain enforced.
+        with ThreadPoolExecutor(max_workers=min(6, max(1, len(eligible_players)))) as executor:
+            futures = {executor.submit(fetch_and_project, item): item[0] for item in eligible_players}
+            for future in as_completed(futures):
+                player = futures[future]
+                try:
+                    _, projection, error = future.result()
+                    if projection:
+                        projections.append(projection)
+                except (RuntimeError, ValueError, OSError) as exc:
+                    warnings.append(f"Skipped {player.get('name')} ({team_code}): {exc}")
+                except Exception as exc:
+                    warnings.append(f"Skipped {player.get('name')} ({team_code}): unexpected projection error: {exc}")
         teams[team_code] = sorted(projections, key=lambda row: row["projected_minutes"], reverse=True)
     return {
         "mode": "provisional_projection_only",
