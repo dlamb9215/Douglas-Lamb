@@ -391,7 +391,7 @@ class TestNBAPlayerProps(unittest.TestCase):
         self.assertEqual(result["mode"], "provisional_projection_only")
         self.assertEqual(result["teams"], {"ATL": [], "BOS": []})
         self.assertFalse(result["bet_eligible"])
-        self.assertTrue(any("unsubmitted team report" in warning for warning in result["warnings"]))
+        self.assertTrue(any("submission is not confirmed" in warning for warning in result["warnings"]))
         self.assertTrue(any("availability is unknown" in warning for warning in result["warnings"]))
 
 
