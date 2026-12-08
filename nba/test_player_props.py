@@ -354,7 +354,7 @@ class TestNBAPlayerProps(unittest.TestCase):
         }
         with (
             patch("nba.player_props.fetch_official_injuries", return_value=injury),
-            patch("nba.player_props.fetch_roster", side_effect=lambda team: rosters[team]),
+            patch("nba.player_props.fetch_roster", side_effect=lambda team, season=2027: rosters[team]),
             patch("nba.injuries._espn_injury_fallback", return_value=fallback),
         ):
             result = __import__("nba.player_props", fromlist=["build_provisional_matchup_projections"]).build_provisional_matchup_projections(
@@ -380,7 +380,7 @@ class TestNBAPlayerProps(unittest.TestCase):
         }
         with (
             patch("nba.player_props.fetch_official_injuries", return_value=injury),
-            patch("nba.player_props.fetch_roster", side_effect=lambda team: rosters[team]),
+            patch("nba.player_props.fetch_roster", side_effect=lambda team, season=2027: rosters[team]),
             patch("nba.injuries._espn_injury_fallback", side_effect=RuntimeError("test feed unavailable")),
         ):
             result = __import__("nba.player_props", fromlist=["build_provisional_matchup_projections"]).build_provisional_matchup_projections(
