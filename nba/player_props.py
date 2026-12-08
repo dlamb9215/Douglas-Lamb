@@ -800,72 +800,49 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
             ]
             if bad_rows:
                 warnings.append("Official injury rows failed roster validation; all injury designations are treated as unverified: " + "; ".join(bad_rows))
-            # If the official PDF is incomplete or has a bad player/team association,
-            # use ESPN's separately team-tagged injury feed for a clearly provisional
-            # research list. Never relabel that feed as official and never make these
-            # projections betting-eligible. Validate every ESPN injury row against
-            # the same current team rosters before trusting its team assignment.
+            # If the official PDF is incomplete or has bad player/team associations,
+            # use ESPN's team-tagged feed only when every injury row matches the
+            # NBA-authoritative roster. If that fallback is unavailable or dirty,
+            # still emit a roster-only research projection with availability unknown.
+            # This preserves useful statistical projections without treating unknown
+            # players as active or promoting any prop to betting eligibility.
             if missing_submissions or bad_rows:
                 from nba.injuries import _espn_injury_fallback
                 try:
                     fallback = _espn_injury_fallback(game_date, set(team_codes))
                 except Exception as fallback_error:
-                    reason = []
-                    if missing_submissions:
-                        reason.append("unsubmitted team report(s): " + ", ".join(missing_submissions))
-                    if bad_rows:
-                        reason.append("official injury rows failed team-roster validation")
-                    return {
-                        "mode": "blocked_data_quality",
-                        "bet_eligible": False,
-                        "game_date": game_date.isoformat(), "home": team_codes[0], "away": team_codes[1],
-                        "season": season, "trials_per_player": trials,
-                        "source": "NBA official roster and NBA Stats historical player game logs",
-                        "injury_report_source": injury_source, "injury_report_url": injury_url,
-                        "retrieved_at": datetime.now(timezone.utc).isoformat(),
-                        "teams": {team: [] for team in team_codes},
-                        "best_two_props_by_team": {team: [] for team in team_codes},
-                        "provisional_prop_watchlist_by_team": {team: [] for team in team_codes},
-                        "warnings": warnings + ["Player projections blocked: " + "; ".join(reason)
-                                                + f"; ESPN injury fallback unavailable ({fallback_error})."],
-                        "limitations": ["Provisional projections require an independently retrievable injury feed when the official PDF fails validation."],
-                    }
-                fallback_rows = fallback.get("player_statuses", [])
-                fallback_bad_rows = [
-                    f"{row.get('player')} ({row.get('team')})"
-                    for row in fallback_rows
-                    if row.get("team") not in roster_keys
-                    or _player_name_key(row.get("player", "")) not in roster_keys.get(row.get("team"), set())
-                ]
-                if fallback_bad_rows:
-                    return {
-                        "mode": "blocked_data_quality",
-                        "bet_eligible": False,
-                        "game_date": game_date.isoformat(), "home": team_codes[0], "away": team_codes[1],
-                        "season": season, "trials_per_player": trials,
-                        "source": "NBA official roster and NBA Stats historical player game logs",
-                        "injury_report_source": fallback.get("source", "unverified"),
-                        "injury_report_url": fallback.get("report_url"),
-                        "retrieved_at": datetime.now(timezone.utc).isoformat(),
-                        "teams": {team: [] for team in team_codes},
-                        "best_two_props_by_team": {team: [] for team in team_codes},
-                        "provisional_prop_watchlist_by_team": {team: [] for team in team_codes},
-                        "warnings": warnings + fallback.get("warnings", []) + [
-                            "Player projections blocked: ESPN injury rows also failed team-roster validation: "
-                            + "; ".join(fallback_bad_rows) + "."
-                        ],
-                        "limitations": ["No provisional player list is emitted when independent injury rows cannot be matched to current team rosters."],
-                    }
-                injury_status_map = {
-                    (row.get("team"), _player_name_key(row.get("player", ""))): row.get("status")
-                    for row in fallback_rows if row.get("team") in team_codes
-                }
-                injury_source = fallback.get("source", "ESPN public injury feed")
-                injury_url = fallback.get("report_url")
-                warnings.extend(fallback.get("warnings", []))
-                warnings.append(
-                    "Official NBA PDF injury data failed completeness/team validation; projections use ESPN's team-tagged injury feed and remain provisional only."
-                )
+                    injury_status_map = {}
+                    warnings.append(
+                        "ESPN injury fallback unavailable; all player availability is unknown "
+                        f"({fallback_error}). Roster-only projections remain provisional."
+                    )
+                else:
+                    fallback_rows = fallback.get("player_statuses", [])
+                    fallback_bad_rows = [
+                        f"{row.get('player')} ({row.get('team')})"
+                        for row in fallback_rows
+                        if row.get("team") not in roster_keys
+                        or _player_name_key(row.get("player", "")) not in roster_keys.get(row.get("team"), set())
+                    ]
+                    warnings.extend(fallback.get("warnings", []))
+                    if fallback_bad_rows:
+                        injury_status_map = {}
+                        warnings.append(
+                            "ESPN injury rows failed NBA-roster validation; no injury designations "
+                            "were trusted: " + "; ".join(fallback_bad_rows)
+                            + ". Roster-only projections remain provisional."
+                        )
+                    else:
+                        injury_status_map = {
+                            (row.get("team"), _player_name_key(row.get("player", ""))): row.get("status")
+                            for row in fallback_rows if row.get("team") in team_codes
+                        }
+                        injury_source = fallback.get("source", "ESPN public injury feed")
+                        injury_url = fallback.get("report_url")
+                        warnings.append(
+                            "Official NBA PDF injury data failed completeness/team validation; "
+                            "verified ESPN injury rows are used only for provisional exclusion."
+                        )
         else:
             warnings.append("Official NBA injury report source was not verified; player availability is unknown.")
     except (RuntimeError, OSError, ValueError) as exc:
