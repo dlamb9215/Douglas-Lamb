@@ -219,6 +219,7 @@ def build_report(home: str, away: str, game_date: date, team_stats_path: str = "
             official and submissions_complete
             and report["readiness"]["injury_roster_consistent"]
             and report["readiness"]["injury_rows_present"]
+            and injuries.get("player_statuses_verified") is True
         )
         if official and submissions_complete and not trusted_statuses:
             report["warnings"].append(
