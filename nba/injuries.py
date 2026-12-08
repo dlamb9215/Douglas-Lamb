@@ -411,6 +411,7 @@ def _espn_injury_fallback(game_date: date, target_teams: set[str]) -> dict[str, 
         "game_date": game_date.isoformat(), "teams": sorted(target_teams),
         "report_url": url, "retrieved_at": datetime.now(timezone.utc).isoformat(),
         "player_statuses": rows, "team_submission": {},
+        "player_statuses_verified": False,
         "source": "ESPN public injury feed (third-party fallback; not the official NBA report)",
         "warnings": [
             "NBA official injury-report PDF was inaccessible; ESPN third-party injury feed used instead.",
@@ -520,6 +521,12 @@ def fetch_official_injuries(game_date: date, home: str, away: str, season: int =
                         parsed, extraction_mode = layout_parsed, "pdfplumber_layout_text"
                 except Exception:
                     pass
+        player_statuses_verified = bool(structured_matchup_complete)
+        if not structured_matchup_complete:
+            # Text extraction of the NBA's two-column PDF can attach a player to
+            # the wrong team. Keep team-submission metadata, but quarantine every
+            # player row unless the explicit Team/Player table columns parsed.
+            parsed["players"] = []
         if not parsed.get("target_game_found") and not parsed["players"] and len(parsed["team_submission"]) != len(target_teams):
             raise RuntimeError(
                 "Official injury report downloaded but table and text extraction could not "
@@ -529,6 +536,7 @@ def fetch_official_injuries(game_date: date, home: str, away: str, season: int =
             "game_date": game_date.isoformat(), "teams": sorted(target_teams),
             "report_url": report_url, "retrieved_at": datetime.now(timezone.utc).isoformat(),
             "player_statuses": parsed["players"], "team_submission": parsed["team_submission"],
+            "player_statuses_verified": player_statuses_verified,
             "source": "NBA official injury report",
             "pdf_text_extraction": extraction_mode,
             "warnings": [
