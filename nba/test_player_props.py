@@ -553,7 +553,17 @@ class TestNBAPlayerProps(unittest.TestCase):
             patch("nba.player_props.fetch_roster", side_effect=lambda team, season=2027: rosters[team]) as roster_fetch,
             patch("nba.player_props.fetch_player_gamelog", return_value=games) as log_fetch,
         ):
-            result = build_provisional_matchup_projections("ATL", "BOS", date(2026, 12, 8), trials=1000)
+            result = build_provisional_matchup_projections(
+                "ATL", "BOS", date(2026, 12, 8), trials=1000,
+                projected_lineups={
+                    "source": "test projected rotation feed",
+                    "projected_at": datetime.now(timezone.utc).isoformat(),
+                    "teams": {
+                        "ATL": {"Atlanta Player": {"starter": True, "minutes": 34, "minutes_sd": 2}},
+                        "BOS": {"Boston Player": {"starter": True, "minutes": 35, "minutes_sd": 2}},
+                    },
+                },
+            )
         self.assertEqual(len(result["teams"]["ATL"]), 1)
         self.assertEqual(len(result["teams"]["BOS"]), 1)
         self.assertEqual(log_fetch.call_count, 2)
