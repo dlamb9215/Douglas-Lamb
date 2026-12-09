@@ -356,7 +356,38 @@ def _stat_number(value: Any) -> float | None:
     except ValueError:
         return None
 
-def parse_gamelog(payload: dict[str, Any], player: dict[str, Any], cutoff: date | None = None) -> list[dict[str, Any]]:
+_ESPN_EVENT_TEAM_CACHE: dict[str, set[str]] = {}
+
+
+def _espn_event_teams_for_date(game_day: date) -> dict[str, set[str]]:
+    """Return team abbreviations for ESPN event IDs from the public scoreboard."""
+    cache_key = game_day.isoformat()
+    if cache_key in _ESPN_EVENT_TEAM_CACHE:
+        return {key: set(value) for key, value in _ESPN_EVENT_TEAM_CACHE.items()
+                if key.startswith(cache_key + ":")}
+    params = urllib.parse.urlencode({"dates": game_day.strftime("%Y%m%d")})
+    payload = _get_json(f"{SITE}/scoreboard?{params}", timeout=30)
+    mapping: dict[str, set[str]] = {}
+    for event in payload.get("events", []):
+        if not isinstance(event, dict) or not event.get("id"):
+            continue
+        teams: set[str] = set()
+        for competition in event.get("competitions", []):
+            for competitor in competition.get("competitors", []):
+                team = competitor.get("team") or {}
+                abbreviation = ALIASES.get(str(team.get("abbreviation") or "").upper(),
+                                            str(team.get("abbreviation") or "").upper())
+                if abbreviation:
+                    teams.add(abbreviation)
+        if teams:
+            _ESPN_EVENT_TEAM_CACHE[f"{cache_key}:{event['id']}"] = teams
+            mapping[str(event["id"])] = teams
+    return mapping
+
+
+def parse_gamelog(payload: dict[str, Any], player: dict[str, Any], cutoff: date | None = None,
+                  team_code: str | None = None,
+                  event_team_map: dict[str, set[str]] | None = None) -> list[dict[str, Any]]:
     labels = [str(label).upper() for label in payload.get("labels", [])]
     index = {label: i for i, label in enumerate(labels)}
     # ESPN's game log uses labels such as MIN, REB, AST and PTS.
@@ -380,6 +411,11 @@ def parse_gamelog(payload: dict[str, Any], player: dict[str, Any], cutoff: date 
                     continue
                 if cutoff and game_day >= cutoff:
                     continue
+                if team_code:
+                    event_teams = (event_team_map or {}).get(event_id, set())
+                    requested = ALIASES.get(team_code.upper(), team_code.upper())
+                    if requested not in event_teams:
+                        continue
                 stats = item.get("stats") or []
                 values = {key: _stat_number(stats[i] if i < len(stats) else None)
                           for label, key in required.items() for i in [index[label]]}
@@ -392,9 +428,10 @@ def parse_gamelog(payload: dict[str, Any], player: dict[str, Any], cutoff: date 
                     "date": game_day.isoformat(), "minutes": mins,
                     "points": values["points"], "rebounds": values["rebounds"],
                     "assists": values["assists"], "opponent": (event.get("opponent") or {}).get("abbreviation"),
+                    "game_id": event_id,
                 })
     # Avoid duplicate event rows if ESPN exposes multiple category blocks.
-    deduped = {row["date"] + str(row["opponent"]): row for row in rows}
+    deduped = {row.get("game_id") or row["date"] + str(row["opponent"]): row for row in rows}
     return sorted(deduped.values(), key=lambda row: row["date"])
 
 def parse_nba_stats_gamelog(payload: dict[str, Any], cutoff: date | None = None,
@@ -463,12 +500,29 @@ def parse_nba_stats_gamelog(payload: dict[str, Any], cutoff: date | None = None,
 
 def fetch_player_gamelog(player_id: str, season: int, cutoff: date | None = None,
                         provider: str = "NBA Stats", team_code: str | None = None) -> list[dict[str, Any]]:
-    """Fetch game logs and verify every included NBA Stats row belongs to the current team."""
+    """Fetch game logs and verify every included row belongs to the player's current team."""
     if provider == "ESPN":
-        raise RuntimeError(
-            "ESPN fallback roster IDs do not provide a verified current-team game-log filter; "
-            "player projection withheld rather than risk mixing prior-team statistics."
-        )
+        if not team_code:
+            raise RuntimeError("ESPN game logs require a verified current team code")
+        url = f"{SITE}/athletes/{urllib.parse.quote(str(player_id))}/gamelog?season={int(season)}"
+        payload = _get_json(url, timeout=30)
+        dates = set()
+        for event in (payload.get("events") or {}).values():
+            raw_date = event.get("gameDate") or event.get("date")
+            try:
+                dates.add(datetime.fromisoformat(raw_date.replace("Z", "+00:00")).date())
+            except (AttributeError, ValueError):
+                continue
+        event_team_map: dict[str, set[str]] = {}
+        for game_day in sorted(dates):
+            event_team_map.update(_espn_event_teams_for_date(game_day))
+        rows = parse_gamelog(payload, {"id": str(player_id)}, cutoff, team_code, event_team_map)
+        if not rows:
+            raise RuntimeError(
+                f"ESPN game log had no rows verifiably associated with current team {team_code}; "
+                "projection withheld rather than mixing prior-team statistics."
+            )
+        return rows
     season_label = f"{int(season) - 1}-{str(int(season))[-2:]}"
     params = urllib.parse.urlencode({
         "LeagueID": "00", "PlayerID": str(player_id),
