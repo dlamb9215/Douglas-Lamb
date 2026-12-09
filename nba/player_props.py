@@ -873,6 +873,36 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
             projected_teams = {}
         else:
             warnings.append("Projected starters/rotation are estimates, not official confirmations; all projections remain NOT BET ELIGIBLE.")
+    # Fail closed when no game-specific projected rotation is supplied. A full
+    # season roster is not evidence that a player is expected to appear in this game;
+    # emitting every roster member creates misleading prop candidates and noisy
+    # over/under percentages. Projected lineups are still research-only until official
+    # confirmed lineups and availability are provided.
+    if projected_lineups is None:
+        warnings.append(
+            "No validated game-specific projected rotation was supplied; player props withheld "
+            "instead of projecting every roster member. Supply projected_lineups_json with "
+            "team-specific players and minutes to generate provisional research projections."
+        )
+        empty_teams = {team: [] for team in team_codes}
+        return {
+            "mode": "provisional_projection_withheld",
+            "bet_eligible": False,
+            "game_date": game_date.isoformat(), "home": team_codes[0], "away": team_codes[1],
+            "season": season, "trials_per_player": trials,
+            "source": "NBA official roster and NBA Stats historical player game logs",
+            "teams": empty_teams,
+            "best_two_props_by_team": select_best_two_props(empty_teams),
+            "provisional_prop_watchlist_by_team": select_provisional_prop_watchlist(empty_teams),
+            "top_provisional_props_by_team": select_provisional_prop_watchlist(empty_teams),
+            "warnings": warnings,
+            "limitations": [
+                "No player projection is emitted without a validated team-specific projected rotation.",
+                "Provisional projections are research only and never betting eligible.",
+                "Official confirmed lineups and availability are still required for betting eligibility."
+            ]
+        }
+
     injury_status_map = {}
     roster_cache: dict[str, list[dict[str, Any]]] = {}
     injury_source = "unavailable"
