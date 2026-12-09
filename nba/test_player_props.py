@@ -93,21 +93,10 @@ class TestNBAPlayerProps(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "team identity mismatch"):
                 fetch_roster("ATL", 2027)
 
-    def test_espn_player_gamelog_uses_espn_roster_id(self):
-        from unittest.mock import patch
+    def test_espn_player_gamelog_is_withheld_without_team_verification(self):
         from nba.player_props import fetch_player_gamelog
-        payload = {
-            "labels": ["MIN", "REB", "AST", "PTS"],
-            "events": {"1": {"gameDate": "2026-12-01T00:00Z", "opponent": {"abbreviation": "BOS"}}},
-            "seasonTypes": [{"displayName": "2026-27 Regular Season", "categories": [
-                {"events": [{"eventId": "1", "stats": ["32", "5", "6", "24"]}]}
-            ]}],
-        }
-        with patch("nba.player_props._get_json", return_value=payload) as get_json:
-            rows = fetch_player_gamelog("espn-123", 2027, provider="ESPN")
-        self.assertIn("site.web.api.espn.com/apis/common/v3/sports/basketball/nba/athletes/espn-123/gamelog?", get_json.call_args.args[0])
-        self.assertIn("season=2027", get_json.call_args.args[0])
-        self.assertEqual(rows[0]["points"], 24)
+        with self.assertRaisesRegex(RuntimeError, "current-team game-log filter"):
+            fetch_player_gamelog("espn-123", 2027, provider="ESPN", team_code="ATL")
 
     def test_roster_rejects_implausible_roster_size(self):
         from unittest.mock import patch
