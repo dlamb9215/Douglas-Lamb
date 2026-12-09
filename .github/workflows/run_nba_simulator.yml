@@ -26,12 +26,12 @@ on:
       home:
         description: Home team abbreviation
         required: true
-        default: "CHA"
+        default: "ORL"
         type: string
       away:
         description: Away team abbreviation
         required: true
-        default: "NYK"
+        default: "CHI"
         type: string
       spread:
         description: Home spread, e.g. -3.5; blank to skip
@@ -61,7 +61,7 @@ on:
       game_config_json:
         description: 'JSON config. Optional projected_lineups_json: source, projected_at (ISO-8601), teams with projected starters/rotation and minutes; estimates remain provisional. confirmed_lineups_json is separate and must be official, fresh, and confirmed to unlock eligibility. Without confirmed inputs, props are research-only.'
         required: false
-        default: '{"auto_injuries":true,"auto_odds":false,"espn_bet_odds":true,"player_props":true,"prop_trials":50000,"seed":42,"home_rest":2,"away_rest":3,"projected_lineups_json":{"source":"Statz NBA projected starting lineups and rotation minutes, matchup preview updated Dec 8 2026","projected_at":"refreshed automatically at workflow runtime","teams":{"NY":{"Jalen Brunson":{"starter":true,"minutes":36,"minutes_sd":3},"Josh Hart":{"starter":true,"minutes":31.3,"minutes_sd":3},"OG Anunoby":{"starter":true,"minutes":31.6,"minutes_sd":3.5},"Mikal Bridges":{"starter":true,"minutes":32.5,"minutes_sd":3},"Karl-Anthony Towns":{"starter":true,"minutes":34.4,"minutes_sd":3},"Landry Shamet":{"starter":false,"minutes":23,"minutes_sd":4},"Pacome Dadiet":{"starter":false,"minutes":10,"minutes_sd":3},"Jose Alvarado":{"starter":false,"minutes":10,"minutes_sd":3},"Miles McBride":{"starter":false,"minutes":9,"minutes_sd":3},"Tyler Kolek":{"starter":false,"minutes":8,"minutes_sd":2.5}},"CHA":{"Coby White":{"starter":true,"minutes":20.3,"minutes_sd":4},"Grayson Allen":{"starter":true,"minutes":27.1,"minutes_sd":3},"Brandon Miller":{"starter":true,"minutes":29.8,"minutes_sd":3},"Moussa Diabate":{"starter":true,"minutes":31.3,"minutes_sd":3},"Naz Reid":{"starter":true,"minutes":34.8,"minutes_sd":3},"Dennis Schroder":{"starter":false,"minutes":28,"minutes_sd":3.5},"Sion James":{"starter":false,"minutes":27,"minutes_sd":3.5},"Grant Williams":{"starter":false,"minutes":17,"minutes_sd":3},"Royce O''Neale":{"starter":false,"minutes":16,"minutes_sd":3}}}}}'
+        default: '{"auto_injuries":true,"auto_odds":false,"espn_bet_odds":true,"player_props":true,"prop_trials":50000,"seed":42,"home_rest":3,"away_rest":2}'
         type: string
 
 jobs:
@@ -83,10 +83,10 @@ jobs:
       - name: Build multi-source NBA data readiness report
         if: github.event_name == 'workflow_dispatch'
         env:
-          HOME_TEAM: ${{ inputs.home || 'MEM' }}
-          AWAY_TEAM: ${{ inputs.away || 'SAS' }}
+          HOME_TEAM: ${{ inputs.home || 'ORL' }}
+          AWAY_TEAM: ${{ inputs.away || 'CHI' }}
           GAME_DATE: ${{ inputs.game_date || '' }}
-          GAME_CONFIG_JSON: ${{ inputs.game_config_json || '{"auto_injuries":true,"auto_odds":false,"espn_bet_odds":true,"player_props":true,"prop_trials":50000,"seed":42,"home_rest":0,"away_rest":0}' }}
+          GAME_CONFIG_JSON: ${{ inputs.game_config_json || '{"auto_injuries":true,"auto_odds":false,"espn_bet_odds":true,"player_props":true,"prop_trials":50000,"seed":42,"home_rest":3,"away_rest":2}' }}
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
           SPORTRADAR_API_KEY: ${{ secrets.SPORTRADAR_API_KEY }}
         run: |
@@ -114,8 +114,8 @@ jobs:
         id: run_matchup
         if: github.event_name == 'workflow_dispatch'
         env:
-          HOME_TEAM: ${{ inputs.home || 'MEM' }}
-          AWAY_TEAM: ${{ inputs.away || 'SAS' }}
+          HOME_TEAM: ${{ inputs.home || 'ORL' }}
+          AWAY_TEAM: ${{ inputs.away || 'CHI' }}
           SPREAD: ${{ inputs.spread || '' }}
           TOTAL: ${{ inputs.total || '' }}
           TRIALS: ${{ inputs.trials || '1000000' }}
