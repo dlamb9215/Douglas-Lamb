@@ -116,13 +116,15 @@ class TestNBAPlayerProps(unittest.TestCase):
             }],
         }
         with (
-            patch("nba.player_props._get_json", return_value=payload),
+            patch("nba.player_props._get_json", return_value=payload) as get_json,
             patch("nba.player_props._espn_event_teams_for_date",
                   side_effect=[{"1": {"ATL", "BOS"}}, {"2": {"MIA", "CHI"}}]),
         ):
             rows = fetch_player_gamelog(
                 "espn-123", 2027, date(2026, 12, 10), provider="ESPN", team_code="ATL"
             )
+        self.assertIn("site.web.api.espn.com/apis/common/v3/sports/basketball/nba/athletes/espn-123/gamelog", get_json.call_args.args[0])
+        self.assertIn("season=2027", get_json.call_args.args[0])
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0]["game_id"], "1")
         self.assertEqual(rows[0]["points"], 26)
