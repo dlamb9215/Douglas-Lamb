@@ -1,13 +1,13 @@
 {
-  "run_id": 48230126315,
-  "run_number": 777,
+  "run_id": 48285215058,
+  "run_number": 779,
   "run_attempt": 1,
-  "head_sha": "1d2ee1dbccd9918546d1204444a9ea32eb416e27",
+  "head_sha": "8791bc5d1330569379d0b693bfd01b54449b24a6",
   "event": "workflow_dispatch",
   "home": "ORL",
   "away": "CHI",
   "game_date": "2026-12-10",
   "trials": "1000000",
   "max_trials": "5000000",
-  "artifact_id": 16250390486
+  "artifact_id": 16274680462
 }
