@@ -1053,7 +1053,7 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
     }
 
 def render_prop_summary(result: dict[str, Any]) -> str:
-    """Create a compact, human-readable prop card without upgrading provisional data."""
+    """Render useful player projections even when sportsbook lines are not posted."""
     lines = [
         "DOUG'S ELITE NBA PLAYER PROP PROJECTIONS",
         f"Matchup: {result.get('away', '???')} at {result.get('home', '???')}",
@@ -1062,35 +1062,54 @@ def render_prop_summary(result: dict[str, Any]) -> str:
         f"Bet eligible: {bool(result.get('bet_eligible', False))}",
         "",
     ]
-    if result.get("bet_eligible") is not True:
+    provisional = result.get("bet_eligible") is not True
+    if provisional:
         lines.extend([
-            "PROVISIONAL RESEARCH ONLY — not confirmed betting picks.",
-            "Availability, starting status, and game-specific minutes are not fully verified.",
+            "PROJECTED-LINEUP RESEARCH ONLY — not confirmed betting picks.",
+            "Projected starters and minutes are estimates; verify official availability before wagering.",
             "",
         ])
+    teams = result.get("teams") or {}
     watchlists = result.get("top_provisional_props_by_team") or result.get("provisional_prop_watchlist_by_team") or {}
     confirmed = result.get("best_two_props_by_team") or {}
     for team in (result.get("away"), result.get("home")):
         if not team:
             continue
-        lines.append(f"{team} — TOP PLAYER PROP CANDIDATES")
-        candidates = watchlists.get(team) or confirmed.get(team) or []
-        if not candidates:
-            lines.append("  No qualified player markets returned.")
-        for item in candidates:
-            odds = item.get("odds")
-            odds_text = f"{odds:+g}" if isinstance(odds, (int, float)) else "odds unavailable"
-            line_value = item.get("line")
-            line_text = f"{item.get('side')} {line_value:g}" if isinstance(line_value, (int, float)) else str(item.get("side", ""))
-            probability = item.get("model_probability")
-            probability_text = f"{probability:.1f}%" if isinstance(probability, (int, float)) else "n/a"
-            minutes = item.get("projected_minutes")
-            minutes_text = f"{minutes:.1f} min" if isinstance(minutes, (int, float)) else "minutes unconfirmed"
+        lines.append(f"{team} — PLAYER PROJECTIONS (PTS / REB / AST / PRA)")
+        players = teams.get(team) or []
+        if not players:
+            lines.append("  No player projections returned for this team.")
+        for player in players:
+            stats = player.get("projections") or {}
+            def mean(stat):
+                value = (stats.get(stat) or {}).get("mean")
+                return f"{value:.1f}" if isinstance(value, (int, float)) else "n/a"
+            starter = "STARTER" if player.get("projected_starter") is True else "rotation"
+            minutes = player.get("projected_minutes")
+            minutes_text = f"{minutes:.1f} min" if isinstance(minutes, (int, float)) else "minutes n/a"
             lines.append(
-                f"  {item.get('player', 'Unknown')} | {item.get('stat', 'PROP')} | "
-                f"{line_text} | Model: {probability_text} | {odds_text} | "
-                f"{item.get('book') or 'book unavailable'} | {minutes_text} | NOT BET ELIGIBLE"
+                f"  {player.get('player', 'Unknown')} ({starter}) | {minutes_text} | "
+                f"PTS {mean('points')} | REB {mean('rebounds')} | AST {mean('assists')} | PRA {mean('pra')}"
             )
+        candidates = watchlists.get(team) or confirmed.get(team) or []
+        if candidates:
+            lines.append(f"{team} — AVAILABLE TWO-SIDED PROP MARKETS")
+            for item in candidates:
+                odds = item.get("odds")
+                odds_text = f"{odds:+g}" if isinstance(odds, (int, float)) else "odds unavailable"
+                line_value = item.get("line")
+                line_text = f"{item.get('side')} {line_value:g}" if isinstance(line_value, (int, float)) else str(item.get("side", ""))
+                probability = item.get("model_probability")
+                probability_text = f"{probability:.1f}%" if isinstance(probability, (int, float)) else "n/a"
+                minutes = item.get("projected_minutes")
+                minutes_text = f"{minutes:.1f} min" if isinstance(minutes, (int, float)) else "minutes unconfirmed"
+                lines.append(
+                    f"  {item.get('player', 'Unknown')} | {item.get('stat', 'PROP')} | "
+                    f"{line_text} | Model: {probability_text} | {odds_text} | "
+                    f"{item.get('book') or 'book unavailable'} | {minutes_text} | NOT BET ELIGIBLE"
+                )
+        else:
+            lines.append("  No verified two-sided sportsbook player-prop lines were returned; model stat projections above are still shown.")
         lines.append("")
     if result.get("warnings"):
         lines.append("DATA WARNINGS")
