@@ -629,7 +629,7 @@ class TestNBAPlayerProps(unittest.TestCase):
         self.assertFalse(result["teams"]["BOS"][0]["availability_confirmed"])
         self.assertTrue(result["top_provisional_props_by_team"]["BOS"])
         self.assertFalse(result["top_provisional_props_by_team"]["BOS"][0]["bet_eligible"])
-        self.assertTrue(any("automatic" in warning.lower() for warning in result["warnings"]))
+        self.assertIn("automatic", result["projected_lineup_source"].lower())
 
 
 if __name__ == "__main__":
