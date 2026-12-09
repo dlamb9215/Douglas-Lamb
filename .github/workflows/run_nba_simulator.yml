@@ -26,12 +26,12 @@ on:
       home:
         description: Home team abbreviation
         required: true
-        default: "WAS"
+        default: "CHA"
         type: string
       away:
         description: Away team abbreviation
         required: true
-        default: "IND"
+        default: "NYK"
         type: string
       spread:
         description: Home spread, e.g. -3.5; blank to skip
@@ -61,7 +61,7 @@ on:
       game_config_json:
         description: 'JSON config. Optional projected_lineups_json: source, projected_at (ISO-8601), teams with projected starters/rotation and minutes; estimates remain provisional. confirmed_lineups_json is separate and must be official, fresh, and confirmed to unlock eligibility. Without confirmed inputs, props are research-only.'
         required: false
-        default: '{"auto_injuries":true,"auto_odds":false,"espn_bet_odds":true,"player_props":true,"prop_trials":50000,"seed":42,"home_rest":3,"away_rest":2}'
+        default: '{"auto_injuries":true,"auto_odds":false,"espn_bet_odds":true,"player_props":true,"prop_trials":50000,"seed":42,"home_rest":2,"away_rest":2}'
         type: string
 
 jobs:
@@ -83,8 +83,8 @@ jobs:
       - name: Build multi-source NBA data readiness report
         if: github.event_name == 'workflow_dispatch'
         env:
-          HOME_TEAM: ${{ inputs.home || 'ORL' }}
-          AWAY_TEAM: ${{ inputs.away || 'CHI' }}
+          HOME_TEAM: ${{ inputs.home || 'CHA' }}
+          AWAY_TEAM: ${{ inputs.away || 'NYK' }}
           GAME_DATE: ${{ inputs.game_date || '' }}
           GAME_CONFIG_JSON: ${{ inputs.game_config_json || '{"auto_injuries":true,"auto_odds":false,"espn_bet_odds":true,"player_props":true,"prop_trials":50000,"seed":42,"home_rest":3,"away_rest":2}' }}
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
@@ -114,14 +114,14 @@ jobs:
         id: run_matchup
         if: github.event_name == 'workflow_dispatch'
         env:
-          HOME_TEAM: ${{ inputs.home || 'ORL' }}
-          AWAY_TEAM: ${{ inputs.away || 'CHI' }}
+          HOME_TEAM: ${{ inputs.home || 'CHA' }}
+          AWAY_TEAM: ${{ inputs.away || 'NYK' }}
           SPREAD: ${{ inputs.spread || '' }}
           TOTAL: ${{ inputs.total || '' }}
           TRIALS: ${{ inputs.trials || '1000000' }}
           MAX_TRIALS: ${{ inputs.max_trials || '5000000' }}
           GAME_DATE: ${{ inputs.game_date || '' }}
-          GAME_CONFIG_JSON: ${{ inputs.game_config_json || '{"auto_injuries":true,"auto_odds":false,"espn_bet_odds":true,"player_props":true,"prop_trials":50000,"seed":42,"home_rest":0,"away_rest":0}' }}
+          GAME_CONFIG_JSON: ${{ inputs.game_config_json || '{"auto_injuries":true,"auto_odds":false,"espn_bet_odds":true,"player_props":true,"prop_trials":50000,"seed":42,"home_rest":2,"away_rest":2}' }}
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
         run: |
           set -euo pipefail
