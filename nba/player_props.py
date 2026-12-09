@@ -525,26 +525,34 @@ def project_player(player: dict[str, Any], games: list[dict[str, Any]], injury_s
         draws[stat] = distribution
         line_spec = (lines or {}).get(stat)
         line, market = _market_line(line_spec)
+        mean_value = float(np.mean(distribution))
+        probability_line = line if line is not None else round(mean_value * 2) / 2
         projections[stat] = {
-            "mean": float(np.mean(distribution)),
+            "mean": mean_value,
             "median": float(np.percentile(distribution, 50)),
             "p75": float(np.percentile(distribution, 75)),
             "line": line,
-            "over_probability": float(np.mean(distribution > line) * 100) if line is not None else None,
-            "under_probability": float(np.mean(distribution < line) * 100) if line is not None else None,
-            "push_probability": float(np.mean(distribution == line) * 100) if line is not None else None,
+            "probability_line": probability_line,
+            "probability_line_type": "sportsbook" if line is not None else "model_reference",
+            "over_probability": float(np.mean(distribution > probability_line) * 100),
+            "under_probability": float(np.mean(distribution < probability_line) * 100),
+            "push_probability": float(np.mean(distribution == probability_line) * 100),
             "market": market,
         }
     pra_distribution = draws["points"] + draws["rebounds"] + draws["assists"]
     pra_line, pra_market = _market_line((lines or {}).get("pra"))
+    pra_mean = float(np.mean(pra_distribution))
+    pra_probability_line = pra_line if pra_line is not None else round(pra_mean * 2) / 2
     projections["pra"] = {
-        "mean": float(np.mean(pra_distribution)),
+        "mean": pra_mean,
         "median": float(np.percentile(pra_distribution, 50)),
         "p75": float(np.percentile(pra_distribution, 75)),
         "line": pra_line,
-        "over_probability": float(np.mean(pra_distribution > pra_line) * 100) if pra_line is not None else None,
-        "under_probability": float(np.mean(pra_distribution < pra_line) * 100) if pra_line is not None else None,
-        "push_probability": float(np.mean(pra_distribution == pra_line) * 100) if pra_line is not None else None,
+        "probability_line": pra_probability_line,
+        "probability_line_type": "sportsbook" if pra_line is not None else "model_reference",
+        "over_probability": float(np.mean(pra_distribution > pra_probability_line) * 100),
+        "under_probability": float(np.mean(pra_distribution < pra_probability_line) * 100),
+        "push_probability": float(np.mean(pra_distribution == pra_probability_line) * 100),
         "market": pra_market,
     }
     return {
@@ -1047,7 +1055,7 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
             "Not a confirmed active-player list or confirmed lineup; every projection remains bet_eligible=false.",
             ("Projected minutes are supplied rotation estimates, not confirmed game-specific rotations."
              if projected_lineups else "Projected minutes are historical season/recent baselines, not confirmed game-specific rotations."),
-            "DraftKings lines and over/under probabilities are shown only for matching players and verified two-sided markets returned by SportsGameOdds.",
+            "Over/under probabilities are calculated from player simulation draws at a verified sportsbook line when available; otherwise they use a clearly labeled model-reference line rounded to the nearest half point, not a sportsbook quote.",
             "Questionable, Doubtful, Out, or unverified availability must be checked against the latest official report before any betting decision."
         ]
     }
@@ -1091,6 +1099,18 @@ def render_prop_summary(result: dict[str, Any]) -> str:
                 f"  {player.get('player', 'Unknown')} ({starter}) | {minutes_text} | "
                 f"PTS {mean('points')} | REB {mean('rebounds')} | AST {mean('assists')} | PRA {mean('pra')}"
             )
+            for stat in ("points", "rebounds", "assists", "pra"):
+                projection = stats.get(stat) or {}
+                probability_line = projection.get("probability_line")
+                over_probability = projection.get("over_probability")
+                under_probability = projection.get("under_probability")
+                if probability_line is None or over_probability is None or under_probability is None:
+                    continue
+                line_label = "sportsbook" if projection.get("probability_line_type") == "sportsbook" else "model reference (not a book line)"
+                lines.append(
+                    f"    {stat.upper()} O {over_probability:.1f}% / U {under_probability:.1f}% "
+                    f"at {probability_line:g} [{line_label}]"
+                )
         candidates = watchlists.get(team) or confirmed.get(team) or []
         if candidates:
             lines.append(f"{team} — AVAILABLE TWO-SIDED PROP MARKETS")
