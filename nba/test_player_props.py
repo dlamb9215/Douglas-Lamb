@@ -93,10 +93,39 @@ class TestNBAPlayerProps(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "team identity mismatch"):
                 fetch_roster("ATL", 2027)
 
-    def test_espn_player_gamelog_is_withheld_without_team_verification(self):
+    def test_espn_player_gamelog_requires_team_code(self):
         from nba.player_props import fetch_player_gamelog
-        with self.assertRaisesRegex(RuntimeError, "current-team game-log filter"):
-            fetch_player_gamelog("espn-123", 2027, provider="ESPN", team_code="ATL")
+        with self.assertRaisesRegex(RuntimeError, "verified current team code"):
+            fetch_player_gamelog("espn-123", 2027, provider="ESPN")
+
+    def test_espn_player_gamelog_filters_rows_by_scoreboard_team(self):
+        from unittest.mock import patch
+        from nba.player_props import fetch_player_gamelog
+        payload = {
+            "labels": ["MIN", "REB", "AST", "PTS"],
+            "events": {
+                "1": {"gameDate": "2026-11-01T00:00Z", "opponent": {"abbreviation": "BOS"}},
+                "2": {"gameDate": "2026-11-03T00:00Z", "opponent": {"abbreviation": "MIA"}},
+            },
+            "seasonTypes": [{
+                "displayName": "2026-27 Regular Season",
+                "categories": [{"events": [
+                    {"eventId": "1", "stats": ["34", "8", "6", "26"]},
+                    {"eventId": "2", "stats": ["31", "5", "4", "18"]},
+                ]}],
+            }],
+        }
+        with (
+            patch("nba.player_props._get_json", return_value=payload),
+            patch("nba.player_props._espn_event_teams_for_date",
+                  side_effect=[{"1": {"ATL", "BOS"}}, {"2": {"MIA", "CHI"}}]),
+        ):
+            rows = fetch_player_gamelog(
+                "espn-123", 2027, date(2026, 12, 10), provider="ESPN", team_code="ATL"
+            )
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["game_id"], "1")
+        self.assertEqual(rows[0]["points"], 26)
 
     def test_roster_rejects_implausible_roster_size(self):
         from unittest.mock import patch
