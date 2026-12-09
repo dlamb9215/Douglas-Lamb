@@ -397,7 +397,8 @@ def parse_gamelog(payload: dict[str, Any], player: dict[str, Any], cutoff: date 
     deduped = {row["date"] + str(row["opponent"]): row for row in rows}
     return sorted(deduped.values(), key=lambda row: row["date"])
 
-def parse_nba_stats_gamelog(payload: dict[str, Any], cutoff: date | None = None) -> list[dict[str, Any]]:
+def parse_nba_stats_gamelog(payload: dict[str, Any], cutoff: date | None = None,
+                             team_code: str | None = None) -> list[dict[str, Any]]:
     """Parse the NBA Stats PlayerGameLog response using NBA player IDs."""
     result_sets = payload.get("resultSets")
     if not isinstance(result_sets, list):
@@ -416,11 +417,19 @@ def parse_nba_stats_gamelog(payload: dict[str, Any], cutoff: date | None = None)
     required = {"GAME_DATE", "MIN", "PTS", "REB", "AST"}
     if not required.issubset(set(headers)):
         raise ValueError("NBA Stats PlayerGameLog missing required columns")
+    requested_team = ALIASES.get(str(team_code or "").upper(), str(team_code or "").upper())
+    if requested_team and "TEAM_ABBREVIATION" not in headers:
+        raise ValueError("NBA Stats PlayerGameLog missing TEAM_ABBREVIATION; current-team validation unavailable")
     parsed = []
     for values in rows:
         if not isinstance(values, list) or len(values) != len(headers):
             continue
         row = dict(zip(headers, values))
+        if requested_team:
+            row_team = ALIASES.get(str(row.get("TEAM_ABBREVIATION") or "").upper(),
+                                   str(row.get("TEAM_ABBREVIATION") or "").upper())
+            if row_team != requested_team:
+                continue
         raw_date = str(row.get("GAME_DATE") or "").strip()
         game_day = None
         for fmt in ("%b %d, %Y", "%B %d, %Y", "%m/%d/%Y", "%Y-%m-%d"):
@@ -453,15 +462,13 @@ def parse_nba_stats_gamelog(payload: dict[str, Any], cutoff: date | None = None)
 
 
 def fetch_player_gamelog(player_id: str, season: int, cutoff: date | None = None,
-                        provider: str = "NBA Stats") -> list[dict[str, Any]]:
-    """Fetch game logs from the same provider that supplied the verified roster ID."""
+                        provider: str = "NBA Stats", team_code: str | None = None) -> list[dict[str, Any]]:
+    """Fetch game logs and verify every included NBA Stats row belongs to the current team."""
     if provider == "ESPN":
-        # ESPN Web API v3 uses the season-ending year (2027 for 2026-27).
-        # Player gamelogs live on site.web.api.espn.com, not site.api.espn.com.
-        espn_season = int(season)
-        params = urllib.parse.urlencode({"season": str(espn_season), "seasontype": "2"})
-        payload = _get_json(f"{WEB}/athletes/{urllib.parse.quote(str(player_id))}/gamelog?{params}", timeout=30)
-        return parse_gamelog(payload, {"id": str(player_id)}, cutoff)
+        raise RuntimeError(
+            "ESPN fallback roster IDs do not provide a verified current-team game-log filter; "
+            "player projection withheld rather than risk mixing prior-team statistics."
+        )
     season_label = f"{int(season) - 1}-{str(int(season))[-2:]}"
     params = urllib.parse.urlencode({
         "LeagueID": "00", "PlayerID": str(player_id),
@@ -469,7 +476,7 @@ def fetch_player_gamelog(player_id: str, season: int, cutoff: date | None = None
     })
     url = f"https://stats.nba.com/stats/playergamelog?{params}"
     payload = _get_nba_stats_json(url)
-    return parse_nba_stats_gamelog(payload, cutoff)
+    return parse_nba_stats_gamelog(payload, cutoff, team_code)
 
 def project_player(player: dict[str, Any], games: list[dict[str, Any]], injury_status: str | None = None,
                    trials: int = 50000, seed: int = 42, lines: dict[str, float] | None = None,
@@ -806,7 +813,7 @@ def build_matchup_player_projections(home: str, away: str, game_date: date, seas
                 continue
             try:
                 time.sleep(0.25)
-                games = fetch_player_gamelog(player["id"], season, game_date, player.get("gamelog_provider", "NBA Stats"))
+                games = fetch_player_gamelog(player["id"], season, game_date, player.get("gamelog_provider", "NBA Stats"), player.get("team_code"))
                 player_lines = _player_lines_for_team(lines_by_player or {}, team_code, player["name"])
                 projection = project_player(player, games, status, trials,
                     seed + int(player["id"]) % 100000, player_lines, minutes, minutes_sd)
@@ -1009,7 +1016,7 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
 
         def fetch_and_project(item):
             player, projected_entry, status, rotation_minutes, rotation_sd = item
-            games = fetch_player_gamelog(player["id"], season, game_date, player.get("gamelog_provider", "NBA Stats"))
+            games = fetch_player_gamelog(player["id"], season, game_date, player.get("gamelog_provider", "NBA Stats"), player.get("team_code"))
             player_lines = _player_lines_for_team(lines_by_player or {}, team_code, player["name"])
             projection = project_player(
                 player, games, status, trials,
