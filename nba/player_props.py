@@ -503,7 +503,7 @@ def fetch_player_gamelog(player_id: str, season: int, cutoff: date | None = None
     if provider == "ESPN":
         if not team_code:
             raise RuntimeError("ESPN game logs require a verified current team code")
-        url = f"{SITE}/athletes/{urllib.parse.quote(str(player_id))}/gamelog?season={int(season)}"
+        url = f"{WEB}/athletes/{urllib.parse.quote(str(player_id))}/gamelog?season={int(season)}"
         payload = _get_json(url, timeout=30)
         dates = set()
         for event in (payload.get("events") or {}).values():
