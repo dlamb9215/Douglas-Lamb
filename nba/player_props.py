@@ -873,35 +873,17 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
             projected_teams = {}
         else:
             warnings.append("Projected starters/rotation are estimates, not official confirmations; all projections remain NOT BET ELIGIBLE.")
-    # Fail closed when no game-specific projected rotation is supplied. A full
-    # season roster is not evidence that a player is expected to appear in this game;
-    # emitting every roster member creates misleading prop candidates and noisy
-    # over/under percentages. Projected lineups are still research-only until official
-    # confirmed lineups and availability are provided.
+    # If no external projected rotation is supplied, derive a conservative
+    # research-only rotation from current-roster players' recent game logs.
+    # project_player requires >=5 games and >=10 average minutes, so deep-bench
+    # and low-sample players are naturally omitted. These are NOT lineup or
+    # availability confirmations and can never unlock betting eligibility.
     if projected_lineups is None:
         warnings.append(
-            "No validated game-specific projected rotation was supplied; player props withheld "
-            "instead of projecting every roster member. Supply projected_lineups_json with "
-            "team-specific players and minutes to generate provisional research projections."
+            "No external projected rotation supplied: generating provisional player "
+            "candidates from current-roster game logs and season/recent minutes. "
+            "Starter status is unknown; every projection remains NOT BET ELIGIBLE."
         )
-        empty_teams = {team: [] for team in team_codes}
-        return {
-            "mode": "provisional_projection_withheld",
-            "bet_eligible": False,
-            "game_date": game_date.isoformat(), "home": team_codes[0], "away": team_codes[1],
-            "season": season, "trials_per_player": trials,
-            "source": "NBA official roster and NBA Stats historical player game logs",
-            "teams": empty_teams,
-            "best_two_props_by_team": select_best_two_props(empty_teams),
-            "provisional_prop_watchlist_by_team": select_provisional_prop_watchlist(empty_teams),
-            "top_provisional_props_by_team": select_provisional_prop_watchlist(empty_teams),
-            "warnings": warnings,
-            "limitations": [
-                "No player projection is emitted without a validated team-specific projected rotation.",
-                "Provisional projections are research only and never betting eligible.",
-                "Official confirmed lineups and availability are still required for betting eligibility."
-            ]
-        }
 
     injury_status_map = {}
     roster_cache: dict[str, list[dict[str, Any]]] = {}
@@ -1072,7 +1054,7 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
         "season": season, "trials_per_player": trials,
         "source": "NBA official roster and NBA Stats historical player game logs",
         "injury_report_source": injury_source, "injury_report_url": injury_url,
-        "projected_lineup_source": projected_lineups.get("source") if projected_lineups else None,
+        "projected_lineup_source": projected_lineups.get("source") if projected_lineups else "automatic current-roster recent-game-log baseline",
         "projected_lineup_timestamp": projected_lineups.get("projected_at") if projected_lineups else None,
         "retrieved_at": datetime.now(timezone.utc).isoformat(),
         "teams": teams,
@@ -1084,7 +1066,7 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
         "limitations": [
             "Not a confirmed active-player list or confirmed lineup; every projection remains bet_eligible=false.",
             ("Projected minutes are supplied rotation estimates, not confirmed game-specific rotations."
-             if projected_lineups else "Projected minutes are historical season/recent baselines, not confirmed game-specific rotations."),
+             if projected_lineups else "Projected minutes are automatic historical season/recent game-log baselines, not confirmed game-specific rotations."),
             "Over/under probabilities are calculated from player simulation draws at a verified sportsbook line when available; otherwise they use a clearly labeled model-reference line rounded to the nearest half point, not a sportsbook quote.",
             "Questionable, Doubtful, Out, or unverified availability must be checked against the latest official report before any betting decision."
         ]
