@@ -356,15 +356,14 @@ def _stat_number(value: Any) -> float | None:
     except ValueError:
         return None
 
-_ESPN_EVENT_TEAM_CACHE: dict[str, set[str]] = {}
+_ESPN_EVENT_TEAM_CACHE: dict[str, dict[str, set[str]]] = {}
 
 
 def _espn_event_teams_for_date(game_day: date) -> dict[str, set[str]]:
     """Return team abbreviations for ESPN event IDs from the public scoreboard."""
     cache_key = game_day.isoformat()
     if cache_key in _ESPN_EVENT_TEAM_CACHE:
-        return {key: set(value) for key, value in _ESPN_EVENT_TEAM_CACHE.items()
-                if key.startswith(cache_key + ":")}
+        return {key: set(value) for key, value in _ESPN_EVENT_TEAM_CACHE[cache_key].items()}
     params = urllib.parse.urlencode({"dates": game_day.strftime("%Y%m%d")})
     payload = _get_json(f"{SITE}/scoreboard?{params}", timeout=30)
     mapping: dict[str, set[str]] = {}
@@ -380,9 +379,9 @@ def _espn_event_teams_for_date(game_day: date) -> dict[str, set[str]]:
                 if abbreviation:
                     teams.add(abbreviation)
         if teams:
-            _ESPN_EVENT_TEAM_CACHE[f"{cache_key}:{event['id']}"] = teams
             mapping[str(event["id"])] = teams
-    return mapping
+    _ESPN_EVENT_TEAM_CACHE[cache_key] = mapping
+    return {key: set(value) for key, value in mapping.items()}
 
 
 def parse_gamelog(payload: dict[str, Any], player: dict[str, Any], cutoff: date | None = None,
