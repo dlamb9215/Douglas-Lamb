@@ -193,17 +193,25 @@ jobs:
           GITHUB_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-          python -m nba.prediction_ledger --payload nba-simulation-results.json --ledger nba/ledger/predictions.csv
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add nba/ledger/predictions.csv
-          if git diff --cached --quiet; then
-            echo "Forecast already archived; no ledger update."
-          else
+          for attempt in 1 2 3 4 5; do
+            git fetch origin "${GITHUB_REF_NAME}"
+            git reset --hard "origin/${GITHUB_REF_NAME}"
+            python -m nba.prediction_ledger --payload nba-simulation-results.json --ledger nba/ledger/predictions.csv
+            git add nba/ledger/predictions.csv
+            if git diff --cached --quiet; then
+              echo "Forecast already archived; no ledger update."
+              exit 0
+            fi
             git commit -m "Archive NBA pregame forecast run ${GITHUB_RUN_ID}"
-            git pull --rebase origin "${GITHUB_REF_NAME}"
-            git push origin "HEAD:${GITHUB_REF_NAME}"
-          fi
+            if git push origin "HEAD:${GITHUB_REF_NAME}"; then
+              exit 0
+            fi
+            echo "Prediction ledger push raced with another workflow; retrying (attempt ${attempt}/5)."
+          done
+          echo "Unable to archive prediction ledger after five concurrent-update retries."
+          exit 1
       - name: Run experimental player prop projections
         timeout-minutes: 15
         if: github.event_name != 'pull_request' && steps.run_matchup.outcome == 'success'
@@ -235,28 +243,37 @@ jobs:
           python -m nba.player_props "${args[@]}"
       - name: Archive pregame player prop projections
         if: github.event_name != 'pull_request' && steps.run_matchup.outcome == 'success'
+        continue-on-error: true
         env:
           GITHUB_RUN_ID: ${{ github.run_id }}
           GITHUB_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-          if [ -s nba-player-projections.json ] && [ -s nba-data-readiness.json ] \
-             && jq -e '.retrieved_at != null' nba-player-projections.json >/dev/null \
-             && jq -e '.sources.schedule_rest.event.event_id != null and .sources.schedule_rest.event.start_time != null' nba-data-readiness.json >/dev/null; then
-            python -m nba.player_prop_ledger --payload nba-player-projections.json --readiness nba-data-readiness.json --ledger nba/ledger/player_props.csv
-          else
+          if [ ! -s nba-player-projections.json ] || [ ! -s nba-data-readiness.json ] \
+             || ! jq -e '.retrieved_at != null' nba-player-projections.json >/dev/null \
+             || ! jq -e '.sources.schedule_rest.event.event_id != null and .sources.schedule_rest.event.start_time != null' nba-data-readiness.json >/dev/null; then
             echo "Player-prop timestamp or scheduled event missing; no forecast archived."
+            exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if [ -f nba/ledger/player_props.csv ]; then git add nba/ledger/player_props.csv; fi
-          if git diff --cached --quiet; then
-            echo "No new player-prop forecasts to archive."
-          else
+          for attempt in 1 2 3 4 5; do
+            git fetch origin "${GITHUB_REF_NAME}"
+            git reset --hard "origin/${GITHUB_REF_NAME}"
+            python -m nba.player_prop_ledger --payload nba-player-projections.json --readiness nba-data-readiness.json --ledger nba/ledger/player_props.csv
+            if [ -f nba/ledger/player_props.csv ]; then git add nba/ledger/player_props.csv; fi
+            if git diff --cached --quiet; then
+              echo "No new player-prop forecasts to archive."
+              exit 0
+            fi
             git commit -m "Archive NBA player-prop forecasts for run ${GITHUB_RUN_ID}"
-            git pull --rebase origin "${GITHUB_REF_NAME}"
-            git push origin "HEAD:${GITHUB_REF_NAME}"
-          fi
+            if git push origin "HEAD:${GITHUB_REF_NAME}"; then
+              exit 0
+            fi
+            echo "Player-prop ledger push raced with another workflow; retrying (attempt ${attempt}/5)."
+          done
+          echo "Unable to archive player-prop ledger after five concurrent-update retries."
+          exit 1
 
       - name: Upload NBA results artifact
         id: upload_results
@@ -288,6 +305,61 @@ jobs:
             if [ -n "${ARTIFACT_URL:-}" ]; then echo "- Artifact URL: ${ARTIFACT_URL}"; fi
           } >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Publish latest run pointer for retrieval
+        if: always() && github.event_name != 'pull_request'
+        continue-on-error: true
+        env:
+          ARTIFACT_ID: ${{ steps.upload_results.outputs.artifact-id }}
+          EVENT_NAME: ${{ github.event_name }}
+          HOME_TEAM: ${{ inputs.home || 'ORL' }}
+          AWAY_TEAM: ${{ inputs.away || 'CHI' }}
+          GAME_DATE: ${{ inputs.game_date || '2026-12-10' }}
+          TRIALS: ${{ inputs.trials || '1000000' }}
+          MAX_TRIALS: ${{ inputs.max_trials || '5000000' }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_NUMBER: ${{ github.run_number }}
+          HEAD_SHA: ${{ github.sha }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          mkdir -p .github
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3 4 5; do
+            git fetch origin "${GITHUB_REF_NAME}"
+            git reset --hard "origin/${GITHUB_REF_NAME}"
+            python - <<'PY'
+          import json, os
+          data = {
+              "run_id": int(os.environ["RUN_ID"]),
+              "run_number": int(os.environ["RUN_NUMBER"]),
+              "run_attempt": int(os.environ["RUN_ATTEMPT"]),
+              "head_sha": os.environ["HEAD_SHA"],
+              "event": os.environ.get("EVENT_NAME", ""),
+              "home": os.environ.get("HOME_TEAM", ""),
+              "away": os.environ.get("AWAY_TEAM", ""),
+              "game_date": os.environ.get("GAME_DATE", ""),
+              "trials": os.environ.get("TRIALS", ""),
+              "max_trials": os.environ.get("MAX_TRIALS", ""),
+              "artifact_id": int(os.environ["ARTIFACT_ID"]) if os.environ.get("ARTIFACT_ID") else None,
+          }
+          with open(".github/nba-simulator-latest-run.json", "w", encoding="utf-8") as handle:
+              json.dump(data, handle, indent=2)
+              handle.write("\\n")
+          PY
+            git add .github/nba-simulator-latest-run.json
+            if git diff --cached --quiet; then
+              echo "Latest-run pointer is unchanged."
+              exit 0
+            fi
+            git commit -m "Publish NBA simulator run retrieval pointer ${RUN_ID}"
+            if git push origin "HEAD:${GITHUB_REF_NAME}"; then
+              exit 0
+            fi
+            echo "Latest-run pointer push raced; retrying (attempt ${attempt}/5)."
+          done
+          echo "Unable to publish latest-run pointer after five concurrent-update retries."
+          exit 1
       - name: Publish latest run pointer for retrieval
         if: always() && github.event_name != 'pull_request'
         env:
