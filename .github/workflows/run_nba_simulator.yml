@@ -114,8 +114,8 @@ jobs:
         id: run_matchup
         if: github.event_name == 'workflow_dispatch'
         env:
-          HOME_TEAM: ${{ inputs.home || 'CHA' }}
-          AWAY_TEAM: ${{ inputs.away || 'NYK' }}
+          HOME_TEAM: ${{ inputs.home || 'ORL' }}
+          AWAY_TEAM: ${{ inputs.away || 'CHI' }}
           SPREAD: ${{ inputs.spread || '' }}
           TOTAL: ${{ inputs.total || '' }}
           TRIALS: ${{ inputs.trials || '1000000' }}
@@ -208,10 +208,10 @@ jobs:
         timeout-minutes: 15
         if: github.event_name == 'workflow_dispatch' && steps.run_matchup.outcome == 'success'
         env:
-          HOME_TEAM: ${{ inputs.home }}
-          AWAY_TEAM: ${{ inputs.away }}
-          GAME_DATE: ${{ inputs.game_date }}
-          TRIALS: ${{ inputs.trials }}
+          HOME_TEAM: ${{ inputs.home || 'ORL' }}
+          AWAY_TEAM: ${{ inputs.away || 'CHI' }}
+          GAME_DATE: ${{ inputs.game_date || '2026-12-10' }}
+          TRIALS: ${{ inputs.trials || '1000000' }}
           SPORTSGAMEODDS_API_KEY: ${{ secrets.SPORTSGAMEODDS_API_KEY }}
           SPORTSGAMEODDS_BOOKMAKER: draftkings
         run: |
