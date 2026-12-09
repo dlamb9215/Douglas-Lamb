@@ -1065,7 +1065,7 @@ def render_prop_summary(result: dict[str, Any]) -> str:
     provisional = result.get("bet_eligible") is not True
     if provisional:
         lines.extend([
-            "PROJECTED-LINEUP RESEARCH ONLY — not confirmed betting picks.",
+            "PROVISIONAL RESEARCH ONLY — projected-lineup estimates, not confirmed betting picks.",
             "Projected starters and minutes are estimates; verify official availability before wagering.",
             "",
         ])
@@ -1075,7 +1075,7 @@ def render_prop_summary(result: dict[str, Any]) -> str:
     for team in (result.get("away"), result.get("home")):
         if not team:
             continue
-        lines.append(f"{team} — PLAYER PROJECTIONS (PTS / REB / AST / PRA)")
+        lines.append(f"{team} — TOP PLAYER PROP CANDIDATES (PLAYER PROJECTIONS: PTS / REB / AST / PRA)")
         players = teams.get(team) or []
         if not players:
             lines.append("  No player projections returned for this team.")
