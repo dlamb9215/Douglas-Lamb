@@ -61,7 +61,7 @@ on:
       game_config_json:
         description: 'JSON config. Optional projected_lineups_json: source, projected_at (ISO-8601), teams with projected starters/rotation and minutes; estimates remain provisional. confirmed_lineups_json is separate and must be official, fresh, and confirmed to unlock eligibility. Without confirmed inputs, props are research-only.'
         required: false
-        default: '{"auto_injuries":true,"auto_odds":false,"espn_bet_odds":true,"player_props":true,"prop_trials":50000,"seed":42,"home_rest":0,"away_rest":0}'
+        default: '{"auto_injuries":true,"auto_odds":false,"espn_bet_odds":true,"player_props":true,"prop_trials":50000,"seed":42,"home_rest":2,"away_rest":3,"projected_lineups_json":{"source":"Statz NBA projected starting lineups and rotation minutes, matchup preview updated Dec 8 2026","projected_at":"refreshed automatically at workflow runtime","teams":{"NYK":{"Jalen Brunson":{"starter":true,"minutes":36,"minutes_sd":3},"Josh Hart":{"starter":true,"minutes":31.3,"minutes_sd":3},"OG Anunoby":{"starter":true,"minutes":31.6,"minutes_sd":3.5},"Mikal Bridges":{"starter":true,"minutes":32.5,"minutes_sd":3},"Karl-Anthony Towns":{"starter":true,"minutes":34.4,"minutes_sd":3},"Landry Shamet":{"starter":false,"minutes":23,"minutes_sd":4},"Pacome Dadiet":{"starter":false,"minutes":10,"minutes_sd":3},"Jose Alvarado":{"starter":false,"minutes":10,"minutes_sd":3},"Miles McBride":{"starter":false,"minutes":9,"minutes_sd":3},"Tyler Kolek":{"starter":false,"minutes":8,"minutes_sd":2.5}},"CHA":{"Coby White":{"starter":true,"minutes":20.3,"minutes_sd":4},"Grayson Allen":{"starter":true,"minutes":27.1,"minutes_sd":3},"Brandon Miller":{"starter":true,"minutes":29.8,"minutes_sd":3},"Moussa Diabate":{"starter":true,"minutes":31.3,"minutes_sd":3},"Naz Reid":{"starter":true,"minutes":34.8,"minutes_sd":3},"Dennis Schroder":{"starter":false,"minutes":28,"minutes_sd":3.5},"Sion James":{"starter":false,"minutes":27,"minutes_sd":3.5},"Grant Williams":{"starter":false,"minutes":17,"minutes_sd":3},"Royce O'Neale":{"starter":false,"minutes":16,"minutes_sd":3}}}}}'
         type: string
 
 jobs:
@@ -94,6 +94,7 @@ jobs:
           if [ -z "$GAME_DATE" ]; then GAME_DATE="2026-12-10"; fi
           python - <<'PY'
           import json, os
+          from datetime import datetime, timezone
           raw = os.environ.get("GAME_CONFIG_JSON", "").strip()
           config = json.loads(raw) if raw else {}
           lineup = config.get("confirmed_lineups_json")
@@ -102,6 +103,7 @@ jobs:
                   json.dump(lineup, handle)
           projected = config.get("projected_lineups_json")
           if projected is not None:
+              projected["projected_at"] = datetime.now(timezone.utc).isoformat()
               with open("projected-lineups.json", "w", encoding="utf-8") as handle:
                   json.dump(projected, handle)
           PY
