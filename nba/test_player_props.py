@@ -420,7 +420,15 @@ class TestNBAPlayerProps(unittest.TestCase):
             patch("nba.player_props.fetch_player_gamelog", return_value=[]),
         ):
             result = __import__("nba.player_props", fromlist=["build_provisional_matchup_projections"]).build_provisional_matchup_projections(
-                "ATL", "BOS", date(2026, 12, 8)
+                "ATL", "BOS", date(2026, 12, 8),
+                projected_lineups={
+                    "source": "unit-test projected rotation",
+                    "projected_at": datetime.now(timezone.utc).isoformat(),
+                    "teams": {
+                        "ATL": {"Atlanta Player": {"minutes": 30, "minutes_sd": 3, "starter": True}},
+                        "BOS": {"Boston Player": {"minutes": 30, "minutes_sd": 3, "starter": True}},
+                    },
+                },
             )
         self.assertEqual(result["mode"], "provisional_projection_only")
         self.assertEqual(result["teams"], {"ATL": [], "BOS": []})
@@ -447,7 +455,15 @@ class TestNBAPlayerProps(unittest.TestCase):
             patch("nba.player_props.fetch_player_gamelog", return_value=[]),
         ):
             result = __import__("nba.player_props", fromlist=["build_provisional_matchup_projections"]).build_provisional_matchup_projections(
-                "ATL", "BOS", date(2026, 12, 8)
+                "ATL", "BOS", date(2026, 12, 8),
+                projected_lineups={
+                    "source": "unit-test projected rotation",
+                    "projected_at": datetime.now(timezone.utc).isoformat(),
+                    "teams": {
+                        "ATL": {"Atlanta Player": {"minutes": 30, "minutes_sd": 3, "starter": True}},
+                        "BOS": {"Boston Player": {"minutes": 30, "minutes_sd": 3, "starter": True}},
+                    },
+                },
             )
         self.assertEqual(result["mode"], "provisional_projection_only")
         self.assertEqual(result["teams"], {"ATL": [], "BOS": []})
