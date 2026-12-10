@@ -364,22 +364,27 @@ def _espn_event_teams_for_date(game_day: date) -> dict[str, set[str]]:
     cache_key = game_day.isoformat()
     if cache_key in _ESPN_EVENT_TEAM_CACHE:
         return {key: set(value) for key, value in _ESPN_EVENT_TEAM_CACHE[cache_key].items()}
-    params = urllib.parse.urlencode({"dates": game_day.strftime("%Y%m%d")})
-    payload = _get_json(f"{SITE}/scoreboard?{params}", timeout=30)
+    # ESPN player-game-log event timestamps are often stored in UTC, while
+    # the public scoreboard is indexed by the arena's local calendar date.
+    # For late games those dates differ by one day. Query both dates and merge
+    # event IDs so valid current-team games are not silently discarded.
     mapping: dict[str, set[str]] = {}
-    for event in payload.get("events", []):
-        if not isinstance(event, dict) or not event.get("id"):
-            continue
-        teams: set[str] = set()
-        for competition in event.get("competitions", []):
-            for competitor in competition.get("competitors", []):
-                team = competitor.get("team") or {}
-                abbreviation = ALIASES.get(str(team.get("abbreviation") or "").upper(),
-                                            str(team.get("abbreviation") or "").upper())
-                if abbreviation:
-                    teams.add(abbreviation)
-        if teams:
-            mapping[str(event["id"])] = teams
+    for scoreboard_day in (game_day, game_day - timedelta(days=1)):
+        params = urllib.parse.urlencode({"dates": scoreboard_day.strftime("%Y%m%d")})
+        payload = _get_json(f"{SITE}/scoreboard?{params}", timeout=30)
+        for event in payload.get("events", []):
+            if not isinstance(event, dict) or not event.get("id"):
+                continue
+            teams: set[str] = set()
+            for competition in event.get("competitions", []):
+                for competitor in competition.get("competitors", []):
+                    team = competitor.get("team") or {}
+                    abbreviation = ALIASES.get(str(team.get("abbreviation") or "").upper(),
+                                                str(team.get("abbreviation") or "").upper())
+                    if abbreviation:
+                        teams.add(abbreviation)
+            if teams:
+                mapping[str(event["id"])] = teams
     _ESPN_EVENT_TEAM_CACHE[cache_key] = mapping
     return {key: set(value) for key, value in mapping.items()}
 
