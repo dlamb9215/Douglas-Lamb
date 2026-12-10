@@ -23,6 +23,27 @@ class TestNBAOfficialInjuries(unittest.TestCase):
              ("MIN", "Anthony Edwards", "Out"), ("MIN", "Jonathan Kuminga", "Questionable")}
         )
 
+    def test_parses_matchup_table_without_repeated_game_date_column(self):
+        from nba.injuries import parse_report_tables
+        # The official report's later pages use a Game Time column and omit
+        # Game Date; rowspan blanks must retain the exact matchup/team context.
+        tables = [[
+            ["Game Time (ET)", "Matchup", "Team", "Player", "Status", "Injury/Illness"],
+            ["", "NYK@CHA", "New York Knicks", "Anunoby, OG", "Doubtful", "Hamstring"],
+            ["", "", "", "Clarkson, Jordan", "Out", "Foot"],
+            ["", "", "Charlotte Hornets", "Knueppel, Kon", "Out", "Hamstring"],
+            ["", "", "", "McNeeley, Liam", "Out", "G League"],
+        ]]
+        result = parse_report_tables(tables, {"NYK", "CHA"}, date(2026, 12, 10))
+        self.assertTrue(result["target_game_found"])
+        self.assertTrue(result["explicit_team_rows_verified"])
+        self.assertEqual(result["team_submission"], {"NY": "SUBMITTED", "CHA": "SUBMITTED"})
+        self.assertEqual(
+            {(row["team"], row["player"], row["status"]) for row in result["players"]},
+            {("NY", "OG Anunoby", "Doubtful"), ("NY", "Jordan Clarkson", "Out"),
+             ("CHA", "Kon Knueppel", "Out"), ("CHA", "Liam McNeeley", "Out")}
+        )
+
     def test_official_table_unsubmitted_marker_is_not_promoted(self):
         from nba.injuries import parse_report_tables
         tables = [[
