@@ -1,13 +1,13 @@
 {
-  "run_id": 48656916666,
-  "run_number": 854,
+  "run_id": 48656977151,
+  "run_number": 855,
   "run_attempt": 1,
   "head_sha": "f2a34200180239174851fdb9ee9abf0692b81625",
-  "event": "push",
+  "event": "workflow_dispatch",
   "home": "SAC",
   "away": "MIN",
   "game_date": "2026-12-10",
   "trials": "1000000",
   "max_trials": "5000000",
-  "artifact_id": 16462101189
+  "artifact_id": 16459938782
 }
