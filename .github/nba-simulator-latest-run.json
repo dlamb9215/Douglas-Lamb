@@ -1,13 +1,13 @@
 {
-  "run_id": 48646078139,
-  "run_number": 846,
+  "run_id": 48646094497,
+  "run_number": 847,
   "run_attempt": 1,
-  "head_sha": "d57912c4bf1fcc105a190d1c12250d95be1825c1",
+  "head_sha": "cb46ce46d19373a55050aae17027f423280c3670",
   "event": "push",
-  "home": "PHX",
-  "away": "OKC",
+  "home": "GSW",
+  "away": "DEN",
   "game_date": "2026-12-10",
   "trials": "1000000",
   "max_trials": "5000000",
-  "artifact_id": 16456112355
+  "artifact_id": 16456093083
 }
