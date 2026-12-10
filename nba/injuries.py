@@ -290,12 +290,19 @@ def parse_report_tables(tables: list[list[list[Any]]], teams: set[str], game_dat
             if any("matchup" in cell for cell in folded) and any("team" in cell for cell in folded) and any("player" in cell for cell in folded) and any("status" in cell for cell in folded):
                 header = {}
                 for idx, cell in enumerate(folded):
-                    if cell in {"date", "game date"}: header["date"] = idx
+                    if cell in {"date", "game date", "game_date"}: header["date"] = idx
                     elif "matchup" in cell or cell == "game": header["matchup"] = idx
                     elif cell == "team": header["team"] = idx
                     elif "player" in cell: header["player"] = idx
                     elif "status" in cell: header["status"] = idx
                     elif "reason" in cell or "injury" in cell: header["reason"] = idx
+                # Several official NBA PDF pages omit a repeated Game Date column
+                # and instead carry only the report's game-time/matchup table. For
+                # those tables, use the requested game date as the page-level date
+                # anchor; the exact matchup check below still prevents importing
+                # rows from another game.
+                if "date" not in header and current_date is None:
+                    current_date = game_date
                 continue
             if header is None:
                 continue
