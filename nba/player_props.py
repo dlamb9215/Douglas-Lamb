@@ -954,18 +954,27 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
         injury_source = injury.get("source", "unknown")
         injury_url = injury.get("report_url")
         if injury_source == "NBA official injury report":
-            if injury.get("player_statuses_verified") is False:
-                warnings.append("Official injury PDF player rows were not structurally verified; all player availability is unknown for this provisional run.")
+            injury_rows_verified = injury.get("player_statuses_verified") is not False
+            if not injury_rows_verified:
+                warnings.append(
+                    "Official injury PDF player rows were not structurally verified; "
+                    "PDF player designations are ignored until independently checked."
+                )
                 injury_status_map = {}
             submissions = injury.get("team_submission", {})
             missing_submissions = [team for team in team_codes if submissions.get(team) != "SUBMITTED"]
             for team in missing_submissions:
                 warnings.append(f"{team} official injury submission is not confirmed; availability remains unknown.")
-            injury_status_map = {
-                (row.get("team"), _player_name_key(row.get("player", ""))): row.get("status")
-                for row in injury.get("player_statuses", [])
-                if row.get("team") in team_codes
-            }
+            if injury_rows_verified:
+                injury_status_map = {
+                    (row.get("team"), _player_name_key(row.get("player", ""))): row.get("status")
+                    for row in injury.get("player_statuses", [])
+                    if row.get("team") in team_codes
+                }
+            else:
+                # Never consume rows from an extraction that failed structural
+                # verification, even if a few names happened to parse.
+                injury_status_map = {}
             # Validate every official injury row against the correct current roster before trusting any status.
             rosters_for_validation = {team: fetch_roster(team, season) for team in team_codes}
             roster_cache.update(rosters_for_validation)
@@ -987,7 +996,7 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
             # still emit a roster-only research projection with availability unknown.
             # This preserves useful statistical projections without treating unknown
             # players as active or promoting any prop to betting eligibility.
-            if missing_submissions or bad_rows:
+            if missing_submissions or bad_rows or not injury_rows_verified:
                 from nba.injuries import _espn_injury_fallback
                 try:
                     fallback = _espn_injury_fallback(game_date, set(team_codes))
@@ -1022,7 +1031,8 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
                         injury_url = fallback.get("report_url")
                         warnings.append(
                             "Official NBA PDF injury data failed completeness/team validation; "
-                            "verified ESPN injury rows are used only for provisional exclusion."
+                            "ESPN injury rows that match the NBA roster are used only to exclude "
+                            "listed unavailable players. Missing ESPN entries remain availability-unknown."
                         )
         else:
             warnings.append("Official NBA injury report source was not verified; player availability is unknown.")
