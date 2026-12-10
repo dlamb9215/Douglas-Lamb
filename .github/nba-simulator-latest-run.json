@@ -1,13 +1,13 @@
 {
-  "run_id": 48626660259,
-  "run_number": 843,
+  "run_id": 48641631986,
+  "run_number": 844,
   "run_attempt": 1,
-  "head_sha": "d714d126123a83846b6365f62d273e6a8d73b69f",
-  "event": "workflow_dispatch",
-  "home": "DAL",
-  "away": "POR",
+  "head_sha": "3a6d371a062bae4dbfefcbef377099d60287f0a2",
+  "event": "push",
+  "home": "PHX",
+  "away": "OKC",
   "game_date": "2026-12-10",
   "trials": "1000000",
   "max_trials": "5000000",
-  "artifact_id": 16445520773
+  "artifact_id": 16452674293
 }
