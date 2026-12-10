@@ -98,6 +98,28 @@ class TestNBAPlayerProps(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "verified current team code"):
             fetch_player_gamelog("espn-123", 2027, provider="ESPN")
 
+    def test_espn_scoreboard_lookup_checks_previous_local_date_for_utc_gamelog_events(self):
+        from unittest.mock import patch
+        from nba.player_props import _espn_event_teams_for_date, _ESPN_EVENT_TEAM_CACHE
+        _ESPN_EVENT_TEAM_CACHE.clear()
+        previous_day_payload = {
+            "events": [{
+                "id": "late-game",
+                "competitions": [{
+                    "competitors": [
+                        {"team": {"abbreviation": "GSW"}},
+                        {"team": {"abbreviation": "DEN"}},
+                    ]
+                }],
+            }]
+        }
+        with patch("nba.player_props._get_json", side_effect=[{"events": []}, previous_day_payload]) as get_json:
+            mapping = _espn_event_teams_for_date(date(2026, 11, 2))
+        self.assertEqual(mapping["late-game"], {"GS", "DEN"})
+        self.assertEqual(get_json.call_count, 2)
+        self.assertIn("dates=20261102", get_json.call_args_list[0].args[0])
+        self.assertIn("dates=20261101", get_json.call_args_list[1].args[0])
+
     def test_espn_player_gamelog_filters_rows_by_scoreboard_team(self):
         from unittest.mock import patch
         from nba.player_props import fetch_player_gamelog
