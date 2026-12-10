@@ -1,13 +1,13 @@
 {
-  "run_id": 48650657957,
-  "run_number": 849,
+  "run_id": 48650674698,
+  "run_number": 850,
   "run_attempt": 1,
-  "head_sha": "29cfd5bf5f4a3bdaea839417e7a6818853b3306d",
+  "head_sha": "16cfcc45ee52b3ef0641562684c09041bd939614",
   "event": "push",
   "home": "GSW",
   "away": "DEN",
   "game_date": "2026-12-10",
   "trials": "1000000",
   "max_trials": "5000000",
-  "artifact_id": 16458321708
+  "artifact_id": 16459456613
 }
