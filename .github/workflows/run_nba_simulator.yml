@@ -26,12 +26,12 @@ on:
       home:
         description: Home team abbreviation
         required: true
-        default: "SAC"
+        default: "LAC"
         type: string
       away:
         description: Away team abbreviation
         required: true
-        default: "MIN"
+        default: "HOU"
         type: string
       spread:
         description: Home spread, e.g. -3.5; blank to skip
@@ -83,8 +83,8 @@ jobs:
       - name: Build multi-source NBA data readiness report
         if: github.event_name != 'pull_request'
         env:
-          HOME_TEAM: ${{ inputs.home || 'SAC' }}
-          AWAY_TEAM: ${{ inputs.away || 'MIN' }}
+          HOME_TEAM: ${{ inputs.home || 'LAC' }}
+          AWAY_TEAM: ${{ inputs.away || 'HOU' }}
           GAME_DATE: ${{ inputs.game_date || '' }}
           GAME_CONFIG_JSON: ${{ inputs.game_config_json || '{"auto_injuries":true,"auto_odds":true,"espn_bet_odds":false,"player_props":true,"prop_trials":100000,"seed":42,"home_rest":2,"away_rest":3}' }}
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
@@ -114,8 +114,8 @@ jobs:
         id: run_matchup
         if: github.event_name != 'pull_request'
         env:
-          HOME_TEAM: ${{ inputs.home || 'SAC' }}
-          AWAY_TEAM: ${{ inputs.away || 'MIN' }}
+          HOME_TEAM: ${{ inputs.home || 'LAC' }}
+          AWAY_TEAM: ${{ inputs.away || 'HOU' }}
           SPREAD: ${{ inputs.spread || '' }}
           TOTAL: ${{ inputs.total || '' }}
           TRIALS: ${{ inputs.trials || '1000000' }}
@@ -216,8 +216,8 @@ jobs:
         timeout-minutes: 15
         if: github.event_name != 'pull_request' && steps.run_matchup.outcome == 'success'
         env:
-          HOME_TEAM: ${{ inputs.home || 'SAC' }}
-          AWAY_TEAM: ${{ inputs.away || 'MIN' }}
+          HOME_TEAM: ${{ inputs.home || 'LAC' }}
+          AWAY_TEAM: ${{ inputs.away || 'HOU' }}
           GAME_DATE: ${{ inputs.game_date || '2026-12-10' }}
           TRIALS: ${{ inputs.trials || '1000000' }}
           SPORTSGAMEODDS_API_KEY: ${{ secrets.SPORTSGAMEODDS_API_KEY }}
@@ -311,8 +311,8 @@ jobs:
         env:
           ARTIFACT_ID: ${{ steps.upload_results.outputs.artifact-id }}
           EVENT_NAME: ${{ github.event_name }}
-          HOME_TEAM: ${{ inputs.home || 'SAC' }}
-          AWAY_TEAM: ${{ inputs.away || 'MIN' }}
+          HOME_TEAM: ${{ inputs.home || 'LAC' }}
+          AWAY_TEAM: ${{ inputs.away || 'HOU' }}
           GAME_DATE: ${{ inputs.game_date || '2026-12-10' }}
           TRIALS: ${{ inputs.trials || '1000000' }}
           MAX_TRIALS: ${{ inputs.max_trials || '5000000' }}
