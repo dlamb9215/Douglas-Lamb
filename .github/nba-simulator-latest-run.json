@@ -1,13 +1,13 @@
 {
-  "run_id": 48898581311,
-  "run_number": 875,
+  "run_id": 48900914597,
+  "run_number": 876,
   "run_attempt": 1,
-  "head_sha": "0a4f7f65e7c5d399f1e9cbc7e3847c9dcfacc498",
-  "event": "workflow_dispatch",
-  "home": "MEM",
-  "away": "MIL",
+  "head_sha": "b1c877bdf52888c4acbd867b761817b77cac58d2",
+  "event": "push",
+  "home": "WAS",
+  "away": "CHA",
   "game_date": "2026-12-12",
   "trials": "1000000",
   "max_trials": "5000000",
-  "artifact_id": 16580779262
+  "artifact_id": 16584097684
 }
