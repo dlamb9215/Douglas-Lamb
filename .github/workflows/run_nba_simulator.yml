@@ -91,7 +91,7 @@ jobs:
           SPORTRADAR_API_KEY: ${{ secrets.SPORTRADAR_API_KEY }}
         run: |
           set -euo pipefail
-          if [ -z "$GAME_DATE" ]; then GAME_DATE="2026-12-10"; fi
+          if [ -z "$GAME_DATE" ]; then GAME_DATE="2026-12-12"; fi
           python - <<'PY'
           import json, os
           from datetime import datetime, timezone
@@ -136,7 +136,7 @@ jobs:
           PY
           CONFIG=nba-game-config.json
           get_config() { jq -r "$1 // empty" "$CONFIG"; }
-          if [ -z "$GAME_DATE" ]; then GAME_DATE="2026-12-10"; fi
+          if [ -z "$GAME_DATE" ]; then GAME_DATE="2026-12-12"; fi
           HOME_REST="$(jq -r '.home_rest // 2' "$CONFIG")"
           AWAY_REST="$(jq -r '.away_rest // 2' "$CONFIG")"
           HOME_TRAVEL="$(jq -r '.home_travel // 0' "$CONFIG")"
@@ -231,7 +231,7 @@ jobs:
           fi
           PLAYER_PROPS="$(jq -r '.player_props // true' "$CONFIG")"
           if [ "$PLAYER_PROPS" != "true" ]; then echo "Player props disabled by game_config_json."; exit 0; fi
-          if [ -z "$GAME_DATE" ]; then GAME_DATE="2026-12-10"; fi
+          if [ -z "$GAME_DATE" ]; then GAME_DATE="2026-12-12"; fi
           PROP_TRIALS="$(jq -r '.prop_trials // 50000' "$CONFIG")"
           args=(--home "$HOME_TEAM" --away "$AWAY_TEAM" --date "$GAME_DATE" --season 2027 --trials "$PROP_TRIALS" --output nba-player-projections.json --summary-output nba-player-projections.txt)
           if [ -s confirmed-lineups.json ]; then args+=(--lineups-json confirmed-lineups.json); else args+=(--provisional); fi
