@@ -228,10 +228,10 @@ class TestNBAPlayerProps(unittest.TestCase):
         self.assertEqual(rows[0]["rebounds"], 8)
         self.assertEqual(rows[0]["assists"], 6)
 
-    def test_projector_excludes_questionable_and_out_players(self):
+    def test_projector_includes_questionable_but_excludes_out_players(self):
         player = {"id": "1", "name": "Test Player", "position": "G"}
         games = [{"minutes": 30, "points": 20, "rebounds": 5, "assists": 6} for _ in range(8)]
-        self.assertIsNone(project_player(player, games, "Questionable"))
+        self.assertIsNotNone(project_player(player, games, "Questionable", trials=1000))
         self.assertIsNone(project_player(player, games, "Out"))
 
     def test_projector_generates_points_rebounds_assists_and_pra(self):
