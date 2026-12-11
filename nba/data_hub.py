@@ -277,7 +277,7 @@ def build_report(home: str, away: str, game_date: date, team_stats_path: str = "
         }
         report["readiness"]["confirmed_lineups"] = False
     if not report["readiness"]["confirmed_lineups"]:
-        report["warnings"].append("Player props and team-market availability remain blocked until both teams have five confirmed available starters with game-specific minutes.")
+        report["warnings"].append("Bet-eligible player props and team-market decisions remain blocked until both teams have five confirmed available starters with game-specific minutes; provisional player projections may still be emitted.")
 
     odds_key = os.getenv("ODDS_API_KEY", "").strip()
     if odds_key:
