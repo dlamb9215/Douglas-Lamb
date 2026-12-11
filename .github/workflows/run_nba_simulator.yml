@@ -229,6 +229,10 @@ jobs:
           if [ ! -s nba-data-readiness.json ]; then
             echo "Player data-readiness report missing; provisional output will be explicitly marked." | tee player-prop-readiness.txt
           fi
+          if ! jq -e '.readiness.official_injuries == true' nba-data-readiness.json >/dev/null 2>&1; then
+            echo "Player props withheld: both teams must have submitted injury reports and the official player rows must pass roster validation." | tee player-prop-readiness.txt
+            exit 0
+          fi
           PLAYER_PROPS="$(jq -r '.player_props // true' "$CONFIG")"
           if [ "$PLAYER_PROPS" != "true" ]; then echo "Player props disabled by game_config_json."; exit 0; fi
           if [ -z "$GAME_DATE" ]; then GAME_DATE="2026-12-12"; fi
