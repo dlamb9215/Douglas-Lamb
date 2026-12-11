@@ -230,8 +230,7 @@ jobs:
             echo "Player data-readiness report missing; provisional output will be explicitly marked." | tee player-prop-readiness.txt
           fi
           if ! jq -e '.readiness.official_injuries == true' nba-data-readiness.json >/dev/null 2>&1; then
-            echo "Player props withheld: both teams must have submitted injury reports and the official player rows must pass roster validation." | tee player-prop-readiness.txt
-            exit 0
+            echo "Official injury data incomplete: continue with roster-based provisional props; only verified OUT players are excluded. All props remain research-only." | tee player-prop-readiness.txt
           fi
           PLAYER_PROPS="$(jq -r '.player_props // true' "$CONFIG")"
           if [ "$PLAYER_PROPS" != "true" ]; then echo "Player props disabled by game_config_json."; exit 0; fi
