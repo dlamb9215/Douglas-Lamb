@@ -234,7 +234,17 @@ jobs:
           if [ -z "$GAME_DATE" ]; then GAME_DATE="2026-12-12"; fi
           PROP_TRIALS="$(jq -r '.prop_trials // 50000' "$CONFIG")"
           args=(--home "$HOME_TEAM" --away "$AWAY_TEAM" --date "$GAME_DATE" --season 2027 --trials "$PROP_TRIALS" --output nba-player-projections.json --summary-output nba-player-projections.txt)
-          if [ -s confirmed-lineups.json ]; then args+=(--lineups-json confirmed-lineups.json); else args+=(--provisional); fi
+          # Fail closed: never generate player-prop probabilities from an unconfirmed rotation
+          # or from an injury report whose player/team associations were not verified.
+          if [ ! -s confirmed-lineups.json ]; then
+            echo "BLOCKED: no official game-specific confirmed lineups and minutes; player props withheld." | tee player-prop-readiness.txt
+            exit 0
+          fi
+          if [ ! -s nba-data-readiness.json ] || ! jq -e '.readiness.confirmed_lineups == true and .readiness.official_injuries == true' nba-data-readiness.json >/dev/null; then
+            echo "BLOCKED: official injury report and five confirmed available starters per team did not pass readiness checks; player props withheld." | tee player-prop-readiness.txt
+            exit 0
+          fi
+          args+=(--lineups-json confirmed-lineups.json)
           if [ -s projected-lineups.json ]; then args+=(--projected-lineups-json projected-lineups.json); fi
           if jq -e '.player_prop_lines_json != null' "$CONFIG" >/dev/null; then
             jq -c '.player_prop_lines_json' "$CONFIG" > player-prop-lines.json
