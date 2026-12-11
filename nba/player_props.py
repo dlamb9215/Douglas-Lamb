@@ -1,7 +1,8 @@
-"""Experimental NBA player prop projections with strict game-day lineup gating.
+"""NBA player prop projections with confirmed and provisional availability modes.
 
-Official injury designations and ESPN game logs are combined with a fresh, explicit
-confirmed-lineup/minutes input. Without that input, no player props are emitted.
+Official injury designations and ESPN game logs are combined with lineup/minutes inputs.
+Provisional mode includes rostered players unless officially listed Out; uncertain
+availability is labeled and never promoted to betting eligibility.
 """
 from __future__ import annotations
 
@@ -37,7 +38,7 @@ NBA_TEAM_IDS = {
     "POR": "1610612757", "SAC": "1610612758", "SA": "1610612759",
     "TOR": "1610612761", "UTAH": "1610612762", "WSH": "1610612764",
 }
-EXCLUDED_STATUSES = {"Out", "Doubtful", "Questionable"}
+EXCLUDED_STATUSES = {"Out"}
 MIN_GAMES = 5
 MIN_AVERAGE_MINUTES = 10.0
 
@@ -1068,8 +1069,8 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
             if projected_lineups and not isinstance(projected_entry, dict):
                 continue
             status = injury_status_map.get((team_code, _player_name_key(player.get("name", ""))))
-            # Exclude only verified unavailable designations. Questionable/Doubtful are omitted
-            # from this provisional list to avoid presenting uncertain participants as likely players.
+            # Only a verified OUT designation removes a player from provisional projections.
+            # Questionable/Doubtful remain included but are explicitly labeled as uncertain.
             if status in EXCLUDED_STATUSES:
                 continue
             rotation_minutes = rotation_sd = None
@@ -1143,7 +1144,7 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
             ("Projected minutes are supplied rotation estimates, not confirmed game-specific rotations."
              if projected_lineups else "Projected minutes are automatic historical season/recent game-log baselines, not confirmed game-specific rotations."),
             "Over/under probabilities are calculated from player simulation draws at a verified sportsbook line when available; otherwise they use a clearly labeled model-reference line rounded to the nearest half point, not a sportsbook quote.",
-            "Questionable, Doubtful, Out, or unverified availability must be checked against the latest official report before any betting decision."
+            "Questionable and Doubtful players remain included as provisional scenarios; only verified Out players are excluded. Recheck the latest official report before betting."
         ]
     }
 
