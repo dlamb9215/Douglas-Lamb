@@ -728,5 +728,44 @@ class TestNBAPlayerProps(unittest.TestCase):
         self.assertIn("automatic", result["projected_lineup_source"].lower())
 
 
+    def test_projection_roster_keeps_official_nba_ids_for_team_filtered_logs(self):
+        from unittest.mock import patch
+        from nba.player_props import fetch_projection_roster
+        official = [
+            {"id": str(1000+i), "name": f"Player {i}", "team_code": "ATL",
+             "official_team_id": "1610612737",
+             "roster_source": "NBA Stats CommonTeamRoster"}
+            for i in range(10)
+        ]
+        espn = [
+            {"id": str(2000+i), "name": f"Player {i}", "team_code": "ATL",
+             "roster_source": "ESPN team roster (team identity verified)",
+             "gamelog_provider": "ESPN"}
+            for i in range(10)
+        ]
+        with (
+            patch("nba.player_props.fetch_roster", return_value=official),
+            patch("nba.player_props._fetch_espn_roster", return_value=espn),
+        ):
+            roster = fetch_projection_roster("ATL", 2027)
+        self.assertEqual([p["id"] for p in roster], [str(1000+i) for i in range(10)])
+        self.assertTrue(all(p["roster_source"] == "NBA Stats CommonTeamRoster" for p in roster))
+        self.assertTrue(all("gamelog_provider" not in p for p in roster))
+
+    def test_nba_stats_gamelog_filters_each_row_by_player_team(self):
+        from nba.player_props import parse_nba_stats_gamelog
+        payload = {"resultSets": [{
+            "name": "PlayerGameLog",
+            "headers": ["Game_ID", "GAME_DATE", "MATCHUP", "TEAM_ABBREVIATION", "MIN", "PTS", "REB", "AST"],
+            "rowSet": [
+                ["1", "DEC 07, 2026", "ATL vs. BOS", "ATL", "34:00", 24, 6, 5],
+                ["2", "DEC 05, 2026", "BOS vs. ATL", "BOS", "32:00", 18, 4, 7],
+            ],
+        }]}
+        rows = parse_nba_stats_gamelog(payload, date(2026, 12, 8), "ATL")
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["game_id"], "1")
+        self.assertEqual(rows[0]["points"], 24)
+
 if __name__ == "__main__":
     unittest.main()
