@@ -1,13 +1,13 @@
 {
-  "run_id": 48919055044,
-  "run_number": 892,
+  "run_id": 48919058311,
+  "run_number": 893,
   "run_attempt": 1,
-  "head_sha": "03e15444262639730361b05826b43fa2fcd1deb3",
+  "head_sha": "124d47964d7dcccfcd243dd0551ddb2ae4596157",
   "event": "push",
   "home": "CLE",
   "away": "GSW",
   "game_date": "2026-12-12",
   "trials": "1000000",
   "max_trials": "5000000",
-  "artifact_id": 16591568650
+  "artifact_id": 16591839145
 }
