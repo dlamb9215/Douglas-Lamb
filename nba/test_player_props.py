@@ -612,7 +612,7 @@ class TestNBAPlayerProps(unittest.TestCase):
             },
             "warnings": ["Lineup not confirmed."],
         })
-        self.assertIn("BOS — TOP PLAYER PROP CANDIDATES", summary)
+        self.assertIn("BOS — ALL PLAYER PROJECTIONS", summary)
         self.assertIn("Test Player | POINTS | OVER 20.5", summary)
         self.assertIn("PROVISIONAL RESEARCH ONLY", summary)
         self.assertIn("NOT BET ELIGIBLE", summary)
