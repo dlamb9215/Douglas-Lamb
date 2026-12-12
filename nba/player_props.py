@@ -1149,7 +1149,7 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
     }
 
 def render_prop_summary(result: dict[str, Any]) -> str:
-    """Render useful player projections even when sportsbook lines are not posted."""
+    """Render player projections, line comparisons, projected margins and Over/Under probabilities."""
     lines = [
         "DOUG'S ELITE NBA PLAYER PROP PROJECTIONS",
         f"Matchup: {result.get('away', '???')} at {result.get('home', '???')}",
