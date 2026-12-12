@@ -592,6 +592,10 @@ class TestNBAPlayerProps(unittest.TestCase):
         self.assertIn("REBOUNDS OVER 42.0% | UNDER 58.0%", summary)
         self.assertIn("ASSISTS OVER 55.0% | UNDER 45.0%", summary)
         self.assertIn("PRA OVER 57.0% | UNDER 43.0%", summary)
+        self.assertIn("POINTS PROJECTION: projected 20.0 — OVER by 0.5 (line 19.5)", summary)
+        self.assertIn("REBOUNDS PROJECTION: projected 5.0 — UNDER by 0.5 (line 5.5)", summary)
+        self.assertIn("ASSISTS PROJECTION: projected 4.0 — OVER by 0.5 (line 3.5)", summary)
+        self.assertIn("PRA PROJECTION: projected 29.0 — OVER by 0.5 (line 28.5)", summary)
         self.assertIn("MODEL REFERENCE LINE — NOT A BOOK LINE", summary)
 
     def test_render_prop_summary_displays_candidates_and_provisional_gate(self):
