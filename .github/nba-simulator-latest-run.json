@@ -1,9 +1,9 @@
 {
-  "run_id": 48912079781,
-  "run_number": 888,
+  "run_id": 48912129029,
+  "run_number": 889,
   "run_attempt": 1,
   "head_sha": "87b63f12f00141ac922fe7083bb7d713f2603c86",
-  "event": "push",
+  "event": "workflow_dispatch",
   "home": "CLE",
   "away": "GSW",
   "game_date": "2026-12-12",
