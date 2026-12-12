@@ -657,7 +657,7 @@ def project_player(player: dict[str, Any], games: list[dict[str, Any]], injury_s
                            else "unconfirmed historical baseline"),
         "confirmed_minutes_sd": confirmed_minutes_sd,
         "availability_confirmed": confirmed_minutes is not None,
-        "injury_status": injury_status or "No designation in official report",
+        "injury_status": injury_status or "Unknown — no verified injury designation data",
         "projections": projections,
         "warnings": ["Projected minutes are a recent/season statistical blend, not a confirmed rotation or starting-lineup projection."],
     }
