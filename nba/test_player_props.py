@@ -457,7 +457,7 @@ class TestNBAPlayerProps(unittest.TestCase):
         }
         with (
             patch("nba.player_props.fetch_official_injuries", return_value=injury),
-            patch("nba.player_props.fetch_roster", side_effect=lambda team, season=2027: rosters[team]),
+            patch("nba.player_props.fetch_projection_roster", side_effect=lambda team, season=2027: rosters[team]),
             patch("nba.injuries._espn_injury_fallback", return_value=fallback),
             patch("nba.player_props.fetch_player_gamelog", return_value=[]),
         ):
@@ -492,7 +492,7 @@ class TestNBAPlayerProps(unittest.TestCase):
         }
         with (
             patch("nba.player_props.fetch_official_injuries", return_value=injury),
-            patch("nba.player_props.fetch_roster", side_effect=lambda team, season=2027: rosters[team]),
+            patch("nba.player_props.fetch_projection_roster", side_effect=lambda team, season=2027: rosters[team]),
             patch("nba.injuries._espn_injury_fallback", side_effect=RuntimeError("test feed unavailable")),
             patch("nba.player_props.fetch_player_gamelog", return_value=[]),
         ):
@@ -539,7 +539,7 @@ class TestNBAPlayerProps(unittest.TestCase):
         }
         with (
             patch("nba.player_props.fetch_official_injuries", return_value=injury),
-            patch("nba.player_props.fetch_roster", side_effect=lambda team, season=2027: rosters[team]),
+            patch("nba.player_props.fetch_projection_roster", side_effect=lambda team, season=2027: rosters[team]),
             patch("nba.player_props.fetch_player_gamelog", return_value=games),
         ):
             result = build_provisional_matchup_projections(
@@ -643,7 +643,7 @@ class TestNBAPlayerProps(unittest.TestCase):
         ]
         with (
             patch("nba.player_props.fetch_official_injuries", return_value=injury),
-            patch("nba.player_props.fetch_roster", side_effect=lambda team, season=2027: rosters[team]) as roster_fetch,
+            patch("nba.player_props.fetch_projection_roster", side_effect=lambda team, season=2027: rosters[team]) as roster_fetch,
             patch("nba.player_props.fetch_player_gamelog", return_value=games) as log_fetch,
         ):
             result = build_provisional_matchup_projections(
@@ -691,7 +691,7 @@ class TestNBAPlayerProps(unittest.TestCase):
         }
         with (
             patch("nba.player_props.fetch_official_injuries", return_value=injury),
-            patch("nba.player_props.fetch_roster", side_effect=lambda team, season=2027: rosters[team]),
+            patch("nba.player_props.fetch_projection_roster", side_effect=lambda team, season=2027: rosters[team]),
             patch("nba.player_props.fetch_player_gamelog", return_value=games),
         ):
             result = build_provisional_matchup_projections(
