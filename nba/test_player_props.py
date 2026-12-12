@@ -417,6 +417,25 @@ class TestNBAPlayerProps(unittest.TestCase):
         self.assertFalse(result["GS"][0]["bet_eligible"])
         self.assertIn("historical-baseline", result["GS"][0]["ranking_basis"])
 
+    def test_provisional_watchlist_uses_model_reference_lines_and_returns_four_per_team(self):
+        from nba.player_props import select_provisional_prop_watchlist
+        stats = {}
+        for stat in ("points", "rebounds", "assists", "pra", "extra"):
+            stats[stat] = {
+                "line": None, "probability_line": 20.5,
+                "probability_line_type": "model_reference",
+                "over_probability": 70.0, "under_probability": 30.0,
+                "market": {},
+            }
+        result = select_provisional_prop_watchlist({"GS": [{
+            "player": "Research Player", "projected_minutes": 30,
+            "projections": stats,
+        }]})
+        self.assertEqual(len(result["GS"]), 4)
+        self.assertEqual(result["GS"][0]["line"], 20.5)
+        self.assertEqual(result["GS"][0]["line_type"], "model_reference")
+        self.assertFalse(result["GS"][0]["bet_eligible"])
+
     def test_best_two_props_excludes_unconfirmed_player_availability(self):
         from nba.player_props import select_best_two_props
         teams = {"BOS": [{
