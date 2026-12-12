@@ -1171,7 +1171,7 @@ def render_prop_summary(result: dict[str, Any]) -> str:
     for team in (result.get("away"), result.get("home")):
         if not team:
             continue
-        lines.append(f"{team} — TOP PLAYER PROP CANDIDATES (PLAYER PROJECTIONS: PTS / REB / AST / PRA)")
+        lines.append(f"{team} — ALL PLAYER PROJECTIONS (PTS / REB / AST / PRA WITH OVER / UNDER PROBABILITIES)")
         players = teams.get(team) or []
         if not players:
             lines.append("  No player projections returned for this team.")
@@ -1193,10 +1193,11 @@ def render_prop_summary(result: dict[str, Any]) -> str:
                 over_probability = projection.get("over_probability")
                 under_probability = projection.get("under_probability")
                 if probability_line is None or over_probability is None or under_probability is None:
+                    lines.append(f"    {stat.upper()} O n/a / U n/a (comparison line unavailable)")
                     continue
-                line_label = "sportsbook" if projection.get("probability_line_type") == "sportsbook" else "model reference (not a book line)"
+                line_label = "SPORTSBOOK LINE" if projection.get("probability_line_type") == "sportsbook" else "MODEL REFERENCE LINE — NOT A BOOK LINE"
                 lines.append(
-                    f"    {stat.upper()} O {over_probability:.1f}% / U {under_probability:.1f}% "
+                    f"    {stat.upper()} OVER {over_probability:.1f}% | UNDER {under_probability:.1f}% "
                     f"at {probability_line:g} [{line_label}]"
                 )
         candidates = watchlists.get(team) or confirmed.get(team) or []
