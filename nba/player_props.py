@@ -1196,6 +1196,16 @@ def render_prop_summary(result: dict[str, Any]) -> str:
                     lines.append(f"    {stat.upper()} O n/a / U n/a (comparison line unavailable)")
                     continue
                 line_label = "SPORTSBOOK LINE" if projection.get("probability_line_type") == "sportsbook" else "MODEL REFERENCE LINE — NOT A BOOK LINE"
+                projected_mean = projection.get("mean")
+                if isinstance(projected_mean, (int, float)):
+                    difference = projected_mean - probability_line
+                    if abs(difference) < 0.05:
+                        margin_text = f"projected {projected_mean:.1f} — EVEN with line"
+                    elif difference > 0:
+                        margin_text = f"projected {projected_mean:.1f} — OVER by {difference:.1f}"
+                    else:
+                        margin_text = f"projected {projected_mean:.1f} — UNDER by {abs(difference):.1f}"
+                    lines.append(f"    {stat.upper()} PROJECTION: {margin_text} (line {probability_line:g})")
                 lines.append(
                     f"    {stat.upper()} OVER {over_probability:.1f}% | UNDER {under_probability:.1f}% "
                     f"at {probability_line:g} [{line_label}]"
