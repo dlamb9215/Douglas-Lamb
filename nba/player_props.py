@@ -756,14 +756,23 @@ def select_best_two_props(teams):
 
 
 
-def select_provisional_prop_watchlist(teams, limit_per_team=8):
-    """Rank historical-baseline prop candidates for research; never betting eligible."""
+def select_provisional_prop_watchlist(teams, limit_per_team=4):
+    """Rank the four strongest research-only prop sides for each team.
+
+    Model-reference thresholds are valid simulation comparisons even when no
+    sportsbook quote exists; retain their type so they cannot be mistaken for
+    a book line or promoted to betting eligibility.
+    """
     watchlists = {}
     for team, players in teams.items():
         candidates = []
         for player in players:
             for stat, projection in player.get("projections", {}).items():
                 line = projection.get("line")
+                line_type = "sportsbook"
+                if line is None:
+                    line = projection.get("probability_line")
+                    line_type = projection.get("probability_line_type", "model_reference")
                 over_p = projection.get("over_probability")
                 under_p = projection.get("under_probability")
                 if line is None or over_p is None or under_p is None:
@@ -773,12 +782,9 @@ def select_provisional_prop_watchlist(teams, limit_per_team=8):
                     ("OVER", over_p, "over_odds"), ("UNDER", under_p, "under_odds")
                 ):
                     candidates.append({
-                        "team": team,
-                        "player": player.get("player"),
-                        "stat": stat.upper(),
-                        "side": side,
-                        "line": line,
-                        "model_probability": probability,
+                        "team": team, "player": player.get("player"),
+                        "stat": stat.upper(), "side": side, "line": line,
+                        "line_type": line_type, "model_probability": probability,
                         "odds": market.get(odds_key),
                         "book": market.get("book") or market.get("source"),
                         "availability": player.get("availability", "unconfirmed"),
@@ -1164,7 +1170,7 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
         "best_two_props_by_team": select_best_two_props(teams),
         "provisional_prop_watchlist_by_team": select_provisional_prop_watchlist(teams),
         "top_provisional_props_by_team": select_provisional_prop_watchlist(teams),
-        "prop_ranking_note": "Confirmed best-two shortlist remains gated by confirmed availability/minutes; top_provisional_props_by_team is a historical-baseline research list only and never betting eligible.",
+        "prop_ranking_note": "top_provisional_props_by_team contains the four highest-probability research-only prop sides per team, using a verified sportsbook line when supplied or an explicitly labeled model-reference line otherwise; never betting eligible.",
         "warnings": warnings,
         "limitations": [
             "Not a confirmed active-player list or confirmed lineup; every projection remains bet_eligible=false.",
@@ -1239,7 +1245,7 @@ def render_prop_summary(result: dict[str, Any]) -> str:
                 )
         candidates = watchlists.get(team) or confirmed.get(team) or []
         if candidates:
-            lines.append(f"{team} — AVAILABLE TWO-SIDED PROP MARKETS")
+            lines.append(f"{team} — TOP 4 MODEL PROP CANDIDATES (RESEARCH ONLY)")
             for item in candidates:
                 odds = item.get("odds")
                 odds_text = f"{odds:+g}" if isinstance(odds, (int, float)) else "odds unavailable"
@@ -1252,7 +1258,8 @@ def render_prop_summary(result: dict[str, Any]) -> str:
                 lines.append(
                     f"  {item.get('player', 'Unknown')} | {item.get('stat', 'PROP')} | "
                     f"{line_text} | Model: {probability_text} | {odds_text} | "
-                    f"{item.get('book') or 'book unavailable'} | {minutes_text} | NOT BET ELIGIBLE"
+                    f"{item.get('book') or 'book unavailable'} | {minutes_text} | " +
+                    f"{'SPORTSBOOK LINE' if item.get('line_type') == 'sportsbook' else 'MODEL REFERENCE — NOT A BOOK LINE'} | NOT BET ELIGIBLE"
                 )
         else:
             lines.append("  No verified two-sided sportsbook player-prop lines were returned; model stat projections above are still shown.")
