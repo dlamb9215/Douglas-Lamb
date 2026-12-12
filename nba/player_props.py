@@ -312,6 +312,32 @@ def fetch_roster(team: str, season: int = 2027) -> list[dict[str, Any]]:
         )
     return players
 
+def fetch_projection_roster(team: str, season: int = 2027) -> list[dict[str, Any]]:
+    """Require independent NBA Stats/ESPN roster agreement before provisional props.
+
+    NBA Stats remains the primary roster source. ESPN's team-specific roster is
+    independently identity-checked; only players present in both feeds are
+    eligible for historical-baseline projections. This prevents stale or
+    misassigned team rosters from leaking into a matchup's player pool.
+    """
+    nba_roster = fetch_roster(team, season)
+    espn_roster = _fetch_espn_roster(team, season)
+    nba_names = {_player_name_key(p.get("name", "")) for p in nba_roster if p.get("name")}
+    espn_names = {_player_name_key(p.get("name", "")) for p in espn_roster if p.get("name")}
+    overlap = nba_names & espn_names
+    if len(overlap) < 8:
+        raise RuntimeError(
+            f"Independent roster validation failed for {team}: only {len(overlap)} "
+            "players matched between NBA Stats and the team-verified ESPN roster; "
+            "provisional props withheld rather than risk cross-team player assignments."
+        )
+    # Use ESPN's team-verified IDs for ESPN game logs. Keep only the cross-feed
+    # intersection, never silently project a player found in just one feed.
+    verified = [p for p in espn_roster if _player_name_key(p.get("name", "")) in overlap]
+    if len(verified) < 8:
+        raise RuntimeError(f"Validated projection roster is too small for {team}: {len(verified)}")
+    return verified
+
 def _player_lines_for_team(lines: dict[str, Any], team_code: str, player_name: str) -> dict[str, Any] | None:
     """Prefer team-qualified live markets and reject quotes tagged to another team."""
     team_key = f"{team_code.upper()}:{player_name.casefold()}"
@@ -982,7 +1008,8 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
                 # verification, even if a few names happened to parse.
                 injury_status_map = {}
             # Validate every official injury row against the correct current roster before trusting any status.
-            rosters_for_validation = {team: fetch_roster(team, season) for team in team_codes}
+            rosters_for_validation = {team: fetch_projection_roster(team, season) for team in team_codes}
+            warnings.append("Player projection pool is restricted to the independent NBA Stats + team-verified ESPN roster intersection; unmatched players are excluded.")
             roster_cache.update(rosters_for_validation)
             roster_keys = {
                 team: {_player_name_key(p.get("name", "")) for p in roster}
@@ -1048,7 +1075,7 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
     teams = {}
     for team_code in team_codes:
         try:
-            roster = roster_cache.get(team_code) or fetch_roster(team_code, season)
+            roster = roster_cache.get(team_code) or fetch_projection_roster(team_code, season)
         except (RuntimeError, OSError, ValueError) as exc:
             warnings.append(f"Could not retrieve {team_code} roster: {exc}")
             teams[team_code] = []
