@@ -563,6 +563,37 @@ class TestNBAPlayerProps(unittest.TestCase):
         self.assertTrue(result["top_provisional_props_by_team"]["BOS"])
         self.assertFalse(result["top_provisional_props_by_team"]["BOS"][0]["bet_eligible"])
 
+    def test_render_prop_summary_lists_over_under_percentages_for_every_stat(self):
+        from nba.player_props import render_prop_summary
+        summary = render_prop_summary({
+            "mode": "provisional_projection_only", "bet_eligible": False,
+            "game_date": "2026-12-12", "home": "WAS", "away": "CHA",
+            "teams": {"CHA": [{
+                "player": "Example Player", "projected_minutes": 30.0,
+                "projections": {
+                    "points": {"mean": 20.0, "probability_line": 19.5,
+                               "probability_line_type": "model_reference",
+                               "over_probability": 61.0, "under_probability": 39.0},
+                    "rebounds": {"mean": 5.0, "probability_line": 5.5,
+                                 "probability_line_type": "model_reference",
+                                 "over_probability": 42.0, "under_probability": 58.0},
+                    "assists": {"mean": 4.0, "probability_line": 3.5,
+                                "probability_line_type": "sportsbook",
+                                "over_probability": 55.0, "under_probability": 45.0},
+                    "pra": {"mean": 29.0, "probability_line": 28.5,
+                            "probability_line_type": "model_reference",
+                            "over_probability": 57.0, "under_probability": 43.0},
+                },
+            }], "WAS": []},
+            "warnings": [],
+        })
+        self.assertIn("ALL PLAYER PROJECTIONS", summary)
+        self.assertIn("POINTS OVER 61.0% | UNDER 39.0%", summary)
+        self.assertIn("REBOUNDS OVER 42.0% | UNDER 58.0%", summary)
+        self.assertIn("ASSISTS OVER 55.0% | UNDER 45.0%", summary)
+        self.assertIn("PRA OVER 57.0% | UNDER 43.0%", summary)
+        self.assertIn("MODEL REFERENCE LINE — NOT A BOOK LINE", summary)
+
     def test_render_prop_summary_displays_candidates_and_provisional_gate(self):
         from nba.player_props import render_prop_summary
         summary = render_prop_summary({
