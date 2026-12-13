@@ -263,7 +263,8 @@ def build_player_pool(stat_rows, roster_rows, depth_rows, injury_rows,
         if current_team:
             depth_candidates = [
                 row for row in depth_candidates
-                if str(_first(row, "team", "club_code") or "").upper() == current_team
+                if not str(_first(row, "team", "club_code") or "").strip()
+                or str(_first(row, "team", "club_code") or "").upper() == current_team
             ]
         matching_depth = [
             row for row in depth_candidates
