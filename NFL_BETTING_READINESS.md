@@ -47,6 +47,14 @@ Copy `player_prop_lines.example.json` to `player_prop_lines.json`. Replace the e
 
 Both over and under prices are required to remove vig. The report calculates model edge and expected value per $100, accounting for push probability. Without both prices, it reports the simulated distribution without a vig-free edge.
 
+## Automatic NFL player-prop odds
+
+The matchup workflow now attempts to retrieve current player-prop markets from The Odds API when the GitHub Actions secret `ODDS_API_KEY` is configured. It queries one matching NFL event for DraftKings by default and maps passing yards/completions/attempts/TDs/interceptions, rushing yards/attempts/TDs, receptions, receiving yards and receiving TDs. The workflow's optional `game_date` input selects the event date; blank uses the current America/New_York date.
+
+The adapter keeps the Over and Under prices from the same bookmaker and exact line, verifies that the player appears in the refreshed matchup player pool, and rejects quotes older than six hours. It never substitutes another book or invents a missing side. If the API key is absent, the selected book has no quotes, or the event cannot be matched, the report states why; manually supplied `player_prop_lines.json` remains supported and takes precedence for duplicate player/stat keys.
+
+To enable automatic props, add `ODDS_API_KEY` under **GitHub repository Settings → Secrets and variables → Actions → New repository secret**. The default bookmaker is `draftkings`. Automatic odds do not bypass official game-day active/starter confirmation, and no prop is treated as bet-eligible until all required gates and historical calibration are satisfied.
+
 ## Model additions
 
 - Recent five-week player game logs include per-game standard deviations.
