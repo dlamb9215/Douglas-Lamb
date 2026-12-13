@@ -26,22 +26,22 @@ on:
       home:
         description: Home team abbreviation
         required: true
-        default: "IND"
+        default: "CHI"
         type: string
       away:
         description: Away team abbreviation
         required: true
-        default: "DET"
+        default: "HOU"
         type: string
       spread:
         description: Home spread, e.g. -3.5; blank to skip
         required: false
-        default: "-1.5"
+        default: ""
         type: string
       total:
         description: Game total; blank to skip
         required: false
-        default: "218.5"
+        default: ""
         type: string
       trials:
         description: Baseline Monte Carlo trials
@@ -83,8 +83,8 @@ jobs:
       - name: Build multi-source NBA data readiness report
         if: github.event_name == 'workflow_dispatch'
         env:
-          HOME_TEAM: ${{ inputs.home || 'IND' }}
-          AWAY_TEAM: ${{ inputs.away || 'DET' }}
+          HOME_TEAM: ${{ inputs.home || 'CHI' }}
+          AWAY_TEAM: ${{ inputs.away || 'HOU' }}
           GAME_DATE: ${{ inputs.game_date || '' }}
           GAME_CONFIG_JSON: ${{ inputs.game_config_json || '{"auto_injuries":true,"auto_odds":false,"espn_bet_odds":true,"player_props":true,"prop_trials":100000,"seed":42,"home_rest":1,"away_rest":1}' }}
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
@@ -116,8 +116,8 @@ jobs:
         env:
           HOME_TEAM: ${{ inputs.home || 'IND' }}
           AWAY_TEAM: ${{ inputs.away || 'DET' }}
-          SPREAD: ${{ inputs.spread || '-1.5' }}
-          TOTAL: ${{ inputs.total || '218.5' }}
+          SPREAD: ${{ inputs.spread || '' }}
+          TOTAL: ${{ inputs.total || '' }}
           TRIALS: ${{ inputs.trials || '1000000' }}
           MAX_TRIALS: ${{ inputs.max_trials || '5000000' }}
           GAME_DATE: ${{ inputs.game_date || '' }}
