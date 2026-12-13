@@ -215,16 +215,24 @@ def build_report(home: str, away: str, game_date: date, team_stats_path: str = "
             report["sources"]["injuries"]["status"] = "incomplete"
         report["readiness"]["injury_roster_consistent"] = roster_check.get("status") in {"passed", "not_run"}
         report["readiness"]["injury_rows_present"] = bool(trusted_statuses)
+        # A verified official report with both teams marked SUBMITTED and
+        # zero player rows is a valid "no reportable injuries" result. Do not
+        # confuse an empty injury list with missing or unverified data.
         report["readiness"]["official_injuries"] = (
             official and submissions_complete
             and report["readiness"]["injury_roster_consistent"]
-            and report["readiness"]["injury_rows_present"]
             and injuries.get("player_statuses_verified") is True
+            and not quarantined_statuses
         )
         if official and submissions_complete and not trusted_statuses:
-            report["warnings"].append(
-                "Official report lists both teams as submitted but yielded zero player-status rows; treat injury parsing as incomplete until the PDF rows are verified."
-            )
+            if injuries.get("player_statuses_verified") is True and not quarantined_statuses:
+                report["warnings"].append(
+                    "Both teams submitted the official report; no player-status rows were listed for this matchup."
+                )
+            else:
+                report["warnings"].append(
+                    "Official report yielded zero trusted player-status rows and its player table was not verified; injury readiness remains blocked."
+                )
         report["warnings"].extend(injuries.get("warnings", []))
         if roster_check.get("status") == "failed":
             report["warnings"].append(
