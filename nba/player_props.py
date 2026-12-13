@@ -435,6 +435,7 @@ def parse_gamelog(payload: dict[str, Any], player: dict[str, Any], cutoff: date 
     index = {label: i for i, label in enumerate(labels)}
     # ESPN's game log uses labels such as MIN, REB, AST and PTS.
     required = {"MIN": "minutes", "REB": "rebounds", "AST": "assists", "PTS": "points"}
+    optional = {"3PT": "threes", "3P": "threes", "STL": "steals", "BLK": "blocks"}
     if any(label not in index for label in required):
         raise ValueError(f"Player game log missing one of {', '.join(required)}")
     event_meta = payload.get("events", {})
@@ -462,17 +463,22 @@ def parse_gamelog(payload: dict[str, Any], player: dict[str, Any], cutoff: date 
                 stats = item.get("stats") or []
                 values = {key: _stat_number(stats[i] if i < len(stats) else None)
                           for label, key in required.items() for i in [index[label]]}
+                for label, key in optional.items():
+                    if label in index:
+                        values[key] = _stat_number(stats[index[label]] if index[label] < len(stats) else None)
                 mins = _minutes(values["minutes"])
                 if mins is None or mins <= 0:
                     continue
                 if any(values[k] is None for k in ("points", "rebounds", "assists")):
                     continue
-                rows.append({
+                row = {
                     "date": game_day.isoformat(), "minutes": mins,
                     "points": values["points"], "rebounds": values["rebounds"],
                     "assists": values["assists"], "opponent": (event.get("opponent") or {}).get("abbreviation"),
                     "game_id": event_id,
-                })
+                }
+                row.update({key: values[key] for key in ("threes", "steals", "blocks") if key in values})
+                rows.append(row)
     # Avoid duplicate event rows if ESPN exposes multiple category blocks.
     deduped = {row.get("game_id") or row["date"] + str(row["opponent"]): row for row in rows}
     return sorted(deduped.values(), key=lambda row: row["date"])
@@ -495,6 +501,7 @@ def parse_nba_stats_gamelog(payload: dict[str, Any], cutoff: date | None = None,
     if not isinstance(headers, list) or not isinstance(rows, list):
         raise ValueError("NBA Stats PlayerGameLog response is malformed")
     required = {"GAME_DATE", "MIN", "PTS", "REB", "AST"}
+    optional = {"FG3M": "threes", "STL": "steals", "BLK": "blocks"}
     if not required.issubset(set(headers)):
         raise ValueError("NBA Stats PlayerGameLog missing required columns")
     requested_team = ALIASES.get(str(team_code or "").upper(), str(team_code or "").upper())
@@ -528,12 +535,18 @@ def parse_nba_stats_gamelog(payload: dict[str, Any], cutoff: date | None = None,
         )
         if minutes is None or minutes <= 0 or any(v is None for v in (points, rebounds, assists)):
             continue
-        parsed.append({
+        parsed_row = {
             "date": game_day.isoformat(), "minutes": minutes,
             "points": points, "rebounds": rebounds, "assists": assists,
             "opponent": str(row.get("MATCHUP") or ""),
             "game_id": str(row.get("Game_ID") or row.get("GAME_ID") or ""),
+        }
+        parsed_row.update({
+            key: _stat_number(row.get(column))
+            for column, key in optional.items()
+            if column in headers and _stat_number(row.get(column)) is not None
         })
+        parsed.append(parsed_row)
     unique = {}
     for row in parsed:
         key = row["game_id"] or row["date"] + row["opponent"]
@@ -615,7 +628,9 @@ def project_player(player: dict[str, Any], games: list[dict[str, Any]], injury_s
         minute_draw = np.clip(rng.normal(projected_minutes, projected_rotation_minutes_sd, trials), 0, 48)
     else:
         minute_draw = 0.5 * sampled_minutes + 0.5 * projected_minutes
-    for stat in ("points", "rebounds", "assists"):
+    for stat in ("points", "rebounds", "assists", "threes", "steals", "blocks"):
+        if not all(isinstance(g.get(stat), (int, float)) for g in games):
+            continue
         season_total = sum(float(g[stat]) for g in games)
         season_rate = season_total / max(1e-9, sum(float(g["minutes"]) for g in games))
         recent_total = sum(float(g[stat]) for g in last5)
@@ -642,6 +657,23 @@ def project_player(player: dict[str, Any], games: list[dict[str, Any]], injury_s
             "under_probability": float(np.mean(distribution < probability_line) * 100),
             "push_probability": float(np.mean(distribution == probability_line) * 100),
             "market": market,
+        }
+    if "blocks" in draws and "steals" in draws:
+        bs_distribution = draws["blocks"] + draws["steals"]
+        bs_line, bs_market = _market_line((lines or {}).get("blocks_steals"))
+        bs_mean = float(np.mean(bs_distribution))
+        bs_probability_line = bs_line if bs_line is not None else round(bs_mean * 2) / 2
+        projections["blocks_steals"] = {
+            "mean": bs_mean,
+            "median": float(np.percentile(bs_distribution, 50)),
+            "p75": float(np.percentile(bs_distribution, 75)),
+            "line": bs_line,
+            "probability_line": bs_probability_line,
+            "probability_line_type": "sportsbook" if bs_line is not None else "model_reference",
+            "over_probability": float(np.mean(bs_distribution > bs_probability_line) * 100),
+            "under_probability": float(np.mean(bs_distribution < bs_probability_line) * 100),
+            "push_probability": float(np.mean(bs_distribution == bs_probability_line) * 100),
+            "market": bs_market,
         }
     pra_distribution = draws["points"] + draws["rebounds"] + draws["assists"]
     pra_line, pra_market = _market_line((lines or {}).get("pra"))
@@ -1216,7 +1248,7 @@ def render_prop_summary(result: dict[str, Any]) -> str:
     for team in (result.get("away"), result.get("home")):
         if not team:
             continue
-        lines.append(f"{team} — ALL PLAYER PROJECTIONS (PTS / REB / AST / PRA WITH OVER / UNDER PROBABILITIES)")
+        lines.append(f"{team} — ALL PLAYER PROJECTIONS (PTS / REB / AST / 3PM / STL / BLK / BLK+STL / PRA)")
         players = teams.get(team) or []
         if not players:
             lines.append("  No player projections returned for this team.")
@@ -1230,9 +1262,11 @@ def render_prop_summary(result: dict[str, Any]) -> str:
             minutes_text = f"{minutes:.1f} min" if isinstance(minutes, (int, float)) else "minutes n/a"
             lines.append(
                 f"  {player.get('player', 'Unknown')} ({starter}) | {minutes_text} | "
-                f"PTS {mean('points')} | REB {mean('rebounds')} | AST {mean('assists')} | PRA {mean('pra')}"
+                f"PTS {mean('points')} | REB {mean('rebounds')} | AST {mean('assists')} | "
+                f"3PM {mean('threes')} | STL {mean('steals')} | BLK {mean('blocks')} | "
+                f"BLK+STL {mean('blocks_steals')} | PRA {mean('pra')}"
             )
-            for stat in ("points", "rebounds", "assists", "pra"):
+            for stat in ("points", "rebounds", "assists", "threes", "steals", "blocks", "blocks_steals", "pra"):
                 projection = stats.get(stat) or {}
                 probability_line = projection.get("probability_line")
                 over_probability = projection.get("over_probability")
@@ -1283,7 +1317,7 @@ def render_prop_summary(result: dict[str, Any]) -> str:
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Generate experimental NBA player points/rebounds/assists projections")
+    parser = argparse.ArgumentParser(description="Generate experimental NBA player points/rebounds/assists/three-pointers/steals/blocks projections")
     parser.add_argument("--home", required=True)
     parser.add_argument("--away", required=True)
     parser.add_argument("--date", required=True)
@@ -1292,7 +1326,7 @@ def main():
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--output", default="nba-player-projections.json")
     parser.add_argument("--summary-output", default="", help="Optional human-readable player prop summary path")
-    parser.add_argument("--lines-json", default="", help="Optional JSON mapping lowercase player names to points/rebounds/assists/pra lines")
+    parser.add_argument("--lines-json", default="", help="Optional JSON mapping lowercase player names to points/rebounds/assists/threes/steals/blocks/blocks_steals/pra lines")
     parser.add_argument("--lineups-json", default="", help="Confirmed game-specific lineups and minutes")
     parser.add_argument("--provisional", action="store_true", help="Emit historical-baseline player projections without confirmed lineups; never betting eligible")
     parser.add_argument("--projected-lineups-json", default="", help="Unconfirmed projected starters/rotation and minutes; research-only, never betting eligible")
