@@ -57,6 +57,41 @@ class TestNFLPlayerData(unittest.TestCase):
         )[0]
         self.assertEqual(player["status"], "questionable")
 
+    def test_injury_rows_are_joined_by_player_and_current_team(self):
+        self.injuries = [
+            {"gsis_id": "P1", "team": "BUF", "season": "2026",
+             "week": "8", "report_status": ""},
+            {"gsis_id": "P1", "team": "MIA", "season": "2026",
+             "week": "8", "report_status": "Out"},
+        ]
+        player = build_player_pool(
+            self.stats, self.rosters, self.depth, self.injuries,
+            2026, 5, self.snaps
+        )[0]
+        self.assertEqual(player["team"], "BUF")
+        self.assertEqual(player["injury_status"], "active")
+        self.assertTrue(player["starter"])
+
+    def test_current_team_injury_is_not_lost_to_other_team_report(self):
+        self.rosters[0]["team"] = "MIA"
+        self.depth = [{
+            "gsis_id": "P1", "team": "MIA", "dt": "2026-11-05T12:00:00Z",
+            "pos_abb": "WR", "pos_rank": "1",
+        }]
+        self.injuries = [
+            {"gsis_id": "P1", "team": "MIA", "season": "2026",
+             "week": "8", "report_status": "Questionable"},
+            {"gsis_id": "P1", "team": "BUF", "season": "2026",
+             "week": "8", "report_status": ""},
+        ]
+        player = build_player_pool(
+            self.stats, self.rosters, self.depth, self.injuries,
+            2026, 5, self.snaps
+        )[0]
+        self.assertEqual(player["team"], "MIA")
+        self.assertEqual(player["injury_status"], "questionable")
+        self.assertFalse(player["starter"])
+
     def test_questionable_player_is_blocked(self):
         self.injuries[0]["report_status"] = "Questionable"
         player = build_player_pool(
