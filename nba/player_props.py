@@ -845,8 +845,6 @@ def select_provisional_prop_watchlist(teams, limit_per_team=4):
                 if max(over_p, under_p) > 95.0:
                     continue
                 market = projection.get("market") or {}
-                if not market.get("over_odds") or not market.get("under_odds"):
-                    continue
                 for side, probability, odds_key in (
                     ("OVER", over_p, "over_odds"), ("UNDER", under_p, "under_odds")
                 ):
@@ -861,7 +859,7 @@ def select_provisional_prop_watchlist(teams, limit_per_team=4):
                         "projected_starter": player.get("projected_starter"),
                         "minutes_source": player.get("minutes_source", "historical baseline"),
                         "bet_eligible": False,
-                        "ranking_basis": "research-only; positive two-sided sportsbook line; experimental probability",
+                        "ranking_basis": "historical-baseline research-only; positive sportsbook line; experimental probability",
                     })
         candidates.sort(key=lambda row: row["model_probability"], reverse=True)
         watchlists[team] = candidates[:limit_per_team]
