@@ -777,8 +777,8 @@ class TestNBAPlayerProps(unittest.TestCase):
         self.assertEqual(result["teams"]["ATL"][0]["player"], "Atlanta Player")
         self.assertEqual(result["teams"]["BOS"][0]["minutes_source"], "unconfirmed historical baseline")
         self.assertFalse(result["teams"]["BOS"][0]["availability_confirmed"])
-        self.assertTrue(result["top_provisional_props_by_team"]["BOS"])
-        self.assertFalse(result["top_provisional_props_by_team"]["BOS"][0]["bet_eligible"])
+        self.assertEqual(result["top_provisional_props_by_team"]["BOS"], [], "Degenerate near-certain estimates must not be shortlisted.")
+        self.assertTrue(result["teams"]["BOS"][0]["projections"], "Full projections remain available for research.")
         self.assertIn("automatic", result["projected_lineup_source"].lower())
 
 
