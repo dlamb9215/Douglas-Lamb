@@ -227,6 +227,9 @@ class TestNBAPlayerProps(unittest.TestCase):
         self.assertEqual(rows[0]["points"], 26)
         self.assertEqual(rows[0]["rebounds"], 8)
         self.assertEqual(rows[0]["assists"], 6)
+        self.assertEqual(rows[0]["threes"], 2)
+        self.assertEqual(rows[0]["steals"], 1)
+        self.assertEqual(rows[0]["blocks"], 0)
 
     def test_projector_includes_questionable_but_excludes_out_players(self):
         player = {"id": "1", "name": "Test Player", "position": "G"}
@@ -237,14 +240,22 @@ class TestNBAPlayerProps(unittest.TestCase):
     def test_projector_generates_points_rebounds_assists_and_pra(self):
         player = {"id": "1", "name": "Test Player", "position": "G"}
         games = [
-            {"minutes": 30 + (i % 3), "points": 18 + i, "rebounds": 4 + (i % 2), "assists": 5 + (i % 3)}
+            {"minutes": 30 + (i % 3), "points": 18 + i, "rebounds": 4 + (i % 2),
+             "assists": 5 + (i % 3), "threes": 2 + (i % 2),
+             "steals": 1 + (i % 2), "blocks": i % 2}
             for i in range(10)
         ]
-        result = project_player(player, games, "Available", trials=5000, seed=10, lines={"points": 22.5, "rebounds": 5.5})
+        result = project_player(player, games, "Available", trials=5000, seed=10,
+                                lines={"points": 22.5, "rebounds": 5.5, "threes": 2.5, "steals": 1.5})
         self.assertIn("points", result["projections"])
         self.assertIn("rebounds", result["projections"])
         self.assertIn("assists", result["projections"])
         self.assertIn("pra", result["projections"])
+        self.assertIn("threes", result["projections"])
+        self.assertIn("steals", result["projections"])
+        self.assertIn("blocks", result["projections"])
+        self.assertIn("blocks_steals", result["projections"])
+        self.assertIsNotNone(result["projections"]["threes"]["over_probability"])
         self.assertIsNotNone(result["projections"]["points"]["over_probability"])
         self.assertGreater(result["projected_minutes"], 0)
 
