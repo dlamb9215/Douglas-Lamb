@@ -26,22 +26,22 @@ on:
       home:
         description: Home team abbreviation
         required: true
-        default: "OKC"
+        default: "IND"
         type: string
       away:
         description: Away team abbreviation
         required: true
-        default: "TOR"
+        default: "DET"
         type: string
       spread:
         description: Home spread, e.g. -3.5; blank to skip
         required: false
-        default: ""
+        default: "-1.5"
         type: string
       total:
         description: Game total; blank to skip
         required: false
-        default: ""
+        default: "218.5"
         type: string
       trials:
         description: Baseline Monte Carlo trials
@@ -83,8 +83,8 @@ jobs:
       - name: Build multi-source NBA data readiness report
         if: github.event_name == 'workflow_dispatch'
         env:
-          HOME_TEAM: ${{ inputs.home || 'OKC' }}
-          AWAY_TEAM: ${{ inputs.away || 'TOR' }}
+          HOME_TEAM: ${{ inputs.home || 'IND' }}
+          AWAY_TEAM: ${{ inputs.away || 'DET' }}
           GAME_DATE: ${{ inputs.game_date || '' }}
           GAME_CONFIG_JSON: ${{ inputs.game_config_json || '{"auto_injuries":true,"auto_odds":false,"espn_bet_odds":true,"player_props":true,"prop_trials":100000,"seed":42,"home_rest":1,"away_rest":1}' }}
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
@@ -114,10 +114,10 @@ jobs:
         id: run_matchup
         if: github.event_name == 'workflow_dispatch'
         env:
-          HOME_TEAM: ${{ inputs.home || 'OKC' }}
-          AWAY_TEAM: ${{ inputs.away || 'TOR' }}
-          SPREAD: ${{ inputs.spread || '' }}
-          TOTAL: ${{ inputs.total || '' }}
+          HOME_TEAM: ${{ inputs.home || 'IND' }}
+          AWAY_TEAM: ${{ inputs.away || 'DET' }}
+          SPREAD: ${{ inputs.spread || '-1.5' }}
+          TOTAL: ${{ inputs.total || '218.5' }}
           TRIALS: ${{ inputs.trials || '1000000' }}
           MAX_TRIALS: ${{ inputs.max_trials || '5000000' }}
           GAME_DATE: ${{ inputs.game_date || '' }}
@@ -210,14 +210,14 @@ jobs:
             fi
             echo "Prediction ledger push raced with another workflow; retrying (attempt ${attempt}/5)."
           done
-          echo "Unable to archive prediction ledger after five concurrent-update retries."
+          echo "Unable to archive NBA pregame forecast after five concurrent-update retries."
           exit 1
       - name: Run experimental player prop projections
         timeout-minutes: 15
         if: github.event_name == 'workflow_dispatch' && steps.run_matchup.outcome == 'success'
         env:
-          HOME_TEAM: ${{ inputs.home || 'OKC' }}
-          AWAY_TEAM: ${{ inputs.away || 'TOR' }}
+          HOME_TEAM: ${{ inputs.home || 'IND' }}
+          AWAY_TEAM: ${{ inputs.away || 'DET' }}
           GAME_DATE: ${{ inputs.game_date || '' }}
           TRIALS: ${{ inputs.trials || '1000000' }}
           SPORTSGAMEODDS_API_KEY: ${{ secrets.SPORTSGAMEODDS_API_KEY }}
@@ -275,7 +275,7 @@ jobs:
             fi
             echo "Player-prop ledger push raced with another workflow; retrying (attempt ${attempt}/5)."
           done
-          echo "Unable to archive player-prop ledger after five concurrent-update retries."
+          echo "Unable to archive player-prop forecasts after five concurrent-update retries."
           exit 1
 
       - name: Publish NBA player-prop report in workflow summary
@@ -330,8 +330,8 @@ jobs:
         env:
           ARTIFACT_ID: ${{ steps.upload_results.outputs.artifact-id }}
           EVENT_NAME: ${{ github.event_name }}
-          HOME_TEAM: ${{ inputs.home || 'OKC' }}
-          AWAY_TEAM: ${{ inputs.away || 'TOR' }}
+          HOME_TEAM: ${{ inputs.home || 'IND' }}
+          AWAY_TEAM: ${{ inputs.away || 'DET' }}
           GAME_DATE: ${{ inputs.game_date || '' }}
           TRIALS: ${{ inputs.trials || '1000000' }}
           MAX_TRIALS: ${{ inputs.max_trials || '5000000' }}
