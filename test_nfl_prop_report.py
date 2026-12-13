@@ -30,7 +30,7 @@ class NflPropReportTests(unittest.TestCase):
             "warnings": ["Calibration remains provisional."],
         }
         output = render_report(report)
-        self.assertIn("BUF at MIA", output)
+        self.assertIn("Matchup: MIA at BUF", output)
         self.assertIn("OVER 61.2%", output)
         self.assertIn("edge O 9.2 pp", output)
         self.assertIn("Calibration remains provisional.", output)
