@@ -114,8 +114,8 @@ jobs:
         id: run_matchup
         if: github.event_name == 'workflow_dispatch'
         env:
-          HOME_TEAM: ${{ inputs.home || 'IND' }}
-          AWAY_TEAM: ${{ inputs.away || 'DET' }}
+          HOME_TEAM: ${{ inputs.home || 'CHI' }}
+          AWAY_TEAM: ${{ inputs.away || 'HOU' }}
           SPREAD: ${{ inputs.spread || '' }}
           TOTAL: ${{ inputs.total || '' }}
           TRIALS: ${{ inputs.trials || '1000000' }}
@@ -216,8 +216,8 @@ jobs:
         timeout-minutes: 15
         if: github.event_name == 'workflow_dispatch' && steps.run_matchup.outcome == 'success'
         env:
-          HOME_TEAM: ${{ inputs.home || 'IND' }}
-          AWAY_TEAM: ${{ inputs.away || 'DET' }}
+          HOME_TEAM: ${{ inputs.home || 'CHI' }}
+          AWAY_TEAM: ${{ inputs.away || 'HOU' }}
           GAME_DATE: ${{ inputs.game_date || '' }}
           TRIALS: ${{ inputs.trials || '1000000' }}
           SPORTSGAMEODDS_API_KEY: ${{ secrets.SPORTSGAMEODDS_API_KEY }}
@@ -330,8 +330,8 @@ jobs:
         env:
           ARTIFACT_ID: ${{ steps.upload_results.outputs.artifact-id }}
           EVENT_NAME: ${{ github.event_name }}
-          HOME_TEAM: ${{ inputs.home || 'IND' }}
-          AWAY_TEAM: ${{ inputs.away || 'DET' }}
+          HOME_TEAM: ${{ inputs.home || 'CHI' }}
+          AWAY_TEAM: ${{ inputs.away || 'HOU' }}
           GAME_DATE: ${{ inputs.game_date || '' }}
           TRIALS: ${{ inputs.trials || '1000000' }}
           MAX_TRIALS: ${{ inputs.max_trials || '5000000' }}
