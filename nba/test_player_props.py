@@ -141,19 +141,21 @@ class TestNBAPlayerProps(unittest.TestCase):
             "events": {
                 "1": {"gameDate": "2026-11-01T00:00Z", "opponent": {"abbreviation": "BOS"}},
                 "2": {"gameDate": "2026-11-03T00:00Z", "opponent": {"abbreviation": "MIA"}},
+                "3": {"gameDate": "2026-11-04T00:00Z", "opponent": {"abbreviation": "ATL"}},
             },
             "seasonTypes": [{
                 "displayName": "2026-27 Regular Season",
                 "categories": [{"events": [
                     {"eventId": "1", "stats": ["34", "8", "6", "26"]},
                     {"eventId": "2", "stats": ["31", "5", "4", "18"]},
+                    {"eventId": "3", "stats": ["29", "7", "3", "15"]},
                 ]}],
             }],
         }
         with (
             patch("nba.player_props._get_json", return_value=payload) as get_json,
             patch("nba.player_props._espn_event_teams_for_date",
-                  side_effect=[{"1": {"ATL", "BOS"}}, {"2": {"MIA", "CHI"}}]),
+                  side_effect=[{"1": {"ATL", "BOS"}}, {"2": {"MIA", "CHI"}}, {"3": {"ATL", "BOS"}}]),
         ):
             rows = fetch_player_gamelog(
                 "espn-123", 2027, date(2026, 12, 10), provider="ESPN", team_code="ATL"
