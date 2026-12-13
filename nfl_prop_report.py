@@ -73,7 +73,7 @@ def render_report(report: dict) -> str:
         lines.append("")
     blocked = report.get("blocked_players") or []
     if blocked:
-        lines.append("EXCLUDED PLAYERS — NOT IN PROJECTION CANDIDATE POOL")
+        lines.append("BLOCKED PLAYERS — EXCLUDED FROM PROJECTION CANDIDATE POOL")
         for player in blocked:
             lines.append(f"  {player.get('player', 'Unknown')} ({player.get('team', '?')}): {player.get('reason', 'confirmation missing')}")
         lines.append("")
