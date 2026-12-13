@@ -22,7 +22,7 @@ A team-level NBA forecasting and betting-analysis engine. It is separate from th
 - A shared data-quality gate validates all 30 expected teams, metric ranges, season metadata, timezone-aware timestamps and 72-hour freshness; it reports early-season sample-size and unavailable-feature warnings without inventing values.
 
 ## Output scope
-The team engine provides moneyline probabilities plus spread and game-total analysis for full game and first half. No alternate spreads are created. The experimental `nba.player_props` pipeline builds player points/rebounds/assists/PRA projections from ESPN feeds, but only after a fresh confirmed-lineup/minutes input is supplied. Player props are separate from the team score model and are not yet calibrated betting recommendations.
+The team engine provides moneyline probabilities plus spread and game-total analysis for full game and first half. No alternate spreads are created. The experimental `nba.player_props` pipeline builds player points/rebounds/assists/three-pointers-made/steals/blocks/blocks-plus-steals/PRA projections from ESPN and NBA Stats game logs, with matching DraftKings sportsbook lines when the SportsGameOdds feed supplies them. It requires a fresh confirmed-lineup/minutes input. Player props are separate from the team score model and are not yet calibrated betting recommendations.
 
 ## Refresh data
 Run the **Update NBA Statistics** workflow. It requests current and prior-season ESPN-derived team aggregates through DunkAPI. The updater validates all 30 teams and writes only after both season requests and data checks succeed. It preserves the last good file if a refresh fails.
