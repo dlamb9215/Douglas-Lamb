@@ -313,45 +313,42 @@ def fetch_roster(team: str, season: int = 2027) -> list[dict[str, Any]]:
     return players
 
 def fetch_projection_roster(team: str, season: int = 2027) -> list[dict[str, Any]]:
-    """Return a team-verified roster with a matching, team-aware game-log provider.
+    """Require independent NBA Stats/ESPN roster agreement before provisional props.
 
-    Prefer NBA Stats IDs and independently cross-check names against ESPN. If
-    NBA Stats is blocked, accept ESPN's exact-team roster only for provisional
-    projections: its game logs are separately checked against scoreboard team
-    membership before any historical rows are used. Neither path confirms
-    game-day availability, starters, or minutes.
+    NBA Stats remains the primary roster source. ESPN's team-specific roster is
+    independently identity-checked; only players present in both feeds are
+    eligible for historical-baseline projections. This prevents stale or
+    misassigned team rosters from leaking into a matchup's player pool.
     """
-    roster = fetch_roster(team, season)
-    requested = ALIASES.get(team.upper(), team.upper())
-    names = [_player_name_key(p.get("name", "")) for p in roster if p.get("name")]
-    if len(names) != len(set(names)) or len(roster) < 8:
-        raise RuntimeError(f"Roster contains duplicate names or too few players for {team}.")
-
-    if all(p.get("roster_source") == "NBA Stats CommonTeamRoster"
-           and p.get("official_team_id") == NBA_TEAM_IDS.get(requested)
-           for p in roster):
-        espn_roster = _fetch_espn_roster(team, season)
-        espn_names = {_player_name_key(p.get("name", "")) for p in espn_roster if p.get("name")}
-        overlap = set(names) & espn_names
-        if len(overlap) < 8:
-            raise RuntimeError(
-                f"Independent roster validation failed for {team}: only {len(overlap)} "
-                "players matched between NBA Stats and ESPN."
-            )
-        verified = [p for p in roster if _player_name_key(p.get("name", "")) in overlap]
-        if len(verified) < 8:
-            raise RuntimeError(f"Validated official projection roster is too small for {team}: {len(verified)}")
-        return verified
-
-    if all(p.get("roster_source") == "ESPN team roster (team identity verified)"
-           and p.get("gamelog_provider") == "ESPN"
-           and p.get("team_code") == requested for p in roster):
-        return roster
-
-    raise RuntimeError(
-        f"No supported team-verified roster/game-log pairing is available for {team}; "
-        "player projections withheld rather than mixing player IDs or team histories."
-    )
+    nba_roster = fetch_roster(team, season)
+    # PlayerGameLog's TEAM_ABBREVIATION is the reliable per-game team field.
+    # ESPN's event scoreboard only says which two teams played; it does NOT
+    # prove which side the player represented (especially after a trade).
+    # Therefore never use ESPN athlete IDs/logs for prop projections.
+    if any(p.get("roster_source") != "NBA Stats CommonTeamRoster"
+           or p.get("official_team_id") != NBA_TEAM_IDS.get(ALIASES.get(team.upper(), team.upper()))
+           for p in nba_roster):
+        raise RuntimeError(
+            f"Official NBA Stats roster identity unavailable for {team}; "
+            "ESPN-only roster fallback is not sufficient for player props."
+        )
+    nba_names = [_player_name_key(p.get("name", "")) for p in nba_roster if p.get("name")]
+    if len(nba_names) != len(set(nba_names)) or len(nba_roster) < 8:
+        raise RuntimeError(f"Official roster contains duplicate names or too few players for {team}.")
+    # Cross-check the official roster against ESPN's team endpoint, but retain
+    # NBA player IDs so every historical log can be filtered by TEAM_ABBREVIATION.
+    espn_roster = _fetch_espn_roster(team, season)
+    espn_names = {_player_name_key(p.get("name", "")) for p in espn_roster if p.get("name")}
+    overlap = set(nba_names) & espn_names
+    if len(overlap) < 8:
+        raise RuntimeError(
+            f"Independent roster validation failed for {team}: only {len(overlap)} "
+            "players matched between NBA Stats and ESPN; provisional props withheld."
+        )
+    verified = [p for p in nba_roster if _player_name_key(p.get("name", "")) in overlap]
+    if len(verified) < 8:
+        raise RuntimeError(f"Validated official projection roster is too small for {team}: {len(verified)}")
+    return verified
 
 def _player_lines_for_team(lines: dict[str, Any], team_code: str, player_name: str) -> dict[str, Any] | None:
     """Prefer team-qualified live markets and reject quotes tagged to another team."""
