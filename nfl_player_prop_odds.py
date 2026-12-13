@@ -9,6 +9,7 @@ import json
 import re
 import urllib.parse
 import urllib.request
+import urllib.error
 from datetime import date, datetime, timezone, timedelta
 from zoneinfo import ZoneInfo
 
@@ -36,6 +37,23 @@ def _get_json(url: str) -> dict | list:
     try:
         with urllib.request.urlopen(request, timeout=25) as response:
             payload = json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        if exc.code == 401:
+            detail = (
+                "The Odds API returned HTTP 401 Unauthorized. Replace the ODDS_API_KEY "
+                "GitHub Actions repository secret with a valid, active The Odds API key; "
+                "the key is not printed in logs. Then rerun the workflow."
+            )
+        elif exc.code == 403:
+            detail = (
+                "The Odds API returned HTTP 403 Forbidden. Check that the ODDS_API_KEY "
+                "account has access to NFL player-prop markets and sufficient quota."
+            )
+        elif exc.code == 429:
+            detail = "The Odds API rate limit or quota was exceeded; check account usage and retry later."
+        else:
+            detail = f"The Odds API returned HTTP {exc.code}: {exc.reason}"
+        raise RuntimeError(detail) from exc
     except Exception as exc:
         raise RuntimeError(f"The Odds API request failed: {exc}") from exc
     if not isinstance(payload, (dict, list)):
