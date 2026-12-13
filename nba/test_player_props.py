@@ -78,6 +78,32 @@ class TestNBAPlayerProps(unittest.TestCase):
             roster = fetch_roster("ATL", 2027)
         self.assertEqual(len(roster), 12)
         self.assertTrue(all(p["gamelog_provider"] == "ESPN" for p in roster))
+
+    def test_projection_roster_accepts_team_verified_espn_fallback(self):
+        from unittest.mock import patch
+        from nba.player_props import fetch_projection_roster
+        roster = [{
+            "id": str(i), "name": f"Atlanta Player {i}", "position": "G",
+            "active": True, "team_code": "ATL",
+            "roster_source": "ESPN team roster (team identity verified)",
+            "gamelog_provider": "ESPN",
+        } for i in range(12)]
+        with patch("nba.player_props.fetch_roster", return_value=roster):
+            result = fetch_projection_roster("ATL", 2027)
+        self.assertEqual(len(result), 12)
+        self.assertTrue(all(player["gamelog_provider"] == "ESPN" for player in result))
+
+    def test_projection_roster_rejects_unverified_provider_pairing(self):
+        from unittest.mock import patch
+        from nba.player_props import fetch_projection_roster
+        roster = [{
+            "id": str(i), "name": f"Atlanta Player {i}", "position": "G",
+            "active": True, "team_code": "ATL",
+            "roster_source": "unverified", "gamelog_provider": "NBA Stats",
+        } for i in range(12)]
+        with patch("nba.player_props.fetch_roster", return_value=roster):
+            with self.assertRaisesRegex(RuntimeError, "No supported team-verified"):
+                fetch_projection_roster("ATL", 2027)
         self.assertTrue(all(p["team_code"] == "ATL" for p in roster))
 
     def test_espn_roster_fallback_rejects_wrong_team_identity(self):
