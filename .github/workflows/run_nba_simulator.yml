@@ -56,7 +56,7 @@ on:
       game_date:
         description: Matchup date YYYY-MM-DD
         required: true
-        default: "2026-12-12"
+        default: ""
         type: string
       game_config_json:
         description: 'JSON config. Optional projected_lineups_json: source, projected_at (ISO-8601), teams with projected starters/rotation and minutes; estimates remain provisional. confirmed_lineups_json is separate and must be official, fresh, and confirmed to unlock eligibility. Without confirmed inputs, props are research-only.'
@@ -91,7 +91,7 @@ jobs:
           SPORTRADAR_API_KEY: ${{ secrets.SPORTRADAR_API_KEY }}
         run: |
           set -euo pipefail
-          if [ -z "$GAME_DATE" ]; then GAME_DATE="2026-12-12"; fi
+          if [ -z "$GAME_DATE" ]; then GAME_DATE="$(TZ=America/New_York date +%F)"; fi
           python - <<'PY'
           import json, os
           from datetime import datetime, timezone
@@ -136,7 +136,7 @@ jobs:
           PY
           CONFIG=nba-game-config.json
           get_config() { jq -r "$1 // empty" "$CONFIG"; }
-          if [ -z "$GAME_DATE" ]; then GAME_DATE="2026-12-12"; fi
+          if [ -z "$GAME_DATE" ]; then GAME_DATE="$(TZ=America/New_York date +%F)"; fi
           HOME_REST="$(jq -r '.home_rest // 2' "$CONFIG")"
           AWAY_REST="$(jq -r '.away_rest // 2' "$CONFIG")"
           HOME_TRAVEL="$(jq -r '.home_travel // 0' "$CONFIG")"
@@ -218,7 +218,7 @@ jobs:
         env:
           HOME_TEAM: ${{ inputs.home || 'POR' }}
           AWAY_TEAM: ${{ inputs.away || 'ATL' }}
-          GAME_DATE: ${{ inputs.game_date || '2026-12-12' }}
+          GAME_DATE: ${{ inputs.game_date || '' }}
           TRIALS: ${{ inputs.trials || '1000000' }}
           SPORTSGAMEODDS_API_KEY: ${{ secrets.SPORTSGAMEODDS_API_KEY }}
           SPORTSGAMEODDS_BOOKMAKER: draftkings
