@@ -1,13 +1,13 @@
 {
-  "run_id": 49068936824,
-  "run_number": 919,
+  "run_id": 49070637152,
+  "run_number": 927,
   "run_attempt": 1,
-  "head_sha": "a9c04ead77fe27d1c1d277eae3389e048ab2342d",
+  "head_sha": "7cfdac8fd4454e1d7aee14968dc2656028ef2ee9",
   "event": "workflow_dispatch",
   "home": "BKN",
   "away": "BOS",
   "game_date": "2026-12-13",
   "trials": "1000000",
   "max_trials": "5000000",
-  "artifact_id": 16656608811
+  "artifact_id": 16658510928
 }
