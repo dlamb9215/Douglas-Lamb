@@ -457,24 +457,38 @@ class TestNBAPlayerProps(unittest.TestCase):
         self.assertFalse(result["GS"][0]["bet_eligible"])
         self.assertIn("historical-baseline", result["GS"][0]["ranking_basis"])
 
-    def test_provisional_watchlist_uses_model_reference_lines_and_returns_four_per_team(self):
+    def test_provisional_watchlist_excludes_model_reference_and_zero_lines(self):
         from nba.player_props import select_provisional_prop_watchlist
-        stats = {}
-        for stat in ("points", "rebounds", "assists", "pra", "extra"):
-            stats[stat] = {
-                "line": None, "probability_line": 20.5,
-                "probability_line_type": "model_reference",
-                "over_probability": 70.0, "under_probability": 30.0,
-                "market": {},
-            }
-        result = select_provisional_prop_watchlist({"GS": [{
+        teams = {"GS": [{
             "player": "Research Player", "projected_minutes": 30,
-            "projections": stats,
-        }]})
-        self.assertEqual(len(result["GS"]), 4)
-        self.assertEqual(result["GS"][0]["line"], 20.5)
-        self.assertEqual(result["GS"][0]["line_type"], "model_reference")
-        self.assertFalse(result["GS"][0]["bet_eligible"])
+            "projections": {
+                "points": {
+                    "line": None, "probability_line": 20.5,
+                    "probability_line_type": "model_reference",
+                    "over_probability": 70.0, "under_probability": 30.0,
+                    "market": {},
+                },
+                "blocks": {
+                    "line": 0, "over_probability": 100.0, "under_probability": 0.0,
+                    "market": {"over_odds": -110, "under_odds": -110, "book": "DraftKings"},
+                },
+                "rebounds": {
+                    "line": 5.5, "over_probability": 97.0, "under_probability": 3.0,
+                    "market": {"over_odds": -110, "under_odds": -110, "book": "DraftKings"},
+                },
+                "assists": {
+                    "line": 4.5, "over_probability": 62.0, "under_probability": 38.0,
+                    "market": {"over_odds": -110, "under_odds": -110, "book": "DraftKings"},
+                },
+            },
+        }]}
+        result = select_provisional_prop_watchlist(teams)
+        self.assertEqual(len(result["GS"]), 2)
+        self.assertTrue(all(row["line_type"] == "sportsbook" for row in result["GS"]))
+        self.assertTrue(all(row["line"] > 0 for row in result["GS"]))
+        self.assertEqual({row["side"] for row in result["GS"]}, {"OVER", "UNDER"})
+        self.assertTrue(all(row["player"] == "Research Player" for row in result["GS"]))
+        self.assertTrue(all(row["bet_eligible"] is False for row in result["GS"]))
 
     def test_best_two_props_excludes_unconfirmed_player_availability(self):
         from nba.player_props import select_best_two_props
