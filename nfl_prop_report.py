@@ -48,7 +48,7 @@ def render_report(report: dict) -> str:
                     lines.append(
                         f"    {prop.get('stat', '').upper()}: "
                         f"projected {prop.get('opponent_adjusted_projection')} "
-                        f"(no sportsbook line; no O/U probability calculated)"
+                        f"(No supplied sportsbook line; no O/U probability calculated)"
                     )
                     continue
                 market = prop.get("market_comparison") or {}
