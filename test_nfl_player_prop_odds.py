@@ -41,6 +41,29 @@ class NflPlayerPropOddsTests(unittest.TestCase):
         self.assertEqual(metadata["quoted_props"], 1)
         self.assertEqual(metadata["bookmaker"], "draftkings")
 
+    def test_rejects_stale_player_prop_quotes(self):
+        events = [{
+            "id": "event-123", "home_team": "Buffalo Bills",
+            "away_team": "Miami Dolphins", "commence_time": "2026-12-20T18:00:00Z",
+        }]
+        odds = {"bookmakers": [{
+            "key": "draftkings", "title": "DraftKings",
+            "markets": [{
+                "key": "player_pass_yds", "last_update": "2026-12-20T09:00:00Z",
+                "outcomes": [
+                    {"description": "Josh Allen", "name": "Over", "point": 255.5, "price": -110},
+                    {"description": "Josh Allen", "name": "Under", "point": 255.5, "price": -110},
+                ],
+            }],
+        }]}
+        with patch("nfl_player_prop_odds._get_json", side_effect=[events, odds]):
+            with self.assertRaisesRegex(RuntimeError, "No two-sided"):
+                fetch_nfl_player_prop_lines(
+                    "BUF", "MIA", date(2026, 12, 20), "test-key",
+                    {"players": [{"name": "Josh Allen", "team": "BUF"}]},
+                    now=datetime(2026, 12, 20, 16, 10, tzinfo=timezone.utc),
+                )
+
     def test_rejects_missing_event_and_missing_api_key(self):
         with patch("nfl_player_prop_odds._get_json", return_value=[]):
             with self.assertRaisesRegex(RuntimeError, "No matching Odds API event"):
