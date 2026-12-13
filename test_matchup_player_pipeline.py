@@ -156,6 +156,31 @@ class TestMatchupPlayerPipeline(unittest.TestCase):
         self.assertIn("over_expected_value_per_100", market)
         self.assertIn("under_edge_percentage_points", market)
 
+    def test_missing_recent_history_skips_only_that_player(self):
+        pool = dict(self.pool)
+        valid = dict(self.pool["players"][0])
+        missing = dict(valid, name="Newly Promoted Receiver", games=0,
+                       targets_per_game=0, receptions_per_game=0,
+                       receiving_yards_per_game=0, receiving_tds_per_game=0)
+        pool["players"] = [missing, valid]
+        confirmations = dict(self.confirmations)
+        confirmations[("BUF", "newly promoted receiver")] = {
+            "status": "active", "starter": True,
+            "note": "official inactive report"
+        }
+        report = analyze_matchup("BUF", "MIA", pool, trials=1000,
+                                 confirmations=confirmations)
+        self.assertEqual(report["eligible_players"], 1)
+        self.assertEqual(len(report["players"]), 1)
+        self.assertEqual(report["players"][0]["player"], "Example Receiver")
+        self.assertEqual(len(report["projection_failures"]), 1)
+        self.assertEqual(report["projection_failures"][0]["player"],
+                         "Newly Promoted Receiver")
+        self.assertIn("Newly Promoted Receiver",
+                      report["blocked_players"][0]["player"])
+        self.assertIn("1 player(s) were skipped individually",
+                      " ".join(report["warnings"]))
+
     def test_invalid_same_team_matchup_rejected(self):
         with self.assertRaises(ValueError):
             analyze_matchup("BUF", "BUF", self.pool, confirmations=self.confirmations)
