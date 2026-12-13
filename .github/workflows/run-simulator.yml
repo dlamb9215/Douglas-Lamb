@@ -24,6 +24,8 @@ on:
       - "player_prop_simulator.py"
       - "matchup_player_pipeline.py"
       - "nfl_prop_report.py"
+      - "nfl_player_prop_odds.py"
+      - "test_nfl_player_prop_odds.py"
       - "test_nfl_prop_report.py"
       - "game_day_confirmations.py"
       - "test_nfl_forecast_ledger.py"
@@ -51,6 +53,11 @@ on:
         description: Simulation trials
         required: true
         default: "100000"
+        type: string
+      game_date:
+        description: Matchup date YYYY-MM-DD; blank uses the current Eastern date
+        required: false
+        default: ""
         type: string
       game_config_json:
         description: Optional JSON for confirmed QBs and official source URLs, official game-day confirmation payload, player-prop lines, sportsbook lines/prices/source/timestamp, and neutral_site
@@ -206,11 +213,14 @@ jobs:
         env:
           HOME_TEAM: ${{ inputs.home || 'SEA' }}
           AWAY_TEAM: ${{ inputs.away || 'DAL' }}
+          GAME_DATE: ${{ inputs.game_date || '' }}
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+          NFL_PROP_BOOKMAKER: draftkings
         run: |
           if [[ ! -f game_day_confirmations.json ]]; then
             python -c 'import json,os,datetime; json.dump({"source":"No official confirmation file supplied; placeholder only","checked_at_utc":datetime.datetime.now(datetime.timezone.utc).isoformat(),"players":[]},open("game_day_confirmations.json","w"),indent=2)'
           fi
-          ARGS=(--home "$HOME_TEAM" --away "$AWAY_TEAM" --pool player_pool.json --confirmations game_day_confirmations.json --trials "${{ inputs.trials || '100000' }}" --output matchup-player-report.json)
+          ARGS=(--home "$HOME_TEAM" --away "$AWAY_TEAM" --pool player_pool.json --confirmations game_day_confirmations.json --trials "${{ inputs.trials || '100000' }}" --game-date "$GAME_DATE" --output matchup-player-report.json)
           if [[ -f player_prop_lines.json ]]; then ARGS+=(--lines player_prop_lines.json); fi
           if ! python matchup_player_pipeline.py "${ARGS[@]}" > player-prop-status.txt 2>&1; then
             echo "PLAYER PROPS BLOCKED: confirmation file is stale, invalid, or missing required data." >> player-prop-status.txt
@@ -230,6 +240,7 @@ jobs:
             echo ""
             echo "- Matchup: ${{ inputs.away || 'DAL' }} at ${{ inputs.home || 'SEA' }}"
             echo "- Trials requested: ${{ inputs.trials || '100000' }}"
+            echo "- Game date: ${{ inputs.game_date || 'current Eastern date' }}"
             echo "- Workflow run: ${{ github.run_id }}"
             echo ""
             echo "## Pregame gates"
