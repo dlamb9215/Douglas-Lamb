@@ -38,6 +38,23 @@ class NflPropReportTests(unittest.TestCase):
         self.assertIn("edge O 9.2 pp", output)
         self.assertIn("Calibration remains provisional.", output)
 
+    def test_unpriced_props_show_numeric_projection_without_fake_probability(self):
+        report = {
+            "matchup": {"home": "BUF", "away": "MIA"},
+            "eligible_players": 1,
+            "confirmed_players": 0,
+            "players": [{
+                "player": "Example WR", "team": "MIA", "position": "WR",
+                "projection_status": "PROVISIONAL — TOP-TWO DEPTH CHART — NOT CONFIRMED ACTIVE",
+                "props": [{"stat": "receiving_yards", "opponent_adjusted_projection": 74.2}],
+            }],
+            "blocked_players": [],
+        }
+        output = render_report(report)
+        self.assertIn("RECEIVING_YARDS: projected 74.2", output)
+        self.assertIn("PROVISIONAL", output)
+        self.assertNotIn("OVER 60%", output)
+
     def test_never_invents_probabilities_for_unpriced_props(self):
         report = {
             "matchup": {"home": "BUF", "away": "MIA"},
