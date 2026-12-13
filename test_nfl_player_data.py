@@ -106,5 +106,39 @@ class TestNFLPlayerData(unittest.TestCase):
         self.assertFalse(player["starter"])
 
 
+
+    def test_traded_player_uses_only_current_team_game_logs(self):
+        self.rosters[0]["team"] = "MIA"
+        self.depth = [{
+            "gsis_id": "P1", "team": "MIA", "dt": "2026-11-05T12:00:00Z",
+            "pos_abb": "WR", "pos_rank": "1",
+        }]
+        self.injuries = [{
+            "gsis_id": "P1", "team": "MIA", "season": "2026",
+            "week": "8", "report_status": "",
+        }]
+        self.stats.extend([
+            {"player_id":"P1","player_display_name":"Test Receiver","position":"WR",
+             "recent_team":"MIA","season":"2026","week":"8","targets":"4",
+             "receptions":"3","receiving_yards":"30","receiving_tds":"0"},
+            {"player_id":"P1","player_display_name":"Test Receiver","position":"WR",
+             "recent_team":"MIA","season":"2026","week":"7","targets":"6",
+             "receptions":"4","receiving_yards":"40","receiving_tds":"0"},
+        ])
+        self.snaps = [
+            {"player":"Test Receiver","team":"MIA","season":"2026","week":"8",
+             "offense_snaps":"30","offense_pct":"45.0"},
+            {"player":"Test Receiver","team":"MIA","season":"2026","week":"7",
+             "offense_snaps":"40","offense_pct":"60.0"},
+        ]
+        players = build_player_pool(
+            self.stats, self.rosters, self.depth, self.injuries, 2026, 5, self.snaps
+        )
+        self.assertEqual(len(players), 1)
+        self.assertEqual(players[0]["team"], "MIA")
+        self.assertEqual(players[0]["targets_per_game"], 5.0)
+        self.assertEqual(players[0]["receiving_yards_per_game"], 35.0)
+        self.assertEqual(players[0]["offense_snaps_total"], 70.0)
+
 if __name__ == "__main__":
     unittest.main()
