@@ -185,8 +185,32 @@ jobs:
           if [ "$AUTO_ODDS" = "true" ]; then args+=(--auto-odds); fi
           if [ "$ESPN_BET_ODDS" = "true" ]; then args+=(--espn-bet-odds); fi
           python -m nba.simulator "${args[@]}" | tee nba-simulation-results.txt
+      - name: Verify exact matchup identity before publishing
+        id: verify_matchup
+        if: github.event_name == 'workflow_dispatch' && steps.verify_matchup.outcome == 'success'
+        env:
+          EXPECTED_HOME: ${{ inputs.home }}
+          EXPECTED_AWAY: ${{ inputs.away }}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          payload = json.loads(Path("nba-simulation-results.json").read_text(encoding="utf-8"))
+          expected_home = os.environ["EXPECTED_HOME"].strip().upper()
+          expected_away = os.environ["EXPECTED_AWAY"].strip().upper()
+          actual_home = str(payload.get("home_team", "")).strip().upper()
+          actual_away = str(payload.get("away_team", "")).strip().upper()
+          if (actual_home, actual_away) != (expected_home, expected_away):
+              raise SystemExit(
+                  f"MATCHUP IDENTITY FAILURE: expected home={expected_home}, away={expected_away}; "
+                  f"simulation output home={actual_home}, away={actual_away}. Refusing to publish props or ledger entries."
+              )
+          result = payload.get("result", {})
+          print(f"MATCHUP VERIFIED: {actual_away} at {actual_home}; trials={result.get('trials', 'unknown')}; date={payload.get('game_date', 'unknown')}")
+          PY
       - name: Archive pregame forecast to versioned ledger
-        if: github.event_name == 'workflow_dispatch' && steps.run_matchup.outcome == 'success'
+        if: github.event_name == 'workflow_dispatch' && steps.verify_matchup.outcome == 'success'
         continue-on-error: true
         env:
           GITHUB_RUN_ID: ${{ github.run_id }}
@@ -214,7 +238,7 @@ jobs:
           exit 1
       - name: Run experimental player prop projections
         timeout-minutes: 15
-        if: github.event_name == 'workflow_dispatch' && steps.run_matchup.outcome == 'success'
+        if: github.event_name == 'workflow_dispatch' && steps.verify_matchup.outcome == 'success'
         env:
           HOME_TEAM: ${{ inputs.home || 'SAC' }}
           AWAY_TEAM: ${{ inputs.away || 'NOP' }}
@@ -245,7 +269,7 @@ jobs:
           fi
           python -m nba.player_props "${args[@]}"
       - name: Archive pregame player prop projections
-        if: github.event_name == 'workflow_dispatch' && steps.run_matchup.outcome == 'success'
+        if: github.event_name == 'workflow_dispatch' && steps.verify_matchup.outcome == 'success'
         continue-on-error: true
         env:
           GITHUB_RUN_ID: ${{ github.run_id }}
