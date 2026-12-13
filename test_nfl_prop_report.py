@@ -18,7 +18,9 @@ class NflPropReportTests(unittest.TestCase):
                     "simulation": {"line": 245.5, "projected_mean": 260.1,
                                    "over_probability": 61.2, "under_probability": 38.1,
                                    "push_probability": 0.7},
-                    "market_comparison": {"vig_free_over_probability": 52.0,
+                    "market_comparison": {"sportsbook": "The Odds API / DraftKings",
+                                          "quoted_at_utc": "2026-12-20T16:00:00+00:00",
+                                          "vig_free_over_probability": 52.0,
                                           "vig_free_under_probability": 48.0,
                                           "over_edge_percentage_points": 9.2,
                                           "under_edge_percentage_points": -9.9,
@@ -32,6 +34,7 @@ class NflPropReportTests(unittest.TestCase):
         output = render_report(report)
         self.assertIn("Matchup: MIA at BUF", output)
         self.assertIn("OVER 61.2%", output)
+        self.assertIn("Book: The Odds API / DraftKings", output)
         self.assertIn("edge O 9.2 pp", output)
         self.assertIn("Calibration remains provisional.", output)
 
