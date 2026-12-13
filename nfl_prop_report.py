@@ -24,6 +24,51 @@ def render_report(report: dict) -> str:
         "",
     ]
     players = report.get("players") or []
+
+    # Always surface a concise shortlist for both teams. These are projection
+    # candidates, not bets: provisional player status and market/calibration
+    # gates remain visible and unchanged.
+    for team in (away, home):
+        candidates = []
+        for player in players:
+            if player.get("team") != team:
+                continue
+            for prop in player.get("props") or []:
+                sim = prop.get("simulation")
+                if not isinstance(sim, dict):
+                    continue
+                market = prop.get("market_comparison") or {}
+                edges = [
+                    market.get("over_edge_percentage_points"),
+                    market.get("under_edge_percentage_points"),
+                ]
+                valid_edges = [float(x) for x in edges if isinstance(x, (int, float))]
+                if valid_edges:
+                    best_edge = max(valid_edges)
+                    side = "OVER" if edges[0] is not None and float(edges[0]) >= float(edges[1] or -999) else "UNDER"
+                else:
+                    best_edge = abs(float(sim.get("projected_mean", 0)) - float(sim.get("line", 0)))
+                    side = "OVER" if float(sim.get("projected_mean", 0)) > float(sim.get("line", 0)) else "UNDER"
+                candidates.append((best_edge, player, prop, sim, market, side))
+        candidates.sort(key=lambda item: item[0], reverse=True)
+        lines.append(f"{team} — TOP FOUR PRICED PROP CANDIDATES (NOT BET APPROVALS)")
+        if not candidates:
+            lines.append("  No priced prop candidates available.")
+        for _, player, prop, sim, market, side in candidates[:4]:
+            probability = sim.get("over_probability" if side == "OVER" else "under_probability")
+            lines.append(
+                f"  {player.get('player')} {prop.get('stat', '').upper()} {side} "
+                f"{sim.get('line')} | projection {sim.get('projected_mean')} | "
+                f"{side} {probability}% | "
+                f"{player.get('projection_status', 'STATUS UNVERIFIED')}"
+            )
+            if market:
+                lines.append(
+                    f"    {market.get('sportsbook', 'unknown')} quote {market.get('quoted_at_utc', 'unknown')} | "
+                    f"edge {market.get('over_edge_percentage_points' if side == 'OVER' else 'under_edge_percentage_points')} pp"
+                )
+        lines.append("")
+
     for team in (away, home):
         team_players = [p for p in players if p.get("team") == team]
         lines.append(f"{team} — PLAYER PROJECTIONS")
