@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 import urllib.parse
 import urllib.request
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timezone, timedelta
 from zoneinfo import ZoneInfo
 
 from nfl_teams import NFL_TEAMS
@@ -58,8 +58,10 @@ def _event_date(event: dict) -> date | None:
 
 
 def fetch_nfl_player_prop_lines(home: str, away: str, game_date: date,
-                                api_key: str, bookmaker: str = "draftkings",
-                                region: str = "us") -> tuple[dict, dict]:
+                                api_key: str, player_pool: dict,
+                                bookmaker: str = "draftkings", region: str = "us",
+                                now: datetime | None = None,
+                                max_age_hours: int = 6) -> tuple[dict, dict]:
     """Return TEAM:Player:stat two-sided lines from one bookmaker and event."""
     if not api_key or not api_key.strip():
         raise RuntimeError("ODDS_API_KEY is not configured.")
@@ -98,11 +100,13 @@ def fetch_nfl_player_prop_lines(home: str, away: str, game_date: date,
     if not isinstance(payload, dict):
         raise RuntimeError("The Odds API event-odds response was not an object.")
 
-    pool_rows = payload.get("_player_pool", [])
+    pool_rows = player_pool.get("players", []) if isinstance(player_pool, dict) else []
     roster_lookup = {
         _name_key(row.get("name", "")): row.get("team")
         for row in pool_rows if isinstance(row, dict) and row.get("name")
     }
+    now = now or datetime.now(timezone.utc)
+    now = now.astimezone(timezone.utc)
     books = payload.get("bookmakers") or []
     selected_book = next((book for book in books if book.get("key") == bookmaker), None)
     if selected_book is None:
@@ -115,11 +119,19 @@ def fetch_nfl_player_prop_lines(home: str, away: str, game_date: date,
         if not stat:
             continue
         updated = market.get("last_update")
-        if updated:
-            try:
-                timestamps.append(datetime.fromisoformat(str(updated).replace("Z", "+00:00")).astimezone(timezone.utc))
-            except ValueError:
+        if not updated:
+            continue
+        try:
+            market_timestamp = datetime.fromisoformat(str(updated).replace("Z", "+00:00"))
+            if market_timestamp.tzinfo is None:
                 continue
+            market_timestamp = market_timestamp.astimezone(timezone.utc)
+        except ValueError:
+            continue
+        age = now - market_timestamp
+        if age < timedelta(minutes=-5) or age > timedelta(hours=max_age_hours):
+            continue
+        timestamps.append(market_timestamp)
         for outcome in market.get("outcomes") or []:
             player_name = outcome.get("description")
             side = str(outcome.get("name", "")).casefold()
@@ -131,7 +143,7 @@ def fetch_nfl_player_prop_lines(home: str, away: str, game_date: date,
             if team not in {home, away}:
                 continue
             key = (team, player_name, stat, float(point))
-            grouped.setdefault(key, {})[side] = float(price)
+            grouped.setdefault(key, {"quoted_at_utc": market_timestamp.isoformat()})[side] = float(price)
 
     lines = {}
     for (team, player, stat, point), sides in grouped.items():
@@ -144,11 +156,11 @@ def fetch_nfl_player_prop_lines(home: str, away: str, game_date: date,
             "under_odds": sides["under"],
             "source": f"The Odds API / {selected_book.get('title', bookmaker)}",
             "bookmaker": bookmaker,
-            "quoted_at_utc": max(timestamps).isoformat() if timestamps else None,
+            "quoted_at_utc": sides["quoted_at_utc"],
         }
     if not lines:
         raise RuntimeError(f"No two-sided {bookmaker} player-prop quotes matched players on {home}/{away}.")
-    checked_at = max(timestamps).isoformat() if timestamps else datetime.now(timezone.utc).isoformat()
+    checked_at = max(timestamps).isoformat() if timestamps else now.isoformat()
     return lines, {
         "provided": True,
         "source": f"The Odds API / {selected_book.get('title', bookmaker)}",
