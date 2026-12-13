@@ -1,0 +1,52 @@
+import unittest
+from datetime import date
+from unittest.mock import patch
+
+from nfl_player_prop_odds import fetch_nfl_player_prop_lines
+
+
+class NflPlayerPropOddsTests(unittest.TestCase):
+    def test_fetches_two_sided_same_book_lines_for_game_roster(self):
+        events = [{
+            "id": "event-123",
+            "home_team": "Buffalo Bills",
+            "away_team": "Miami Dolphins",
+            "commence_time": "2026-12-20T18:00:00Z",
+        }]
+        odds = {
+            "bookmakers": [{
+                "key": "draftkings", "title": "DraftKings",
+                "markets": [{
+                    "key": "player_pass_yds",
+                    "last_update": "2026-12-20T16:00:00Z",
+                    "outcomes": [
+                        {"description": "Josh Allen", "name": "Over", "point": 255.5, "price": -110},
+                        {"description": "Josh Allen", "name": "Under", "point": 255.5, "price": -110},
+                        {"description": "Not On Roster", "name": "Over", "point": 50.5, "price": -110},
+                    ],
+                }],
+            }],
+            "_player_pool": [{"name": "Josh Allen", "team": "BUF"}],
+        }
+        with patch("nfl_player_prop_odds._get_json", side_effect=[events, odds]) as mocked:
+            lines, metadata = fetch_nfl_player_prop_lines(
+                "BUF", "MIA", date(2026, 12, 20), "test-key"
+            )
+        self.assertEqual(mocked.call_count, 2)
+        quote = lines["BUF:Josh Allen:passing_yards"]
+        self.assertEqual(quote["line"], 255.5)
+        self.assertEqual(quote["over_odds"], -110)
+        self.assertEqual(quote["under_odds"], -110)
+        self.assertEqual(metadata["quoted_props"], 1)
+        self.assertEqual(metadata["bookmaker"], "draftkings")
+
+    def test_rejects_missing_event_and_missing_api_key(self):
+        with patch("nfl_player_prop_odds._get_json", return_value=[]):
+            with self.assertRaisesRegex(RuntimeError, "No matching Odds API event"):
+                fetch_nfl_player_prop_lines("BUF", "MIA", date(2026, 12, 20), "test-key")
+        with self.assertRaisesRegex(RuntimeError, "ODDS_API_KEY"):
+            fetch_nfl_player_prop_lines("BUF", "MIA", date(2026, 12, 20), "")
+
+
+if __name__ == "__main__":
+    unittest.main()
