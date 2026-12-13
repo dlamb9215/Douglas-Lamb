@@ -6,10 +6,12 @@ not infer final game-day inactives from a depth chart.
 """
 import argparse
 import json
+import os
 from datetime import datetime, timezone, timedelta
 
 from game_day_confirmations import validate_confirmation_file, confirmed_player_copy
 from betting_engine.integrations import evaluate_two_way_market
+from nfl_player_prop_odds import fetch_nfl_player_prop_lines
 
 from player_prop_simulator import (
     project_from_recent_player_data,
@@ -191,6 +193,8 @@ def analyze_matchup(home, away, player_pool, prop_lines=None,
                 item["simulation"] = simulation
                 if over_odds is not None and under_odds is not None:
                     quote = quote_metadata or {}
+                    line_quote_source = line_input.get("source") if isinstance(line_input, dict) else None
+                    line_quote_time = line_input.get("quoted_at_utc") if isinstance(line_input, dict) else None
                     decision = evaluate_two_way_market(
                         sport="NFL", event=f"{away} at {home}",
                         market=f"player_prop:{stat}", line=line,
@@ -201,8 +205,8 @@ def analyze_matchup(home, away, player_pool, prop_lines=None,
                         probability_b=simulation["under_probability"] / 100,
                         odds_b=under_odds,
                         push_probability=simulation["push_probability"] / 100,
-                        sportsbook=quote.get("source", ""),
-                        quoted_at=quote.get("checked_at_utc", ""),
+                        sportsbook=line_quote_source or quote.get("source", ""),
+                        quoted_at=line_quote_time or quote.get("checked_at_utc", ""),
                         data_ready=player_data_ready,
                         availability_confirmed=True,
                         calibration_ready=False,
@@ -227,6 +231,8 @@ def analyze_matchup(home, away, player_pool, prop_lines=None,
                     under_decision = simulation["under_probability"] / decision_total if decision_total else 0.0
                     push_probability = simulation["push_probability"] / 100.0
                     item["market_comparison"] = {
+                        "sportsbook": line_quote_source or quote.get("source", ""),
+                        "quoted_at_utc": line_quote_time or quote.get("checked_at_utc", ""),
                         "over_odds": over_odds, "under_odds": under_odds,
                         "vig_free_over_probability": round(over_fair * 100, 2),
                         "vig_free_under_probability": round(under_fair * 100, 2),
@@ -307,6 +313,22 @@ def main():
     line_metadata = None
     if args.lines:
         lines, line_metadata = load_prop_lines(args.lines)
+    auto_odds_warning = None
+    api_key = os.getenv("ODDS_API_KEY", "").strip()
+    if api_key:
+        try:
+            auto_lines, auto_metadata = fetch_nfl_player_prop_lines(
+                args.home, args.away, date.today(), api_key, pool,
+                bookmaker=os.getenv("NFL_PROP_BOOKMAKER", "draftkings"),
+            )
+            for key, quote in auto_lines.items():
+                lines.setdefault(key, quote)
+            if line_metadata is None:
+                line_metadata = auto_metadata
+        except (RuntimeError, ValueError) as exc:
+            auto_odds_warning = f"Automatic NFL player-prop odds unavailable: {exc}"
+    else:
+        auto_odds_warning = "ODDS_API_KEY is not configured; automatic NFL player-prop lines were not retrieved."
     with open(args.confirmations, "r", encoding="utf-8") as handle:
         confirmation_data = json.load(handle)
     confirmations = validate_confirmation_file(confirmation_data)
@@ -316,7 +338,9 @@ def main():
         args.home, args.away, pool, lines, args.trials, args.seed,
         confirmations, team_records, line_metadata,
     )
-    report["sportsbook_prop_lines"] = line_metadata or {"provided": False}
+    report["sportsbook_prop_lines"] = line_metadata or {"provided": bool(lines)}
+    if auto_odds_warning:
+        report.setdefault("warnings", []).append(auto_odds_warning)
     with open(args.output, "w", encoding="utf-8") as handle:
         json.dump(report, handle, indent=2)
     print(f"Matchup: {args.away.upper()} at {args.home.upper()}")
