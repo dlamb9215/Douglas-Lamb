@@ -38,6 +38,36 @@ class NflPropReportTests(unittest.TestCase):
         self.assertIn("edge O 9.2 pp", output)
         self.assertIn("Calibration remains provisional.", output)
 
+    def test_top_four_priced_candidates_are_listed_per_team_and_remain_provisional(self):
+        report = {
+            "matchup": {"home": "BUF", "away": "MIA"},
+            "eligible_players": 2,
+            "confirmed_players": 0,
+            "players": [
+                {"player": "Example QB", "team": "BUF", "projection_status": "PROVISIONAL",
+                 "props": [{"stat": "passing_yards", "simulation": {
+                     "line": 245.5, "projected_mean": 260.0,
+                     "over_probability": 61.0, "under_probability": 39.0,
+                     "push_probability": 0.0},
+                     "market_comparison": {"over_edge_percentage_points": 8.0,
+                                           "under_edge_percentage_points": -8.0,
+                                           "sportsbook": "Book", "quoted_at_utc": "now"}}]},
+                {"player": "Example WR", "team": "MIA", "projection_status": "PROVISIONAL",
+                 "props": [{"stat": "receiving_yards", "simulation": {
+                     "line": 65.5, "projected_mean": 75.0,
+                     "over_probability": 62.0, "under_probability": 38.0,
+                     "push_probability": 0.0}}]},
+            ],
+            "blocked_players": [],
+        }
+        output = render_report(report)
+        self.assertIn("BUF — TOP FOUR PRICED PROP CANDIDATES", output)
+        self.assertIn("MIA — TOP FOUR PRICED PROP CANDIDATES", output)
+        self.assertIn("Example QB PASSING_YARDS OVER", output)
+        self.assertIn("Example WR RECEIVING_YARDS OVER", output)
+        self.assertIn("PROVISIONAL", output)
+        self.assertIn("NOT BET APPROVALS", output)
+
     def test_unpriced_props_show_numeric_projection_without_fake_probability(self):
         report = {
             "matchup": {"home": "BUF", "away": "MIA"},
