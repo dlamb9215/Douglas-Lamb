@@ -7,7 +7,8 @@ not infer final game-day inactives from a depth chart.
 import argparse
 import json
 import os
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timezone, timedelta, date
+from zoneinfo import ZoneInfo
 
 from game_day_confirmations import validate_confirmation_file, confirmed_player_copy
 from betting_engine.integrations import evaluate_two_way_market
@@ -304,6 +305,7 @@ def main():
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--confirmations", required=True,
                         help="Fresh JSON file with official game-day active/starter confirmations")
+    parser.add_argument("--game-date", default="", help="Matchup date YYYY-MM-DD; defaults to the current America/New_York date")
     parser.add_argument("--team-stats", default="nfl_team_stats.json",
                         help="Current nflverse team defense JSON for opponent adjustment")
     parser.add_argument("--output", default="matchup-player-report.json")
@@ -318,7 +320,9 @@ def main():
     if api_key:
         try:
             auto_lines, auto_metadata = fetch_nfl_player_prop_lines(
-                args.home, args.away, date.today(), api_key, pool,
+                args.home, args.away,
+                date.fromisoformat(args.game_date) if args.game_date else datetime.now(ZoneInfo("America/New_York")).date(),
+                api_key, pool,
                 bookmaker=os.getenv("NFL_PROP_BOOKMAKER", "draftkings"),
             )
             for key, quote in auto_lines.items():
