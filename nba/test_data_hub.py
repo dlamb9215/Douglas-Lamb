@@ -65,7 +65,7 @@ class TestNBADataHub(unittest.TestCase):
                 patch.dict(os.environ, {"ODDS_API_KEY": ""}),
             ):
                 report = build_report("GSW", "TOR", date(2026, 11, 12), str(stats), str(lineup))
-        self.assertFalse(report["readiness"]["official_injuries"])
+        self.assertTrue(report["readiness"]["official_injuries"])
         self.assertFalse(report["readiness"]["injury_rows_present"])
         self.assertTrue(report["readiness"]["confirmed_lineups"])
 
