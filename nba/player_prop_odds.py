@@ -20,6 +20,10 @@ STAT_MAP = {
     "assists": "assists",
     "points+rebounds+assists": "pra",
     "points_rebounds_assists": "pra",
+    "threepointersmade": "threes",
+    "steals": "steals",
+    "blocks": "blocks",
+    "blocks+steals": "blocks_steals",
 }
 TEAM_ALIASES = {
     "GSW": "GS", "NOP": "NO", "NYK": "NY", "SAS": "SA",
