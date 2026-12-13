@@ -234,7 +234,7 @@ jobs:
           fi
           PLAYER_PROPS="$(jq -r '.player_props // true' "$CONFIG")"
           if [ "$PLAYER_PROPS" != "true" ]; then echo "Player props disabled by game_config_json."; exit 0; fi
-          if [ -z "$GAME_DATE" ]; then GAME_DATE="2026-12-12"; fi
+          if [ -z "$GAME_DATE" ]; then GAME_DATE="$(TZ=America/New_York date +%F)"; fi
           PROP_TRIALS="$(jq -r '.prop_trials // 50000' "$CONFIG")"
           args=(--home "$HOME_TEAM" --away "$AWAY_TEAM" --date "$GAME_DATE" --season 2027 --trials "$PROP_TRIALS" --output nba-player-projections.json --summary-output nba-player-projections.txt)
           if [ -s confirmed-lineups.json ]; then args+=(--lineups-json confirmed-lineups.json); else args+=(--provisional); fi
@@ -332,7 +332,7 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           HOME_TEAM: ${{ inputs.home || 'POR' }}
           AWAY_TEAM: ${{ inputs.away || 'ATL' }}
-          GAME_DATE: ${{ inputs.game_date || '2026-12-12' }}
+          GAME_DATE: ${{ inputs.game_date || '' }}
           TRIALS: ${{ inputs.trials || '1000000' }}
           MAX_TRIALS: ${{ inputs.max_trials || '5000000' }}
           RUN_ID: ${{ github.run_id }}
