@@ -167,6 +167,7 @@ def analyze_matchup(home, away, player_pool, prop_lines=None,
         if roster_active and depth_order <= 2 and not_ruled_out:
             candidate = dict(player)
             candidate["officially_confirmed_starter"] = False
+            candidate["projection_only"] = True
             if injury_status in {"questionable", "doubtful"}:
                 candidate["projection_status"] = f"PROVISIONAL — {injury_status.upper()} — NOT CONFIRMED ACTIVE"
             else:
