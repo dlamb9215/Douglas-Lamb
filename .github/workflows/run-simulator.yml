@@ -42,12 +42,12 @@ on:
       home:
         description: Home team abbreviation
         required: true
-        default: "CIN"
+        default: "LV"
         type: string
       away:
         description: Away team abbreviation
         required: true
-        default: "KC"
+        default: "LAC"
         type: string
       trials:
         description: Simulation trials
