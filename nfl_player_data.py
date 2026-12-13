@@ -257,7 +257,7 @@ def build_player_pool(stat_rows, roster_rows, depth_rows, injury_rows,
         current_team = str(_first(roster, "team", "team_abbr", "club_code") or "").upper()
         # Ignore historical player-stat slices when the current roster has
         # the player assigned to another team; never relabel old production.
-        if current_team and current_team != str(player.get("team") or "").upper():
+        if not current_team or current_team != str(player.get("team") or "").upper():
             continue
         depth_candidates = depth_by_id.get(pid, [])
         if current_team:
