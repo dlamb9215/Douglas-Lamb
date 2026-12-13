@@ -23,6 +23,8 @@ on:
       - "player_projections.py"
       - "player_prop_simulator.py"
       - "matchup_player_pipeline.py"
+      - "nfl_prop_report.py"
+      - "test_nfl_prop_report.py"
       - "game_day_confirmations.py"
       - "test_nfl_forecast_ledger.py"
       - "test_injury_exposure.py"
@@ -213,6 +215,11 @@ jobs:
           if ! python matchup_player_pipeline.py "${ARGS[@]}" > player-prop-status.txt 2>&1; then
             echo "PLAYER PROPS BLOCKED: confirmation file is stale, invalid, or missing required data." >> player-prop-status.txt
           fi
+          if [[ -s matchup-player-report.json ]]; then
+            python nfl_prop_report.py --input matchup-player-report.json --output matchup-player-report.txt
+          else
+            printf '%s\n' "No player-prop JSON report was produced; inspect player-prop-status.txt." > matchup-player-report.txt
+          fi
 
       - name: Write readable run summary
         if: always() && github.event_name == 'workflow_dispatch'
@@ -254,6 +261,13 @@ jobs:
             else
               echo "Player-prop pipeline did not create a status report."
             fi
+            echo ""
+            echo "## Player-prop projections and probabilities"
+            if [[ -f matchup-player-report.txt ]]; then
+              cat matchup-player-report.txt
+            else
+              echo "No readable player-prop report was produced."
+            fi
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Save results
@@ -267,6 +281,7 @@ jobs:
             pregame-context.json
             nfl-weather.json
             matchup-player-report.json
+            matchup-player-report.txt
             player-prop-status.txt
             nfl_forecast_ledger.csv
             market-data-warning.txt
