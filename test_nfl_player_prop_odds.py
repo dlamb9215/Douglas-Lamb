@@ -1,6 +1,7 @@
 import unittest
 from datetime import date, datetime, timezone
 from unittest.mock import patch
+from urllib.error import HTTPError
 
 from nfl_player_prop_odds import fetch_nfl_player_prop_lines
 
@@ -70,6 +71,13 @@ class NflPlayerPropOddsTests(unittest.TestCase):
                 fetch_nfl_player_prop_lines("BUF", "MIA", date(2026, 12, 20), "test-key", {"players": []})
         with self.assertRaisesRegex(RuntimeError, "ODDS_API_KEY"):
             fetch_nfl_player_prop_lines("BUF", "MIA", date(2026, 12, 20), "", {"players": []})
+
+    def test_http_401_explains_how_to_fix_repository_secret(self):
+        error = HTTPError("https://api.the-odds-api.com", 401, "Unauthorized", {}, None)
+        with patch("nfl_player_prop_odds.urllib.request.urlopen", side_effect=error):
+            with self.assertRaisesRegex(RuntimeError, "Replace the ODDS_API_KEY"):
+                from nfl_player_prop_odds import _get_json
+                _get_json("https://api.the-odds-api.com/test")
 
 
 if __name__ == "__main__":
