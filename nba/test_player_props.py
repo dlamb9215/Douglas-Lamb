@@ -190,6 +190,20 @@ class TestNBAPlayerProps(unittest.TestCase):
         self.assertEqual(rows[0]["minutes"], 31)
         self.assertEqual(rows[0]["points"], 18)
 
+    def test_parse_nba_stats_gamelog_includes_three_pointers_steals_and_blocks(self):
+        from nba.player_props import parse_nba_stats_gamelog
+        payload = {
+            "resultSets": [{
+                "name": "PlayerGameLog",
+                "headers": ["Game_ID", "GAME_DATE", "MATCHUP", "MIN", "PTS", "REB", "AST", "FG3M", "STL", "BLK"],
+                "rowSet": [["0022600300", "DEC 07, 2026", "ATL vs. BOS", "34:30", 25, 7, 6, 4, 2, 1]],
+            }]
+        }
+        rows = parse_nba_stats_gamelog(payload)
+        self.assertEqual(rows[0]["threes"], 4)
+        self.assertEqual(rows[0]["steals"], 2)
+        self.assertEqual(rows[0]["blocks"], 1)
+
     def test_fetch_player_gamelog_uses_nba_player_id_endpoint(self):
         from unittest.mock import patch
         from nba.player_props import fetch_player_gamelog
