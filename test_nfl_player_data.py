@@ -74,6 +74,8 @@ class TestNFLPlayerData(unittest.TestCase):
 
     def test_current_team_injury_is_not_lost_to_other_team_report(self):
         self.rosters[0]["team"] = "MIA"
+        for row in self.stats:
+            row["recent_team"] = "MIA"
         self.depth = [{
             "gsis_id": "P1", "team": "MIA", "dt": "2026-11-05T12:00:00Z",
             "pos_abb": "WR", "pos_rank": "1",
