@@ -54,7 +54,8 @@ def render_report(report: dict) -> str:
                 )
                 if market:
                     lines.append(
-                        f"      No-vig market: O {market.get('vig_free_over_probability')}% / "
+                        f"      Book: {market.get('sportsbook') or 'unknown'} | quote: {market.get('quoted_at_utc') or 'unknown'} | "
+                        f"No-vig market: O {market.get('vig_free_over_probability')}% / "
                         f"U {market.get('vig_free_under_probability')}% | "
                         f"edge O {market.get('over_edge_percentage_points')} pp / "
                         f"U {market.get('under_edge_percentage_points')} pp | "
