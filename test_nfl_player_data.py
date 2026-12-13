@@ -12,7 +12,7 @@ class TestNFLPlayerData(unittest.TestCase):
              "recent_team":"BUF","season":"2026","week":"7","targets":"8",
              "receptions":"6","receiving_yards":"72","receiving_tds":"0"},
         ]
-        self.rosters = [{"gsis_id":"P1","status":"ACT"}]
+        self.rosters = [{"gsis_id":"P1","status":"ACT","team":"BUF"}]
         self.depth = [{"gsis_id":"P1","depth_position":"WR","depth_order":"1"}]
         self.injuries = [{"gsis_id":"P1","team":"BUF","season":"2026","week":"8","report_status":""}]
         self.snaps = [
