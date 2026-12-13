@@ -189,8 +189,24 @@ def analyze_matchup(home, away, player_pool, prop_lines=None,
         player_data_ready = bool(pool_stamp.tzinfo and timedelta(minutes=-5) <= pool_age <= timedelta(hours=36))
     except (TypeError, ValueError):
         player_data_ready = False
+    projection_failures = []
     for index, player in enumerate(eligible):
-        projection = project_from_recent_player_data(player)
+        try:
+            projection = project_from_recent_player_data(player)
+        except (TypeError, ValueError, KeyError) as exc:
+            # A newly promoted/active player may have no current-season game
+            # history. Exclude only that player's prop projection; keep the
+            # rest of the matchup report and simulations running.
+            reason = (
+                "No usable recent player-game history; excluded from props "
+                f"without blocking the matchup report ({type(exc).__name__}: {exc})."
+            )
+            projection_failures.append({
+                "player": player.get("name"),
+                "team": player.get("team"),
+                "reason": reason,
+            })
+            continue
         projection = apply_opponent_adjustment(
             projection, player, home, away, team_records
         )
@@ -300,7 +316,8 @@ def analyze_matchup(home, away, player_pool, prop_lines=None,
         "trials_per_priced_prop": trials,
         "eligible_players": len(reports),
         "confirmed_players": sum(1 for item in reports if item.get("officially_confirmed_starter")),
-        "blocked_players": blocked,
+        "blocked_players": blocked + projection_failures,
+        "projection_failures": projection_failures,
         "players": reports,
         "shared_betting_engine": {
             "status": "PASS_ALL_MARKETS" if not any(
@@ -318,6 +335,7 @@ def analyze_matchup(home, away, player_pool, prop_lines=None,
             "Recent per-game production is opponent-adjusted with a capped, shrunk defense factor; this adjustment is provisional.",
             "A prop probability is only produced when a sportsbook line is supplied; vig-free edge and EV require both sides of the price.",
             "Normal-approximation dispersion remains provisional pending historical calibration.",
+            (f"{len(projection_failures)} player(s) were skipped individually because recent game history was unavailable; remaining players continued normally." if projection_failures else "No player projection was skipped for missing recent game history."),
         ],
     }
 
