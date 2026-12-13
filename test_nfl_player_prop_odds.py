@@ -1,5 +1,5 @@
 import unittest
-from datetime import date
+from datetime import date, datetime, timezone
 from unittest.mock import patch
 
 from nfl_player_prop_odds import fetch_nfl_player_prop_lines
@@ -26,11 +26,12 @@ class NflPlayerPropOddsTests(unittest.TestCase):
                     ],
                 }],
             }],
-            "_player_pool": [{"name": "Josh Allen", "team": "BUF"}],
-        }
+         }
         with patch("nfl_player_prop_odds._get_json", side_effect=[events, odds]) as mocked:
             lines, metadata = fetch_nfl_player_prop_lines(
-                "BUF", "MIA", date(2026, 12, 20), "test-key"
+                "BUF", "MIA", date(2026, 12, 20), "test-key",
+                {"players": [{"name": "Josh Allen", "team": "BUF"}]},
+                now=datetime(2026, 12, 20, 16, 10, tzinfo=timezone.utc),
             )
         self.assertEqual(mocked.call_count, 2)
         quote = lines["BUF:Josh Allen:passing_yards"]
@@ -43,9 +44,9 @@ class NflPlayerPropOddsTests(unittest.TestCase):
     def test_rejects_missing_event_and_missing_api_key(self):
         with patch("nfl_player_prop_odds._get_json", return_value=[]):
             with self.assertRaisesRegex(RuntimeError, "No matching Odds API event"):
-                fetch_nfl_player_prop_lines("BUF", "MIA", date(2026, 12, 20), "test-key")
+                fetch_nfl_player_prop_lines("BUF", "MIA", date(2026, 12, 20), "test-key", {"players": []})
         with self.assertRaisesRegex(RuntimeError, "ODDS_API_KEY"):
-            fetch_nfl_player_prop_lines("BUF", "MIA", date(2026, 12, 20), "")
+            fetch_nfl_player_prop_lines("BUF", "MIA", date(2026, 12, 20), "", {"players": []})
 
 
 if __name__ == "__main__":
