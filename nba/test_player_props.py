@@ -633,8 +633,8 @@ class TestNBAPlayerProps(unittest.TestCase):
         self.assertEqual(result["teams"]["BOS"][0]["minutes_source"], "projected rotation input")
         self.assertTrue(result["teams"]["BOS"][0]["projected_starter"])
         self.assertEqual(result["teams"]["ATL"][0]["player"], "Atlanta Player")
-        self.assertTrue(result["top_provisional_props_by_team"]["BOS"])
-        self.assertFalse(result["top_provisional_props_by_team"]["BOS"][0]["bet_eligible"])
+        self.assertEqual(result["top_provisional_props_by_team"]["BOS"], [], "Degenerate near-certain estimates must not be shortlisted.")
+        self.assertTrue(result["teams"]["BOS"][0]["projections"], "Full projections remain available for research.")
 
     def test_render_prop_summary_lists_over_under_percentages_for_every_stat(self):
         from nba.player_props import render_prop_summary
