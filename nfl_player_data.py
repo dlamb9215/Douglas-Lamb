@@ -76,9 +76,10 @@ def _aggregate_stats(stat_rows, season, last_n_weeks):
         position = _first(row, "position")
         if not (pid or name) or position not in POSITIONS:
             continue
-        key = str(pid or name)
+        # Keep production separated by team so a trade cannot mix old-club logs.
+        key = (str(pid or name), str(team or "").upper())
         entry = grouped.setdefault(key, {
-            "player_id": pid, "name": name, "team": team,
+            "player_id": pid, "name": name, "team": str(team or "").upper(),
             "position": position, "weeks": set(), "games": 0,
             "passing_attempts": 0.0, "completions": 0.0,
             "passing_yards": 0.0, "passing_tds": 0.0,
@@ -117,6 +118,7 @@ def _aggregate_stats(stat_rows, season, last_n_weeks):
                     if str(_first(r, "player_id", "gsis_id", "gsis") or
                            _first(r, "player_display_name", "player_name", "full_name")) ==
                     str(entry["player_id"] or entry["name"])
+                    and str(_first(r, "recent_team", "team", "posteam") or "").upper() == str(entry.get("team") or "").upper()
                     and int(_first(r, "season") or 0) == season
                     and int(_first(r, "week") or 0) in keep]
         entry["games"] = len(selected)
@@ -252,7 +254,17 @@ def build_player_pool(stat_rows, roster_rows, depth_rows, injury_rows,
     for player in stats:
         pid = str(player["player_id"] or "")
         roster = roster_by_id.get(pid, {})
+        current_team = str(_first(roster, "team", "team_abbr", "club_code") or "").upper()
+        # Ignore historical player-stat slices when the current roster has
+        # the player assigned to another team; never relabel old production.
+        if current_team and current_team != str(player.get("team") or "").upper():
+            continue
         depth_candidates = depth_by_id.get(pid, [])
+        if current_team:
+            depth_candidates = [
+                row for row in depth_candidates
+                if str(_first(row, "team", "club_code") or "").upper() == current_team
+            ]
         matching_depth = [
             row for row in depth_candidates
             if str(_first(row, "pos_abb", "depth_position", "position") or "").upper()
@@ -261,6 +273,8 @@ def build_player_pool(stat_rows, roster_rows, depth_rows, injury_rows,
         depth_candidates = matching_depth or depth_candidates
         depth = min(depth_candidates, key=depth_rank, default={})
         injury = injury_by_id.get(pid, {})
+        if current_team and injury and str(_first(injury, "team") or "").upper() != current_team:
+            injury = {}
         roster_status = _norm(_first(roster, "status", "roster_status"))
         depth_position = _first(depth, "pos_abb", "depth_position", "position") or player["position"]
         try:
