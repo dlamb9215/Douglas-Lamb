@@ -2,7 +2,7 @@ import unittest
 from datetime import date
 from unittest.mock import patch
 
-from nba.player_prop_odds import fetch_player_prop_lines
+from nba.player_prop_odds import fetch_player_prop_lines, STAT_MAP
 
 
 class FakeResponse:
@@ -96,6 +96,12 @@ class TestSportsGameOddsPlayerProps(unittest.TestCase):
             lines, metadata = fetch_player_prop_lines("IND", "MIA", date(2026, 12, 7), "test-key")
         self.assertEqual(lines, {})
         self.assertEqual(metadata["status"], "no_two_sided_player_props")
+
+    def test_maps_additional_nba_prop_markets(self):
+        self.assertEqual(STAT_MAP["threepointersmade"], "threes")
+        self.assertEqual(STAT_MAP["steals"], "steals")
+        self.assertEqual(STAT_MAP["blocks"], "blocks")
+        self.assertEqual(STAT_MAP["blocks+steals"], "blocks_steals")
 
     def test_missing_api_key_returns_explicit_not_configured_status(self):
         lines, metadata = fetch_player_prop_lines("IND", "MIA", date(2026, 12, 7), "")
