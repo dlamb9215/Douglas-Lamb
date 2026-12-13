@@ -6,6 +6,7 @@ Over/Under pair at the same line and never fabricates missing quotes.
 from __future__ import annotations
 
 import json
+import re
 import urllib.parse
 import urllib.request
 from datetime import date, datetime, timezone, timedelta
@@ -43,7 +44,10 @@ def _get_json(url: str) -> dict | list:
 
 
 def _name_key(value: str) -> str:
-    return " ".join(str(value).casefold().replace(".", "").replace("'", "").split())
+    tokens = re.findall(r"[a-z0-9]+", str(value).casefold())
+    while tokens and tokens[-1] in {"jr", "sr", "ii", "iii", "iv"}:
+        tokens.pop()
+    return " ".join(tokens)
 
 
 def _event_date(event: dict) -> date | None:
