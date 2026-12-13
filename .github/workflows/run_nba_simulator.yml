@@ -81,7 +81,7 @@ jobs:
           test -s nba/team_stats.json
           python -m nba.data_quality --data nba/team_stats.json --max-age-hours 72
       - name: Build multi-source NBA data readiness report
-        if: github.event_name != 'pull_request'
+        if: github.event_name == 'workflow_dispatch'
         env:
           HOME_TEAM: ${{ inputs.home || 'POR' }}
           AWAY_TEAM: ${{ inputs.away || 'ATL' }}
@@ -112,7 +112,7 @@ jobs:
           python -m nba.data_hub --home "$HOME_TEAM" --away "$AWAY_TEAM" --date "$GAME_DATE" --output nba-data-readiness.json "${lineup_args[@]}" | tee nba-data-readiness.txt
       - name: Run matchup
         id: run_matchup
-        if: github.event_name != 'pull_request'
+        if: github.event_name == 'workflow_dispatch'
         env:
           HOME_TEAM: ${{ inputs.home || 'POR' }}
           AWAY_TEAM: ${{ inputs.away || 'ATL' }}
@@ -186,7 +186,7 @@ jobs:
           if [ "$ESPN_BET_ODDS" = "true" ]; then args+=(--espn-bet-odds); fi
           python -m nba.simulator "${args[@]}" | tee nba-simulation-results.txt
       - name: Archive pregame forecast to versioned ledger
-        if: github.event_name != 'pull_request' && steps.run_matchup.outcome == 'success'
+        if: github.event_name == 'workflow_dispatch' && steps.run_matchup.outcome == 'success'
         continue-on-error: true
         env:
           GITHUB_RUN_ID: ${{ github.run_id }}
@@ -214,7 +214,7 @@ jobs:
           exit 1
       - name: Run experimental player prop projections
         timeout-minutes: 15
-        if: github.event_name != 'pull_request' && steps.run_matchup.outcome == 'success'
+        if: github.event_name == 'workflow_dispatch' && steps.run_matchup.outcome == 'success'
         env:
           HOME_TEAM: ${{ inputs.home || 'POR' }}
           AWAY_TEAM: ${{ inputs.away || 'ATL' }}
@@ -245,7 +245,7 @@ jobs:
           fi
           python -m nba.player_props "${args[@]}"
       - name: Archive pregame player prop projections
-        if: github.event_name != 'pull_request' && steps.run_matchup.outcome == 'success'
+        if: github.event_name == 'workflow_dispatch' && steps.run_matchup.outcome == 'success'
         continue-on-error: true
         env:
           GITHUB_RUN_ID: ${{ github.run_id }}
@@ -279,7 +279,7 @@ jobs:
           exit 1
 
       - name: Publish NBA player-prop report in workflow summary
-        if: always() && github.event_name != 'pull_request'
+        if: always() && github.event_name == 'workflow_dispatch'
         shell: bash
         run: |
           {
@@ -325,7 +325,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Publish latest run pointer for retrieval
-        if: always() && github.event_name != 'pull_request'
+        if: always() && github.event_name == 'workflow_dispatch'
         continue-on-error: true
         env:
           ARTIFACT_ID: ${{ steps.upload_results.outputs.artifact-id }}
