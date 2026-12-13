@@ -42,12 +42,12 @@ on:
       home:
         description: Home team abbreviation
         required: true
-        default: "SEA"
+        default: "BAL"
         type: string
       away:
         description: Away team abbreviation
         required: true
-        default: "DAL"
+        default: "TB"
         type: string
       trials:
         description: Simulation trials
@@ -57,7 +57,7 @@ on:
       game_date:
         description: Matchup date YYYY-MM-DD; blank uses the current Eastern date
         required: false
-        default: ""
+        default: "2026-12-13"
         type: string
       game_config_json:
         description: Optional JSON for confirmed QBs and official source URLs, official game-day confirmation payload, player-prop lines, sportsbook lines/prices/source/timestamp, and neutral_site
