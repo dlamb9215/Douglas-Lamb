@@ -11,6 +11,14 @@ class TestPlayerPropSimulator(unittest.TestCase):
         self.assertEqual(result['projected_stats']['receptions'],6.3)
         self.assertEqual(result['projected_stats']['receiving_yards'],75.6)
 
+    def test_explicit_provisional_candidate_can_be_projected_without_confirmation(self):
+        player = dict(self.wr, status="questionable", starter=False,
+                      projection_only=True,
+                      projection_status="PROVISIONAL — QUESTIONABLE — NOT CONFIRMED ACTIVE")
+        result = project_player_stats(player, self.workload,
+                                      {"catch_rate": 0.7, "yards_per_reception": 12})
+        self.assertEqual(result["projected_stats"]["receiving_yards"], 75.6)
+
     def test_questionable_player_blocked(self):
         player=dict(self.wr,status='questionable')
         with self.assertRaises(ValueError):
