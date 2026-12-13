@@ -147,14 +147,37 @@ def analyze_matchup(home, away, player_pool, prop_lines=None,
         if player.get("position") not in SUPPORTED_STATS:
             continue
         confirmed = confirmed_player_copy(player, confirmations)
-        if confirmed is None:
+        if confirmed is not None:
+            confirmed["officially_confirmed_starter"] = True
+            confirmed["projection_status"] = "OFFICIALLY CONFIRMED ACTIVE STARTER"
+            eligible.append(confirmed)
+            continue
+
+        # Keep projections available before official inactives are published.
+        # Only use active-roster players in the top two depth-chart slots;
+        # never turn these provisional projections into bet-eligible picks.
+        roster_status = str(player.get("roster_status", "")).casefold()
+        injury_status = str(player.get("injury_status", player.get("status", "unknown"))).casefold()
+        try:
+            depth_order = int(player.get("depth_order", 99))
+        except (TypeError, ValueError):
+            depth_order = 99
+        roster_active = roster_status in {"act", "active", "1"}
+        not_ruled_out = injury_status not in {"out", "inactive", "ir", "injured reserve", "suspended"}
+        if roster_active and depth_order <= 2 and not_ruled_out:
+            candidate = dict(player)
+            candidate["officially_confirmed_starter"] = False
+            if injury_status in {"questionable", "doubtful"}:
+                candidate["projection_status"] = f"PROVISIONAL — {injury_status.upper()} — NOT CONFIRMED ACTIVE"
+            else:
+                candidate["projection_status"] = "PROVISIONAL — TOP-TWO DEPTH CHART — NOT CONFIRMED ACTIVE"
+            eligible.append(candidate)
+        else:
             blocked.append({
                 "player": player.get("name"),
                 "team": player.get("team"),
-                "reason": "No fresh official game-day confirmation of active status and starting role.",
+                "reason": "Not in the top two depth-chart slots on an active roster, ruled out, or roster status unavailable.",
             })
-            continue
-        eligible.append(confirmed)
 
     reports = []
     shared_prop_decisions = []
@@ -209,9 +232,9 @@ def analyze_matchup(home, away, player_pool, prop_lines=None,
                         sportsbook=line_quote_source or quote.get("source", ""),
                         quoted_at=line_quote_time or quote.get("checked_at_utc", ""),
                         data_ready=player_data_ready,
-                        availability_confirmed=True,
+                        availability_confirmed=bool(player.get("officially_confirmed_starter")),
                         calibration_ready=False,
-                        notes="Player has fresh explicit active-starter confirmation; player-prop dispersion and edge calibration are not yet certified.",
+                        notes=("Official active-starter confirmation is present; dispersion and edge calibration remain provisional." if player.get("officially_confirmed_starter") else "Projection-only candidate: official active status and starting role are not confirmed; bet eligibility is blocked."),
                     )
                     item["shared_betting_decision"] = decision
                     shared_prop_decisions.append(decision)
@@ -273,6 +296,7 @@ def analyze_matchup(home, away, player_pool, prop_lines=None,
         "sample_weeks": player_pool.get("last_n_weeks"),
         "trials_per_priced_prop": trials,
         "eligible_players": len(reports),
+        "confirmed_players": sum(1 for item in reports if item.get("officially_confirmed_starter")),
         "blocked_players": blocked,
         "players": reports,
         "shared_betting_engine": {
@@ -286,8 +310,8 @@ def analyze_matchup(home, away, player_pool, prop_lines=None,
             "note": "All priced player props are evaluated by the shared engine. Calibration remains blocked until a time-ordered, out-of-sample player-prop ledger is validated.",
         },
         "warnings": [
-            "Only players explicitly confirmed active starters in the fresh game-day confirmation file are projected.",
-            "The confirmation file must be sourced from official NFL/team game-day inactive and starter information.",
+            "Projections include officially confirmed starters plus active-roster players in the top two depth-chart slots; provisional players are labeled and are not bet-eligible.",
+            "Only fresh official game-day confirmations can clear the active-starter betting gate; depth-chart projections alone do not.",
             "Recent per-game production is opponent-adjusted with a capped, shrunk defense factor; this adjustment is provisional.",
             "A prop probability is only produced when a sportsbook line is supplied; vig-free edge and EV require both sides of the price.",
             "Normal-approximation dispersion remains provisional pending historical calibration.",
