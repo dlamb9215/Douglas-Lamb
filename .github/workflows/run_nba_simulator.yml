@@ -278,6 +278,22 @@ jobs:
           echo "Unable to archive player-prop ledger after five concurrent-update retries."
           exit 1
 
+      - name: Publish NBA player-prop report in workflow summary
+        if: always() && github.event_name != 'pull_request'
+        shell: bash
+        run: |
+          {
+            echo "## Doug's Elite NBA Player Props"
+            echo ""
+            if [ -s nba-player-projections.txt ]; then
+              cat nba-player-projections.txt
+            elif [ -s nba-player-projections.json ]; then
+              echo "Player-prop JSON exists, but the readable summary was not generated."
+            else
+              echo "No player-prop report was produced. Check the player-prop workflow step and its data-readiness warnings."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Upload NBA results artifact
         id: upload_results
         uses: actions/upload-artifact@v6
