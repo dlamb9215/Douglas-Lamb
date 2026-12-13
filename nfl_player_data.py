@@ -199,7 +199,8 @@ def build_player_pool(stat_rows, roster_rows, depth_rows, injury_rows,
         if team_code and dt > latest_depth_dt_by_team.get(team_code, ""):
             latest_depth_dt_by_team[team_code] = dt
 
-    depth_by_id = {}
+    depth_by_player_team = {}
+    legacy_depth_by_player = {}
     for row in depth_rows:
         pid = _first(row, "gsis_id", "player_id")
         team_code = str(_first(row, "team", "club_code") or "").upper()
@@ -209,7 +210,9 @@ def build_player_pool(stat_rows, roster_rows, depth_rows, injury_rows,
         latest_dt = latest_depth_dt_by_team.get(team_code)
         if latest_dt and dt and dt != latest_dt:
             continue
-        depth_by_id.setdefault(str(pid), []).append(row)
+        target = (depth_by_player_team if team_code else legacy_depth_by_player)
+        key = (str(pid), team_code) if team_code else str(pid)
+        target.setdefault(key, []).append(row)
 
     # Injury reports are weekly. Use the latest published week for each
     # team so a prior week's OUT designation cannot leak into this week's pool.
@@ -240,7 +243,7 @@ def build_player_pool(stat_rows, roster_rows, depth_rows, injury_rows,
             and row_season == season
             and week == latest_injury_week_by_team.get(team_code)
         ):
-            injury_by_id[str(pid)] = row
+            injury_by_id[(str(pid), team_code)] = row
 
     def depth_rank(row):
         try:
@@ -259,13 +262,11 @@ def build_player_pool(stat_rows, roster_rows, depth_rows, injury_rows,
         # the player assigned to another team; never relabel old production.
         if not current_team or current_team != str(player.get("team") or "").upper():
             continue
-        depth_candidates = depth_by_id.get(pid, [])
-        if current_team:
-            depth_candidates = [
-                row for row in depth_candidates
-                if not str(_first(row, "team", "club_code") or "").strip()
-                or str(_first(row, "team", "club_code") or "").upper() == current_team
-            ]
+        # Team-key the join before selecting a depth slot. A player ID can
+        # appear on multiple historical/team depth charts; never let another
+        # club's first-string listing promote the player's current-team row.
+        depth_candidates = list(depth_by_player_team.get((pid, current_team), []))
+        depth_candidates.extend(legacy_depth_by_player.get(pid, []))
         matching_depth = [
             row for row in depth_candidates
             if str(_first(row, "pos_abb", "depth_position", "position") or "").upper()
@@ -273,9 +274,9 @@ def build_player_pool(stat_rows, roster_rows, depth_rows, injury_rows,
         ]
         depth_candidates = matching_depth or depth_candidates
         depth = min(depth_candidates, key=depth_rank, default={})
-        injury = injury_by_id.get(pid, {})
-        if current_team and injury and str(_first(injury, "team") or "").upper() != current_team:
-            injury = {}
+        # Injury reports are also team-specific; a different club's latest
+        # report must not overwrite or erase this player's current-team status.
+        injury = injury_by_id.get((pid, current_team), {})
         roster_status = _norm(_first(roster, "status", "roster_status"))
         depth_position = _first(depth, "pos_abb", "depth_position", "position") or player["position"]
         try:
@@ -329,9 +330,11 @@ def build_player_pool(stat_rows, roster_rows, depth_rows, injury_rows,
         roster_status = _norm(_first(roster, "status", "roster_status"))
         if not pid or pid in known_ids or position != "QB" or roster_status not in {"act", "active", "1"}:
             continue
-        depth_candidates = depth_by_id.get(pid, [])
+        team = str(_first(roster, "team", "team_abbr", "club_code") or "").upper()
+        depth_candidates = list(depth_by_player_team.get((pid, team), []))
+        depth_candidates.extend(legacy_depth_by_player.get(pid, []))
         depth = min(depth_candidates, key=depth_rank, default={})
-        injury = injury_by_id.get(pid, {})
+        injury = injury_by_id.get((pid, team), {})
         injury_status = _status_from_injury(injury) if injury else "active"
         depth_order = depth_rank(depth) if depth else 99
         team = str(_first(roster, "team", "team_abbr", "club_code") or
