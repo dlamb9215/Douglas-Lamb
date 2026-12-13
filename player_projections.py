@@ -3,7 +3,7 @@
 DOUG'S ELITE GAME SIMULATOR
 PLAYER PROJECTION ENGINE
 
-Only confirmed active starters may receive projections.
+Confirmed starters and explicitly flagged provisional projection candidates may receive projections. Provisional candidates are never automatically bet-eligible.
 """
 
 from player_availability import is_confirmed_starter
@@ -12,7 +12,10 @@ from player_availability import is_confirmed_starter
 def validate_projection_player(player):
     """Block projections for unconfirmed or inactive players."""
 
-    if not is_confirmed_starter(player):
+    if not is_confirmed_starter(player) and not (
+        player.get("projection_only") is True
+        and str(player.get("projection_status", "")).startswith("PROVISIONAL")
+    ):
         raise ValueError(
             f"Projection blocked for {player['name']}: "
             "player is not a confirmed active starter."
