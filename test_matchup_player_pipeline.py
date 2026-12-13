@@ -81,6 +81,18 @@ class TestMatchupPlayerPipeline(unittest.TestCase):
         self.assertEqual(report["eligible_players"], 0)
         self.assertEqual(len(report["blocked_players"]), 1)
 
+    def test_unconfirmed_active_top_two_depth_chart_player_still_gets_projection(self):
+        pool = dict(self.pool)
+        pool["players"] = [dict(self.pool["players"][0], roster_status="act",
+                                depth_order=1, injury_status="active")]
+        report = analyze_matchup("BUF", "MIA", pool)
+        self.assertEqual(report["eligible_players"], 1)
+        self.assertEqual(report["confirmed_players"], 0)
+        player = report["players"][0]
+        self.assertIn("PROVISIONAL", player["projection_status"])
+        self.assertTrue(any(prop.get("opponent_adjusted_projection") is not None
+                            for prop in player["props"]))
+
     def test_confirmed_player_gets_recent_baseline(self):
         report = analyze_matchup("BUF", "MIA", self.pool,
                                  trials=5000, confirmations=self.confirmations)
