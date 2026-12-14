@@ -405,5 +405,43 @@ Memphis Grizzlies Morant, Ja Out Injury/Illness - Left Hamstring Strain
         )
 
 
+    def test_accepts_independent_text_extractor_consensus_for_exact_matchup(self):
+        from nba.injuries import _verified_text_consensus
+        sample = """12/14/2026 07:00 (ET) BKN@DET
+Brooklyn Nets Thomas, Cam Out Hamstring
+Detroit Pistons Cunningham, Cade Out Ankle
+"""
+        parsed = parse_report_text(sample, {"BKN", "DET"}, date(2026, 12, 14))
+        result = _verified_text_consensus(
+            [("pypdf_layout", sample, parsed), ("pdfplumber_layout", sample, parsed)],
+            {"BKN", "DET"},
+        )
+        self.assertIsNotNone(result)
+        self.assertTrue(result["explicit_team_rows_verified"])
+        self.assertEqual(set(result["text_extractor_consensus"]), {"pypdf", "pdfplumber"})
+        self.assertEqual(
+            {(row["team"], row["player"], row["status"]) for row in result["players"]},
+            {("BKN", "Cam Thomas", "Out"), ("DET", "Cade Cunningham", "Out")},
+        )
+
+    def test_rejects_text_extractors_when_player_team_rows_disagree(self):
+        from nba.injuries import _verified_text_consensus
+        first = """12/14/2026 07:00 (ET) BKN@DET
+Brooklyn Nets Thomas, Cam Out Hamstring
+Detroit Pistons Cunningham, Cade Out Ankle
+"""
+        second = """12/14/2026 07:00 (ET) BKN@DET
+Brooklyn Nets Thomas, Cam Out Hamstring
+Detroit Pistons Cunningham, Cade Questionable Ankle
+"""
+        one = parse_report_text(first, {"BKN", "DET"}, date(2026, 12, 14))
+        two = parse_report_text(second, {"BKN", "DET"}, date(2026, 12, 14))
+        result = _verified_text_consensus(
+            [("pypdf_layout", first, one), ("pdfplumber_layout", second, two)],
+            {"BKN", "DET"},
+        )
+        self.assertIsNone(result)
+
+
 if __name__ == "__main__":
     unittest.main()
