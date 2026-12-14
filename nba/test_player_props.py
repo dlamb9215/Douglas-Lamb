@@ -861,5 +861,20 @@ class TestNBAPlayerProps(unittest.TestCase):
         self.assertTrue(rows[-1]["start_status_available"])
         self.assertEqual(sum(bool(row["started"]) for row in rows), 1)
 
+
+    def test_out_status_is_case_insensitive_and_hard_excluded(self):
+        from nba.player_props import _is_out_status
+        self.assertTrue(_is_out_status("Out"))
+        self.assertTrue(_is_out_status("OUT"))
+        self.assertTrue(_is_out_status(" out "))
+        self.assertFalse(_is_out_status("Doubtful"))
+        self.assertFalse(_is_out_status("Questionable"))
+        self.assertFalse(_is_out_status("Available"))
+
+    def test_projector_excludes_out_even_when_status_is_lowercase(self):
+        player = {"id": "1", "name": "Unavailable Player", "position": "G"}
+        games = [{"minutes": 30, "points": 20, "rebounds": 5, "assists": 6} for _ in range(8)]
+        self.assertIsNone(project_player(player, games, "out"))
+
 if __name__ == "__main__":
     unittest.main()
