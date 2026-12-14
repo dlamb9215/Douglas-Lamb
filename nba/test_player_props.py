@@ -854,9 +854,11 @@ class TestNBAPlayerProps(unittest.TestCase):
             ],
         }]}
         rows = parse_nba_stats_gamelog(payload, date(2026, 12, 13), "ATL")
-        self.assertTrue(rows[0]["started"])
-        self.assertTrue(rows[0]["start_status_available"])
-        self.assertFalse(rows[1]["started"])
+        # Parser returns chronological order (oldest first), so the most
+        # recent Dec 12 start is the final row.
+        self.assertFalse(rows[0]["started"])
+        self.assertTrue(rows[-1]["started"])
+        self.assertTrue(rows[-1]["start_status_available"])
         self.assertEqual(sum(bool(row["started"]) for row in rows), 1)
 
 if __name__ == "__main__":
