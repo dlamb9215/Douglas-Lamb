@@ -258,6 +258,64 @@ def parse_report_text(
             team_submission.setdefault(code, "SUBMITTED")
     return {"players": rows, "team_submission": team_submission, "target_game_found": target_game_found}
 
+
+def _text_parse_signature(parsed: dict[str, Any]) -> tuple[tuple[str, str, str, str], ...]:
+    """Stable signature for comparing independent PDF text extractors."""
+    return tuple(sorted({
+        (
+            str(row.get("team", "")).upper(),
+            re.sub(r"[^a-z0-9]+", " ", str(row.get("player", "")).casefold()).strip(),
+            str(row.get("status", "")).strip().casefold(),
+            re.sub(r"\s+", " ", str(row.get("reason", "")).casefold()).strip(),
+        )
+        for row in parsed.get("players", [])
+    }))
+
+
+def _verified_text_consensus(
+    candidates: list[tuple[str, str, dict[str, Any]]],
+    target_teams: set[str],
+) -> dict[str, Any] | None:
+    """Accept text-derived rows only when two PDF engines agree exactly."""
+    target = {TEAM_CODE_ALIASES.get(code.upper(), code.upper()) for code in target_teams}
+    by_signature: dict[tuple[tuple[str, str, str, str], ...], list[tuple[str, str, dict[str, Any]]]] = {}
+    for engine, raw_text, parsed in candidates:
+        if not parsed.get("target_game_found"):
+            continue
+        submissions = parsed.get("team_submission", {})
+        if any(submissions.get(team) != "SUBMITTED" for team in target):
+            continue
+        text_folded = raw_text.casefold()
+        headings_present = all(
+            any(re.search(rf"(?<![a-z]){re.escape(name.casefold())}(?![a-z])", text_folded)
+                for name, team_code in TEAM_NAMES.items() if team_code == code)
+            for code in target
+        )
+        if not headings_present:
+            continue
+        rows = [
+            row for row in parsed.get("players", [])
+            if str(row.get("team", "")).upper() in target
+            and submissions.get(str(row.get("team", "")).upper()) == "SUBMITTED"
+        ]
+        if not rows:
+            continue
+        normalized = dict(parsed)
+        normalized["players"] = rows
+        signature = _text_parse_signature(normalized)
+        if signature:
+            by_signature.setdefault(signature, []).append((engine, raw_text, normalized))
+
+    for matches in by_signature.values():
+        engines = {match[0].split("_", 1)[0] for match in matches}
+        if len(engines) < 2:
+            continue
+        selected = max(matches, key=lambda item: (len(item[2].get("players", [])), item[0]))[2]
+        selected["explicit_team_rows_verified"] = True
+        selected["text_extractor_consensus"] = sorted(engines)
+        return selected
+    return None
+
 def parse_report_tables(tables: list[list[list[Any]]], teams: set[str], game_date: date) -> dict[str, Any]:
     """Parse official NBA PDF tables, including split headers and merged team cells.
 
@@ -559,60 +617,56 @@ def fetch_official_injuries(game_date: date, home: str, away: str, season: int =
             and parsed.get("explicit_team_rows_verified") is True
             and len(parsed.get("team_submission", {})) == len(target_teams)
         )
-        structured_target_hint = _tables_contain_target_game(extracted_tables, target_teams, game_date)
-        if not structured_matchup_complete and structured_target_hint:
-            # Structured cells prove this exact game is present, but the parser
-            # could not reliably map the Team/Player columns. Never fall back to
-            # linear text here: its two-column reading order caused cross-team
-            # assignments (for example, Warriors players attached to Miami).
-            parsed = {
-                "players": [],
-                "team_submission": {},
-                "target_game_found": True,
-            }
-            extraction_mode = "structured_table_incomplete_fail_closed"
-        elif not structured_matchup_complete:
-            reader = PdfReader(io.BytesIO(pdf))
-            candidates = []
-            for mode in ("layout", "plain"):
-                pages = []
-                for page in reader.pages:
-                    try:
-                        extracted = page.extract_text(extraction_mode=mode) if mode == "layout" else page.extract_text()
-                    except TypeError:
-                        extracted = page.extract_text()
-                    pages.append(extracted or "")
-                parsed_candidate = parse_report_text("\n".join(pages), target_teams, game_date)
-                parsed_candidate["players"] = [
-                    row for row in parsed_candidate["players"]
-                    if parsed_candidate["team_submission"].get(row["team"]) == "SUBMITTED"
-                ]
-                score = (len(parsed_candidate["team_submission"]), len(parsed_candidate["players"]))
-                candidates.append((score, parsed_candidate, mode))
-            _, text_parsed, text_mode = max(candidates, key=lambda item: item[0])
-            table_score = (len(parsed.get("team_submission", {})), len(parsed.get("players", [])))
-            text_score = (len(text_parsed["team_submission"]), len(text_parsed["players"]))
-            if text_score > table_score:
-                parsed, extraction_mode = text_parsed, text_mode
-            # pdfplumber's layout-preserving text extraction often retains the
-            # official report's table rows when pypdf's layout/plain modes do not.
-            if len(parsed.get("team_submission", {})) != len(target_teams):
-                try:
-                    with pdfplumber.open(io.BytesIO(pdf)) as document:
-                        layout_text = "\n".join(
-                            page.extract_text(layout=True) or "" for page in document.pages
-                        )
-                    layout_parsed = parse_report_text(layout_text, target_teams, game_date)
-                    if len(layout_parsed.get("team_submission", {})) > len(parsed.get("team_submission", {})):
-                        parsed, extraction_mode = layout_parsed, "pdfplumber_layout_text"
-                except Exception:
-                    pass
         player_statuses_verified = bool(structured_matchup_complete)
         if not structured_matchup_complete:
-            # Text extraction of the NBA's two-column PDF can attach a player to
-            # the wrong team. Keep team-submission metadata, but quarantine every
-            # player row unless the explicit Team/Player table columns parsed.
-            parsed["players"] = []
+            # The official PDF is laid out in side-by-side game columns. Some
+            # pdfplumber table strategies find the matchup but lose Team/Player
+            # associations. Accept text rows only when independent PDF engines
+            # agree exactly; data_hub and player_props still cross-check every
+            # resulting player/team assignment against the current roster.
+            text_candidates: list[tuple[str, str, dict[str, Any]]] = []
+            try:
+                reader = PdfReader(io.BytesIO(pdf))
+                pypdf_text = "\n".join(
+                    (page.extract_text(extraction_mode="layout") or "")
+                    for page in reader.pages
+                )
+                pypdf_parsed = parse_report_text(pypdf_text, target_teams, game_date)
+                text_candidates.append(("pypdf_layout", pypdf_text, pypdf_parsed))
+            except Exception:
+                pass
+            try:
+                with pdfplumber.open(io.BytesIO(pdf)) as document:
+                    pdfplumber_text = "\n".join(
+                        page.extract_text(layout=True) or "" for page in document.pages
+                    )
+                pdfplumber_parsed = parse_report_text(pdfplumber_text, target_teams, game_date)
+                text_candidates.append(("pdfplumber_layout", pdfplumber_text, pdfplumber_parsed))
+            except Exception:
+                pass
+            consensus = _verified_text_consensus(text_candidates, target_teams)
+            if consensus is not None:
+                parsed = consensus
+                player_statuses_verified = True
+                extraction_mode = "independent_text_extractor_consensus"
+            else:
+                # No consensus means no trusted player statuses. Keep
+                # submission context for diagnostics, but do not infer that
+                # unparsed players are available.
+                fallback = max(
+                    (candidate[2] for candidate in text_candidates),
+                    key=lambda item: (len(item.get("team_submission", {})), len(item.get("players", []))),
+                    default={"players": [], "team_submission": {}, "target_game_found": False},
+                )
+                parsed = {
+                    "players": [],
+                    "team_submission": fallback.get("team_submission", {}),
+                    "target_game_found": bool(
+                        fallback.get("target_game_found")
+                        or _tables_contain_target_game(extracted_tables, target_teams, game_date)
+                    ),
+                }
+                extraction_mode = "text_extractor_consensus_failed"
         if not parsed.get("target_game_found") and not parsed["players"] and len(parsed["team_submission"]) != len(target_teams):
             raise RuntimeError(
                 "Official injury report downloaded but table and text extraction could not "
