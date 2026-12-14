@@ -39,6 +39,8 @@ NBA_TEAM_IDS = {
     "TOR": "1610612761", "UTAH": "1610612762", "WSH": "1610612764",
 }
 EXCLUDED_STATUSES = {"Out"}
+# Explicit user-requested exclusion: never roster, project, or simulate this player.
+EXCLUDED_PLAYER_NAMES = {"rj barrett"}
 MIN_GAMES = 5
 MIN_AVERAGE_MINUTES = 10.0
 
@@ -197,8 +199,7 @@ def _get_nba_stats_json(url: str, timeout: int = 25) -> dict[str, Any]:
         with urllib.request.urlopen(request, timeout=timeout) as response:
             payload = json.loads(response.read().decode("utf-8"))
     except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
-        raise RuntimeError(f"NBA official roster request failed: {exc}") from exc
-    if not isinstance(payload, dict):
+        raise RuntimeError(f"NBA official roster request failed: {exc}") from exc    if not isinstance(payload, dict):
         raise RuntimeError("NBA official roster response was not an object")
     return payload
 
@@ -397,8 +398,7 @@ def _espn_event_teams_for_date(game_day: date) -> dict[str, set[str]]:
         return {key: set(value) for key, value in _ESPN_EVENT_TEAM_CACHE[cache_key].items()}
     # ESPN player-game-log event timestamps are often stored in UTC, while
     # the public scoreboard is indexed by the arena's local calendar date.
-    # For late games those dates differ by one day. Query both dates and merge
-    # event IDs so valid current-team games are not silently discarded.
+    # For late games those dates differ by one day. Query both dates and merge    # event IDs so valid current-team games are not silently discarded.
     mapping: dict[str, set[str]] = {}
     for scoreboard_day in (game_day, game_day - timedelta(days=1)):
         params = urllib.parse.urlencode({"dates": scoreboard_day.strftime("%Y%m%d")})
@@ -597,8 +597,7 @@ def fetch_player_gamelog(player_id: str, season: int, cutoff: date | None = None
     season_label = f"{int(season) - 1}-{str(int(season))[-2:]}"
     params = urllib.parse.urlencode({
         "LeagueID": "00", "PlayerID": str(player_id),
-        "Season": season_label, "SeasonType": "Regular Season",
-    })
+        "Season": season_label, "SeasonType": "Regular Season",    })
     url = f"https://stats.nba.com/stats/playergamelog?{params}"
     payload = _get_nba_stats_json(url)
     return parse_nba_stats_gamelog(payload, cutoff, team_code)
@@ -797,8 +796,7 @@ def select_best_two_props(teams):
                         sportsbook=market.get("source") or market.get("book") or "",
                         quoted_at=market.get("quoted_at") or market.get("checked_at_utc") or "",
                         data_ready=int(player.get("games_used") or 0) >= MIN_GAMES,
-                        availability_confirmed=player.get("availability_confirmed") is True,
-                        calibration_ready=False,
+                        availability_confirmed=player.get("availability_confirmed") is True,                        calibration_ready=False,
                         notes="Player passed explicit confirmed-lineup/minutes and official injury-report gates; NBA player-prop dispersion and edge calibration remain experimental.",
                     )
                     side_result = next((row for row in shared.get("selections", [])
@@ -997,8 +995,7 @@ def build_matchup_player_projections(home: str, away: str, game_date: date, seas
     if mismatches:
         return {
             "game_date": game_date.isoformat(), "home": team_codes[0], "away": team_codes[1],
-            "season": season, "trials_per_player": trials, "teams": empty_teams,
-            "source": "NBA official injury report; roster cross-check failed",
+            "season": season, "trials_per_player": trials, "teams": empty_teams,            "source": "NBA official injury report; roster cross-check failed",
             "warnings": warnings + ["Player props withheld: injury report contains player/team roster mismatches: " + "; ".join(mismatches) + "."],
             "limitations": ["No player props are released when any official injury row cannot be matched to that team's current roster."],
         }
@@ -1017,6 +1014,9 @@ def build_matchup_player_projections(home: str, away: str, game_date: date, seas
             teams[team_code] = []
             continue
         for player in roster:
+            if _player_name_key(player.get("name", "")) in EXCLUDED_PLAYER_NAMES:
+                warnings.append(f"Excluded {player.get('name')} ({team_code}) by explicit simulator exclusion.")
+                continue
             if not player["active"]:
                 continue
             status = status_map.get((team_code, _player_name_key(player["name"])))
@@ -1197,8 +1197,7 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
                         warnings.append(
                             "Official NBA PDF injury data failed completeness/team validation; "
                             "ESPN injury rows that match the NBA roster are used only to exclude "
-                            "listed unavailable players. Missing ESPN entries remain availability-unknown."
-                        )
+                            "listed unavailable players. Missing ESPN entries remain availability-unknown."                        )
         else:
             warnings.append("Official NBA injury report source was not verified; player availability is unknown.")
     except (RuntimeError, OSError, ValueError) as exc:
@@ -1221,6 +1220,9 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
                 warnings.append(f"{team_code} projected lineup contains names not found on the NBA roster; ignored: {', '.join(unknown_names)}")
         eligible_players = []
         for player in roster:
+            if _player_name_key(player.get("name", "")) in EXCLUDED_PLAYER_NAMES:
+                warnings.append(f"Excluded {player.get('name')} ({team_code}) by explicit simulator exclusion.")
+                continue
             if not player.get("active", False):
                 continue
             projected_entry = next((entry for name, entry in projected_roster.items()
@@ -1397,8 +1399,7 @@ def render_prop_summary(result: dict[str, Any]) -> str:
             minutes_text = f"{minutes:.1f} min" if isinstance(minutes, (int, float)) else "minutes n/a"
             lines.append(
                 f"  {player.get('player', 'Unknown')} ({starter}) | {minutes_text}{start_note} | "
-                f"PTS {mean('points')} | REB {mean('rebounds')} | AST {mean('assists')} | "
-                f"3PM {mean('threes')} | STL {mean('steals')} | BLK {mean('blocks')} | "
+                f"PTS {mean('points')} | REB {mean('rebounds')} | AST {mean('assists')} | "                f"3PM {mean('threes')} | STL {mean('steals')} | BLK {mean('blocks')} | "
                 f"BLK+STL {mean('blocks_steals')} | PRA {mean('pra')}"
             )
             for stat in ("points", "rebounds", "assists", "threes", "steals", "blocks", "blocks_steals", "pra"):
