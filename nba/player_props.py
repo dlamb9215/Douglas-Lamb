@@ -485,11 +485,15 @@ def parse_gamelog(payload: dict[str, Any], player: dict[str, Any], cutoff: date 
                     continue
                 if any(values[k] is None for k in ("points", "rebounds", "assists")):
                     continue
+                start_label = next((label for label in ("START_POSITION", "STARTER", "START") if label in index), None)
+                start_value = str(stats[index[start_label]]).strip().upper() if start_label and index[start_label] < len(stats) else ""
                 row = {
                     "date": game_day.isoformat(), "minutes": mins,
                     "points": values["points"], "rebounds": values["rebounds"],
                     "assists": values["assists"], "opponent": (event.get("opponent") or {}).get("abbreviation"),
                     "game_id": event_id,
+                    "started": start_value not in ("", "0", "FALSE", "N", "NO", "--", "NONE"),
+                    "start_status_available": start_label is not None,
                 }
                 row.update({key: values[key] for key in ("threes", "steals", "blocks") if key in values})
                 rows.append(row)
@@ -549,11 +553,14 @@ def parse_nba_stats_gamelog(payload: dict[str, Any], cutoff: date | None = None,
         )
         if minutes is None or minutes <= 0 or any(v is None for v in (points, rebounds, assists)):
             continue
+        start_position = str(row.get("START_POSITION") or "").strip()
         parsed_row = {
             "date": game_day.isoformat(), "minutes": minutes,
             "points": points, "rebounds": rebounds, "assists": assists,
             "opponent": str(row.get("MATCHUP") or ""),
             "game_id": str(row.get("Game_ID") or row.get("GAME_ID") or ""),
+            "started": bool(start_position),
+            "start_status_available": "START_POSITION" in headers,
         }
         parsed_row.update({
             key: _stat_number(row.get(column))
@@ -1194,7 +1201,14 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
                 projected_rotation_minutes_sd=rotation_sd,
             )
             if projection:
+                recent_games = games[-10:]
+                start_data_available = any(game.get("start_status_available") for game in recent_games)
+                projection["recent_starts"] = sum(bool(game.get("started")) for game in recent_games) if start_data_available else None
+                projection["recent_start_sample"] = len(recent_games)
                 projection["projected_starter"] = bool(projected_entry.get("starter")) if isinstance(projected_entry, dict) else None
+                projection["projected_starter_source"] = "supplied projected lineup" if isinstance(projected_entry, dict) else (
+                    "recent official game-log start frequency" if start_data_available else "recent 5-game minutes/rotation rank; starter estimate"
+                )
                 projection["availability"] = (
                     "listed available/probable in verified official report" if status in {"Available", "Probable"}
                     else "not confirmed; check official report and lineup"
@@ -1222,6 +1236,27 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
                     warnings.append(f"Skipped {player.get('name')} ({team_code}): {exc}")
                 except Exception as exc:
                     warnings.append(f"Skipped {player.get('name')} ({team_code}): unexpected projection error: {exc}")
+        # Infer the starting five from each player's last ten starts where
+        # the provider supplies start-position data. If it does not, use the
+        # recent five-game minutes hierarchy as an explicitly labeled estimate.
+        if not projected_lineups:
+            has_start_data = any(player.get("recent_starts") is not None for player in projections)
+            if has_start_data:
+                projections.sort(key=lambda row: (
+                    row.get("recent_starts") or 0,
+                    row.get("projected_minutes") or 0,
+                ), reverse=True)
+                starter_source = "recent official game-log start frequency"
+            else:
+                projections.sort(key=lambda row: (
+                    row.get("recent5_minutes_avg") or 0,
+                    row.get("projected_minutes") or 0,
+                ), reverse=True)
+                starter_source = "recent 5-game minutes/rotation rank; starter estimate"
+            for rank, player_projection in enumerate(projections):
+                player_projection["projected_starter"] = rank < 5
+                player_projection["projected_starter_source"] = starter_source
+                player_projection["rotation_rank"] = rank + 1
         teams[team_code] = sorted(projections, key=lambda row: row["projected_minutes"], reverse=True)
     return {
         "mode": "provisional_projection_only",
@@ -1230,8 +1265,9 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
         "season": season, "trials_per_player": trials,
         "source": "NBA official roster and NBA Stats historical player game logs",
         "injury_report_source": injury_source, "injury_report_url": injury_url,
-        "projected_lineup_source": projected_lineups.get("source") if projected_lineups else "automatic current-roster recent-game-log baseline",
+        "projected_lineup_source": projected_lineups.get("source") if projected_lineups else "automatic recent game-log starter-frequency and rotation-minutes model",
         "projected_lineup_timestamp": projected_lineups.get("projected_at") if projected_lineups else None,
+        "projected_lineup_method": "last 10 games start frequency when supplied by provider; otherwise last 5 game minutes hierarchy; player projections use recent/season rates and projected rotation minutes",
         "retrieved_at": datetime.now(timezone.utc).isoformat(),
         "teams": teams,
         "best_two_props_by_team": select_best_two_props(teams),
@@ -1242,7 +1278,7 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
         "limitations": [
             "Not a confirmed active-player list or confirmed lineup; every projection remains bet_eligible=false.",
             ("Projected minutes are supplied rotation estimates, not confirmed game-specific rotations."
-             if projected_lineups else "Projected minutes are automatic historical season/recent game-log baselines, not confirmed game-specific rotations."),
+             if projected_lineups else "Projected starters and rotations are estimated from each player’s recent 10-game starts and last 5-game minutes; provider start-status gaps use a labeled minutes-rank proxy, not official confirmation."),
             "Over/under probabilities are calculated from player simulation draws at a verified sportsbook line when available; otherwise they use a clearly labeled model-reference line rounded to the nearest half point, not a sportsbook quote.",
             "Questionable and Doubtful players remain included as provisional scenarios; only verified Out players are excluded. Recheck the latest official report before betting."
         ]
