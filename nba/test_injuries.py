@@ -369,5 +369,41 @@ Memphis Grizzlies Morant, Ja Out Injury/Illness - Left Hamstring Strain
         self.assertNotIn("Misassigned Example", {row["player"] for row in result["players"]})
 
 
+    def test_parses_split_header_and_merged_team_cells_for_both_matchup_teams(self):
+        from nba.injuries import parse_report_tables
+        tables = [[
+            ["Game Date", "Game Time", "Matchup", "Team", "Player", "Current", ""],
+            ["", "", "", "", "", "Status", "Injury/Illness"],
+            ["12/14/2026", "07:00 PM (ET)", "BKN@DET", "", "Detroit Pistons", "", ""],
+            ["", "", "", "", "Cunningham, Cade", "Out", "Ankle"],
+            ["", "", "", "", "Duren, Jalen", "Doubtful", "Knee"],
+            ["", "", "", "", "Brooklyn Nets", "", ""],
+            ["", "", "", "", "Thomas, Cam", "Questionable", "Hamstring"],
+        ]]
+        result = parse_report_tables(tables, {"BKN", "DET"}, date(2026, 12, 14))
+        self.assertTrue(result["target_game_found"])
+        self.assertTrue(result["explicit_team_rows_verified"])
+        self.assertEqual(result["team_submission"], {"DET": "SUBMITTED", "BKN": "SUBMITTED"})
+        self.assertEqual(
+            {(row["team"], row["player"], row["status"]) for row in result["players"]},
+            {("DET", "Cade Cunningham", "Out"),
+             ("DET", "Jalen Duren", "Doubtful"),
+             ("BKN", "Cam Thomas", "Questionable")},
+        )
+
+    def test_unknown_team_cell_does_not_inherit_prior_team_after_split_header(self):
+        from nba.injuries import parse_report_tables
+        tables = [[
+            ["Date", "Matchup", "Team", "Player", "Status", "Reason"],
+            ["12/14/2026", "BKN@DET", "Detroit Pistons", "Cunningham, Cade", "Out", "Ankle"],
+            ["", "", "UNRECOGNIZED TEAM", "Wrong, Player", "Out", "Knee"],
+        ]]
+        result = parse_report_tables(tables, {"BKN", "DET"}, date(2026, 12, 14))
+        self.assertEqual(
+            [(row["team"], row["player"]) for row in result["players"]],
+            [("DET", "Cade Cunningham")],
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
