@@ -1255,9 +1255,12 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
             if projected_lineups and not isinstance(projected_entry, dict):
                 continue
             status = injury_status_map.get((team_code, _player_name_key(player.get("name", ""))))
-            # Only a verified OUT designation removes a player from provisional projections.
-            # Questionable/Doubtful remain included but are explicitly labeled as uncertain.
-            if status in EXCLUDED_STATUSES:
+            # A verified OUT designation or an explicit projected-lineup OUT is a hard exclusion.
+            if _is_out_status(status):
+                warnings.append(f"Excluded {player['name']} ({team_code}): official injury status is Out.")
+                continue
+            if isinstance(projected_entry, dict) and _is_out_status(projected_entry.get("status")):
+                warnings.append(f"Excluded {player['name']} ({team_code}): projected lineup marks player Out.")
                 continue
             rotation_minutes = rotation_sd = None
             if isinstance(projected_entry, dict):
