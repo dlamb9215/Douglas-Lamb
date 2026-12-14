@@ -38,11 +38,16 @@ NBA_TEAM_IDS = {
     "POR": "1610612757", "SAC": "1610612758", "SA": "1610612759",
     "TOR": "1610612761", "UTAH": "1610612762", "WSH": "1610612764",
 }
-EXCLUDED_STATUSES = {"Out"}
+EXCLUDED_STATUSES = {"out"}
 # Explicit user-requested exclusion: never roster, project, or simulate this player.
 EXCLUDED_PLAYER_NAMES = {"rj barrett"}
 MIN_GAMES = 5
 MIN_AVERAGE_MINUTES = 10.0
+
+def _is_out_status(value: Any) -> bool:
+    """Treat Out as a hard exclusion regardless of source capitalization."""
+    return str(value or "").strip().casefold() == "out"
+
 
 def _player_name_key(value: str) -> str:
     """Normalize names for official-report/current-roster cross-checks."""
@@ -610,7 +615,7 @@ def project_player(player: dict[str, Any], games: list[dict[str, Any]], injury_s
                    projected_rotation_minutes: float | None = None,
                    projected_rotation_minutes_sd: float | None = None) -> dict[str, Any] | None:
     import numpy as np
-    if injury_status in EXCLUDED_STATUSES:
+    if _is_out_status(injury_status):
         return None
     if len(games) < MIN_GAMES:
         return None
@@ -1021,7 +1026,7 @@ def build_matchup_player_projections(home: str, away: str, game_date: date, seas
             if not player["active"]:
                 continue
             status = status_map.get((team_code, _player_name_key(player["name"])))
-            if status in EXCLUDED_STATUSES:
+            if _is_out_status(status):
                 continue
             lineup_entry = next((value for name, value in lineup.items()
                                  if str(name).casefold() == player["name"].casefold()), None)
@@ -1111,6 +1116,7 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
         )
 
     injury_status_map = {}
+    injury_availability_verified = False
     roster_cache: dict[str, list[dict[str, Any]]] = {}
     injury_source = "unavailable"
     injury_url = None
@@ -1156,6 +1162,9 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
             ]
             if bad_rows:
                 warnings.append("Official injury rows failed roster validation; all injury designations are treated as unverified: " + "; ".join(bad_rows))
+            injury_availability_verified = bool(
+                injury_rows_verified and not missing_submissions and not bad_rows
+            )
             # If the official PDF is incomplete or has bad player/team associations,
             # use ESPN's team-tagged feed only when every injury row matches the
             # NBA-authoritative roster. If that fallback is unavailable or dirty,
@@ -1203,6 +1212,21 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
             warnings.append("Official NBA injury report source was not verified; player availability is unknown.")
     except (RuntimeError, OSError, ValueError) as exc:
         warnings.append(f"Official injury report unavailable ({exc}); player availability is unknown.")
+
+    if not injury_availability_verified:
+        return {
+            "game_date": game_date.isoformat(), "home": team_codes[0], "away": team_codes[1],
+            "season": season, "trials_per_player": trials,
+            "teams": {team: [] for team in team_codes},
+            "source": injury_source, "injury_report_url": injury_url,
+            "bet_eligible": False,
+            "warnings": warnings + [
+                "PLAYER SIMULATION WITHHELD: a complete, structurally verified official NBA injury report with both teams submitted and all player/team rows roster-validated is required. Unknown availability is never simulated."
+            ],
+            "limitations": [
+                "Players listed Out are never simulated. If official availability cannot be verified for both teams, all player projections are withheld rather than risk including an unavailable player."
+            ],
+        }
 
     teams = {}
     for team_code in team_codes:
