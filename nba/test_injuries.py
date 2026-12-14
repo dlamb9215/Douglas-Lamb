@@ -275,7 +275,7 @@ Memphis Grizzlies Morant, Ja Out Injury/Illness - Left Hamstring Strain
         self.assertEqual(result["pdf_text_extraction"], "text_extractor_consensus_failed")
         self.assertEqual(result["player_statuses"], [])
         self.assertFalse(result["player_statuses_verified"])
-        self.assertTrue(result["warnings"][-1].startswith("Structured PDF cells identified"))
+        self.assertTrue(any("could not be verified" in warning for warning in result["warnings"]))
         text_parser.assert_not_called()
 
     def test_recovers_team_heading_from_merged_colspan_cell_on_following_page(self):
