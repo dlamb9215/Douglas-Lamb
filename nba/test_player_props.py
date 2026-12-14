@@ -88,7 +88,7 @@ class TestNBAPlayerProps(unittest.TestCase):
             "roster_source": "ESPN team roster (team identity verified)",
             "gamelog_provider": "ESPN",
         } for i in range(12)]
-        with patch("nba.player_props.fetch_roster", return_value=roster):
+        with patch("nba.player_props._fetch_espn_roster", return_value=roster):
             result = fetch_projection_roster("ATL", 2027)
         self.assertEqual(len(result), 12)
         self.assertTrue(all(row["gamelog_provider"] == "ESPN" for row in result))
