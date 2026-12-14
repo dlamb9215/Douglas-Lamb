@@ -802,9 +802,31 @@ class TestNBAPlayerProps(unittest.TestCase):
             patch("nba.player_props._fetch_espn_roster", return_value=espn),
         ):
             roster = fetch_projection_roster("ATL", 2027)
-        self.assertEqual([p["id"] for p in roster], [str(1000+i) for i in range(10)])
-        self.assertTrue(all(p["roster_source"] == "NBA Stats CommonTeamRoster" for p in roster))
-        self.assertTrue(all("gamelog_provider" not in p for p in roster))
+        self.assertEqual([p["id"] for p in roster], [str(2000+i) for i in range(10)])
+        self.assertTrue(all(p["roster_source"] == "ESPN team roster (team identity verified)" for p in roster))
+        self.assertTrue(all(p["gamelog_provider"] == "ESPN" for p in roster))
+
+    def test_protected_props_require_stable_recent_role_and_real_book_line(self):
+        from nba.player_props import select_protected_prop_watchlist
+        teams = {"BOS": [{
+            "player": "Stable Starter", "projected_minutes": 34,
+            "recent_starts": 8, "recent_start_sample": 10,
+            "recent5_minutes_avg": 34, "recent5_minutes_sd": 2,
+            "projections": {
+                "points": {"line": 21.5, "over_probability": 68, "under_probability": 32,
+                           "market": {"over_odds": -110, "under_odds": -110, "book": "DraftKings"}},
+                "rebounds": {"line": None, "over_probability": 80, "under_probability": 20},
+            },
+        }, {
+            "player": "Unstable Bench Player", "recent_starts": 1, "recent_start_sample": 10,
+            "recent5_minutes_avg": 14, "recent5_minutes_sd": 7,
+            "projections": {"points": {"line": 9.5, "over_probability": 72, "under_probability": 28,
+                                       "market": {"over_odds": -110, "under_odds": -110}}},
+        }]}
+        result = select_protected_prop_watchlist(teams)
+        self.assertEqual(len(result["BOS"]), 1)
+        self.assertEqual(result["BOS"][0]["player"], "Stable Starter")
+        self.assertFalse(result["BOS"][0]["bet_eligible"])
 
     def test_nba_stats_gamelog_filters_each_row_by_player_team(self):
         from nba.player_props import parse_nba_stats_gamelog
