@@ -167,7 +167,7 @@ Memphis Grizzlies Morant, Ja Out Injury/Illness - Left Hamstring Strain
         ):
             result = fetch_official_injuries(date(2026, 11, 12), "PHI", "TOR", 2027)
         self.assertEqual(result["source"], "NBA official injury report")
-        self.assertEqual(result["pdf_text_extraction"], "layout")
+        self.assertEqual(result["pdf_text_extraction"], "text_extractor_consensus_failed")
         self.assertEqual(result["team_submission"], {"PHI": "SUBMITTED", "TOR": "SUBMITTED"})
         self.assertEqual(result["player_statuses"], [])
         self.assertFalse(result["player_statuses_verified"])
@@ -272,7 +272,7 @@ Memphis Grizzlies Morant, Ja Out Injury/Illness - Left Hamstring Strain
         ):
             result = fetch_official_injuries(date(2026, 12, 7), "IND", "MIA", 2027)
 
-        self.assertEqual(result["pdf_text_extraction"], "structured_table_incomplete_fail_closed")
+        self.assertEqual(result["pdf_text_extraction"], "text_extractor_consensus_failed")
         self.assertEqual(result["player_statuses"], [])
         self.assertFalse(result["player_statuses_verified"])
         self.assertTrue(result["warnings"][-1].startswith("Structured PDF cells identified"))
