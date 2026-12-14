@@ -821,5 +821,21 @@ class TestNBAPlayerProps(unittest.TestCase):
         self.assertEqual(rows[0]["game_id"], "1")
         self.assertEqual(rows[0]["points"], 24)
 
+    def test_nba_stats_gamelog_preserves_recent_start_position(self):
+        from nba.player_props import parse_nba_stats_gamelog
+        payload = {"resultSets": [{
+            "name": "PlayerGameLog",
+            "headers": ["Game_ID", "GAME_DATE", "MATCHUP", "TEAM_ABBREVIATION", "START_POSITION", "MIN", "PTS", "REB", "AST"],
+            "rowSet": [
+                ["1", "DEC 12, 2026", "ATL vs. BOS", "ATL", "G", "34:00", 24, 6, 5],
+                ["2", "DEC 10, 2026", "ATL @ MIA", "ATL", "", "22:00", 10, 3, 2],
+            ],
+        }]}
+        rows = parse_nba_stats_gamelog(payload, date(2026, 12, 13), "ATL")
+        self.assertTrue(rows[0]["started"])
+        self.assertTrue(rows[0]["start_status_available"])
+        self.assertFalse(rows[1]["started"])
+        self.assertEqual(sum(bool(row["started"]) for row in rows), 1)
+
 if __name__ == "__main__":
     unittest.main()
