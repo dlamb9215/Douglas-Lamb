@@ -542,14 +542,19 @@ def parse_nba_stats_gamelog(payload: dict[str, Any], cutoff: date | None = None,
         )
         if minutes is None or minutes <= 0 or any(v is None for v in (points, rebounds, assists)):
             continue
-        start_position = str(row.get("START_POSITION") or "").strip()
+        # Normalize column names before reading the optional starter field.
+        # NBA Stats has returned both START_POSITION and differently-cased
+        # variants across endpoints/fixtures; blank positions mean bench.
+        normalized_row = {str(key).strip().upper(): value for key, value in row.items()}
+        start_position = str(normalized_row.get("START_POSITION") or "").strip().upper()
+        started = start_position not in {"", "0", "FALSE", "N", "NO", "--", "NONE", "NULL"}
         parsed_row = {
             "date": game_day.isoformat(), "minutes": minutes,
             "points": points, "rebounds": rebounds, "assists": assists,
             "opponent": str(row.get("MATCHUP") or ""),
             "game_id": str(row.get("Game_ID") or row.get("GAME_ID") or ""),
-            "started": bool(start_position),
-            "start_status_available": "START_POSITION" in headers,
+            "started": started,
+            "start_status_available": "START_POSITION" in normalized_row,
         }
         parsed_row.update({
             key: _stat_number(row.get(column))
@@ -1254,7 +1259,7 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
                 projection["recent_start_sample"] = len(recent_games)
                 projection["projected_starter"] = bool(projected_entry.get("starter")) if isinstance(projected_entry, dict) else None
                 projection["projected_starter_source"] = "supplied projected lineup" if isinstance(projected_entry, dict) else (
-                    "recent official game-log start frequency" if start_data_available else "recent 5-game minutes/rotation rank; starter estimate"
+                    "automatic ESPN/NBA recent game-log start frequency" if start_data_available else "automatic recent 5-game minutes/rotation rank; starter estimate"
                 )
                 projection["availability"] = (
                     "listed available/probable in verified official report" if status in {"Available", "Probable"}
