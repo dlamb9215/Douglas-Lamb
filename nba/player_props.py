@@ -1217,6 +1217,7 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
         return {
             "game_date": game_date.isoformat(), "home": team_codes[0], "away": team_codes[1],
             "season": season, "trials_per_player": trials,
+            "mode": "provisional_projection_only",
             "teams": {team: [] for team in team_codes},
             "source": injury_source, "injury_report_url": injury_url,
             "bet_eligible": False,
