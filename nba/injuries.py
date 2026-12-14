@@ -321,6 +321,18 @@ def parse_report_tables(tables: list[list[list[Any]]], teams: set[str], game_dat
                 if current_date == game_date and codes == target:
                     target_game_found = True
             team_value = cell("team")
+            if not team_value or team_value in {"—", "-"}:
+                # Some NBA PDF pages use a merged (colspan) team-heading cell.
+                # pdfplumber may place that heading in the Player column instead
+                # of the Team column. Recover only an exact team-name/abbreviation
+                # cell; never infer a team from a player's name or free text.
+                team_value = next(
+                    (value for value in cells
+                     if value.casefold() in {name.casefold() for name in TEAM_NAMES}
+                     or value.upper() in TEAM_CODE_ALIASES
+                     or value.upper() in set(TEAM_NAMES.values())),
+                    "",
+                )
             if team_value and team_value not in {"—", "-"}:
                 # Resolve every explicit Team cell independently. Never carry a
                 # prior team's identity forward when a non-empty cell is unknown:
