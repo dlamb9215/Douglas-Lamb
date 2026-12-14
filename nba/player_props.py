@@ -1307,8 +1307,15 @@ def render_prop_summary(result: dict[str, Any]) -> str:
     for team in (result.get("away"), result.get("home")):
         if not team:
             continue
-        lines.append(f"{team} — ALL PLAYER PROJECTIONS (PTS / REB / AST / 3PM / STL / BLK / BLK+STL / PRA)")
+        lines.append(f"{team} — PROJECTED STARTERS AND RECENT ROTATION")
         players = teams.get(team) or []
+        starters = [p for p in players if p.get("projected_starter") is True]
+        if starters:
+            lines.append("  Projected five: " + ", ".join(p.get("player", "Unknown") for p in starters[:5]))
+            sources = sorted({p.get("projected_starter_source") for p in starters if p.get("projected_starter_source")})
+            if sources:
+                lines.append("  Starter method: " + "; ".join(sources))
+        lines.append(f"{team} — ALL PLAYER PROJECTIONS (PTS / REB / AST / 3PM / STL / BLK / BLK+STL / PRA)")
         if not players:
             lines.append("  No player projections returned for this team.")
         for player in players:
@@ -1316,11 +1323,13 @@ def render_prop_summary(result: dict[str, Any]) -> str:
             def mean(stat):
                 value = (stats.get(stat) or {}).get("mean")
                 return f"{value:.1f}" if isinstance(value, (int, float)) else "n/a"
-            starter = "STARTER" if player.get("projected_starter") is True else "rotation"
+            starter = "PROJECTED STARTER" if player.get("projected_starter") is True else "rotation"
+            starts = player.get("recent_starts")
+            start_note = f" | recent starts {starts}/{player.get('recent_start_sample', 10)}" if starts is not None else ""
             minutes = player.get("projected_minutes")
             minutes_text = f"{minutes:.1f} min" if isinstance(minutes, (int, float)) else "minutes n/a"
             lines.append(
-                f"  {player.get('player', 'Unknown')} ({starter}) | {minutes_text} | "
+                f"  {player.get('player', 'Unknown')} ({starter}) | {minutes_text}{start_note} | "
                 f"PTS {mean('points')} | REB {mean('rebounds')} | AST {mean('assists')} | "
                 f"3PM {mean('threes')} | STL {mean('steals')} | BLK {mean('blocks')} | "
                 f"BLK+STL {mean('blocks_steals')} | PRA {mean('pra')}"
