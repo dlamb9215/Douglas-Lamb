@@ -251,12 +251,11 @@ jobs:
           CONFIG=nba-game-config.json
           if [ ! -s "$CONFIG" ]; then echo "No matchup config was generated; skipping props."; exit 0; fi
           if [ ! -s nba-data-readiness.json ]; then
-            echo "Player props withheld: matchup data-readiness report is missing." | tee player-prop-readiness.txt
+            echo "Matchup data-readiness report missing; player props will be withheld." | tee player-prop-readiness.txt
             exit 0
           fi
           if ! jq -e '.readiness.official_injuries == true and .readiness.confirmed_lineups == true' nba-data-readiness.json >/dev/null 2>&1; then
-            echo "Player props withheld: both official injury verification and fresh, game-specific confirmed lineups with roster-validated starters are required. No provisional player/team assignments will be published." | tee player-prop-readiness.txt
-            exit 0
+            echo "Confirmed lineup or official injury inputs are incomplete. Continue in PROVISIONAL research-only mode: infer projected starters and rotation from each player's recent game-log starts/minutes, label unknown availability, and keep every prop NOT BET ELIGIBLE." | tee player-prop-readiness.txt
           fi
           PLAYER_PROPS="$(jq -r '.player_props // true' "$CONFIG")"
           if [ "$PLAYER_PROPS" != "true" ]; then echo "Player props disabled by game_config_json."; exit 0; fi
