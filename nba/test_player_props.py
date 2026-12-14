@@ -592,6 +592,7 @@ class TestNBAPlayerProps(unittest.TestCase):
         from nba.player_props import build_provisional_matchup_projections
         injury = {
             "source": "NBA official injury report",
+            "player_statuses_verified": True,
             "report_url": "https://official.nba.com/report.pdf",
             "team_submission": {"BOS": "SUBMITTED", "ATL": "SUBMITTED"},
             "player_statuses": [],
@@ -701,6 +702,7 @@ class TestNBAPlayerProps(unittest.TestCase):
         from nba.player_props import build_provisional_matchup_projections
         injury = {
             "source": "NBA official injury report",
+            "player_statuses_verified": True,
             "report_url": "https://official.nba.com/report.pdf",
             "team_submission": {"BOS": "SUBMITTED", "ATL": "SUBMITTED"},
             "player_statuses": [],
@@ -744,6 +746,7 @@ class TestNBAPlayerProps(unittest.TestCase):
         from nba.player_props import build_provisional_matchup_projections
         injury = {
             "source": "NBA official injury report",
+            "player_statuses_verified": True,
             "report_url": "https://official.nba.gov/injury-report.pdf",
             "team_submission": {"BOS": "SUBMITTED", "ATL": "SUBMITTED"},
             "player_statuses": [],
