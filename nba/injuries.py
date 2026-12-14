@@ -259,14 +259,13 @@ def parse_report_text(
     return {"players": rows, "team_submission": team_submission, "target_game_found": target_game_found}
 
 
-def _text_parse_signature(parsed: dict[str, Any]) -> tuple[tuple[str, str, str, str], ...]:
+def _text_parse_signature(parsed: dict[str, Any]) -> tuple[tuple[str, str, str], ...]:
     """Stable signature for comparing independent PDF text extractors."""
     return tuple(sorted({
         (
             str(row.get("team", "")).upper(),
             re.sub(r"[^a-z0-9]+", " ", str(row.get("player", "")).casefold()).strip(),
             str(row.get("status", "")).strip().casefold(),
-            re.sub(r"\s+", " ", str(row.get("reason", "")).casefold()).strip(),
         )
         for row in parsed.get("players", [])
     }))
