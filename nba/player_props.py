@@ -199,7 +199,8 @@ def _get_nba_stats_json(url: str, timeout: int = 25) -> dict[str, Any]:
         with urllib.request.urlopen(request, timeout=timeout) as response:
             payload = json.loads(response.read().decode("utf-8"))
     except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
-        raise RuntimeError(f"NBA official roster request failed: {exc}") from exc    if not isinstance(payload, dict):
+        raise RuntimeError(f"NBA official roster request failed: {exc}") from exc
+    if not isinstance(payload, dict):
         raise RuntimeError("NBA official roster response was not an object")
     return payload
 
