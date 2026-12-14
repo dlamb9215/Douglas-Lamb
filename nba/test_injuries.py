@@ -278,6 +278,28 @@ Memphis Grizzlies Morant, Ja Out Injury/Illness - Left Hamstring Strain
         self.assertTrue(result["warnings"][-1].startswith("Structured PDF cells identified"))
         text_parser.assert_not_called()
 
+    def test_recovers_team_heading_from_merged_colspan_cell_on_following_page(self):
+        from nba.injuries import parse_report_tables
+        tables = [
+            [
+                ["Game Date", "Game Time", "Matchup", "Team", "Player Name", "Current Status", "Reason"],
+                ["12/14/2026", "07:00 (ET)", "TOR@CHA", "Toronto Raptors", "Barrett, RJ", "Out", "Hamstring"],
+            ],
+            [
+                ["Time (ET)", "Matchup", "Team", "Player", "Status", "Reason"],
+                ["—", "—", "—", "Charlotte Hornets", "", ""],
+                ["", "", "", "Knueppel, Kon", "Out", "Hamstring"],
+            ],
+        ]
+        result = parse_report_tables(tables, {"TOR", "CHA"}, date(2026, 12, 14))
+        self.assertTrue(result["target_game_found"])
+        self.assertTrue(result["explicit_team_rows_verified"])
+        self.assertEqual(result["team_submission"], {"TOR": "SUBMITTED", "CHA": "SUBMITTED"})
+        self.assertEqual(
+            {(row["team"], row["player"], row["status"]) for row in result["players"]},
+            {("TOR", "RJ Barrett", "Out"), ("CHA", "Kon Knueppel", "Out")},
+        )
+
     def test_structured_injury_table_requires_explicit_rows_for_both_teams(self):
         from nba.injuries import parse_report_tables
         tables = [[
