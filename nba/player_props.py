@@ -627,6 +627,8 @@ def project_player(player: dict[str, Any], games: list[dict[str, Any]], injury_s
     last5 = games[-5:]
     season_minutes = float(np.mean(minutes))
     recent_minutes = float(np.mean([g["minutes"] for g in last5]))
+    recent5_minutes_sd = float(np.std([g["minutes"] for g in last5]))
+    recent10_minutes = float(np.mean([g["minutes"] for g in recent]))
     projected_minutes = 0.65 * season_minutes + 0.35 * recent_minutes
     if confirmed_minutes is not None:
         if confirmed_minutes_sd is None or not 8 <= confirmed_minutes <= 48 or not 0 <= confirmed_minutes_sd <= 8:
@@ -716,6 +718,7 @@ def project_player(player: dict[str, Any], games: list[dict[str, Any]], injury_s
         "player_id": player["id"], "player": player["name"], "position": player.get("position"),
         "games_used": len(games), "recent_games_used": len(recent),
         "season_minutes_avg": season_minutes, "recent5_minutes_avg": recent_minutes,
+        "recent5_minutes_sd": recent5_minutes_sd, "recent10_minutes_avg": recent10_minutes,
         "projected_minutes": projected_minutes,
         "minutes_source": ("confirmed game-specific input" if confirmed_minutes is not None
                            else "projected rotation input" if projected_rotation_minutes_sd is not None
@@ -819,6 +822,61 @@ def select_best_two_props(teams):
         selected[team] = candidates[:2]
     return selected
 
+
+
+def select_protected_prop_watchlist(teams, limit_per_team=3):
+    """Return a conservative, research-only list emphasizing stable recent roles.
+
+    "Protected" is a shortlist label, not a guarantee. Require a real two-sided
+    sportsbook line, starter/rotation stability, low recent minutes dispersion,
+    and a moderate model probability. Never mark these eligible to bet.
+    """
+    watchlists = {}
+    for team, players in teams.items():
+        candidates = []
+        for player in players:
+            starts = player.get("recent_starts")
+            start_sample = player.get("recent_start_sample") or 0
+            recent_minutes = player.get("recent5_minutes_avg")
+            minutes_sd = player.get("recent5_minutes_sd")
+            stable_starter = starts is not None and start_sample >= 8 and starts >= 6
+            stable_rotation = (
+                isinstance(recent_minutes, (int, float)) and recent_minutes >= 28
+                and isinstance(minutes_sd, (int, float)) and minutes_sd <= 5.0
+            )
+            if not (stable_starter or stable_rotation):
+                continue
+            for stat, projection in player.get("projections", {}).items():
+                line = projection.get("line")
+                market = projection.get("market") or {}
+                try:
+                    line = float(line)
+                    over_p = float(projection.get("over_probability"))
+                    under_p = float(projection.get("under_probability"))
+                except (TypeError, ValueError):
+                    continue
+                if line <= 0 or not (0 < over_p < 100 and 0 < under_p < 100):
+                    continue
+                for side, probability, odds_key in (("OVER", over_p, "over_odds"), ("UNDER", under_p, "under_odds")):
+                    # Conservative threshold avoids extreme/un-calibrated model claims.
+                    if not 62.0 <= probability <= 85.0:
+                        continue
+                    candidates.append({
+                        "team": team, "player": player.get("player"), "stat": stat.upper(),
+                        "side": side, "line": line, "line_type": "sportsbook",
+                        "model_probability": probability, "odds": market.get(odds_key),
+                        "book": market.get("book") or market.get("source"),
+                        "projected_minutes": player.get("projected_minutes"),
+                        "recent_starts": starts, "recent_start_sample": start_sample,
+                        "recent5_minutes_avg": recent_minutes,
+                        "recent5_minutes_sd": minutes_sd,
+                        "role_stability": "stable recent starter" if stable_starter else "stable high-minute rotation",
+                        "bet_eligible": False,
+                        "ranking_basis": "ESPN recent role/minutes stability plus sportsbook line; research-only",
+                    })
+        candidates.sort(key=lambda row: row["model_probability"], reverse=True)
+        watchlists[team] = candidates[:limit_per_team]
+    return watchlists
 
 
 def select_provisional_prop_watchlist(teams, limit_per_team=4):
@@ -1265,7 +1323,8 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
         "season": season, "trials_per_player": trials,
         "source": "NBA official roster and NBA Stats historical player game logs",
         "injury_report_source": injury_source, "injury_report_url": injury_url,
-        "projected_lineup_source": projected_lineups.get("source") if projected_lineups else "automatic recent game-log starter-frequency and rotation-minutes model",
+        "primary_player_data_source": "ESPN team rosters, ESPN athlete game logs, ESPN scoreboard/event team identity and ESPN injury/lineup feeds where available; NBA official injury report used as a safety cross-check",
+        "projected_lineup_source": projected_lineups.get("source") if projected_lineups else "ESPN recent game-log starter-frequency and rotation-minutes model",
         "projected_lineup_timestamp": projected_lineups.get("projected_at") if projected_lineups else None,
         "projected_lineup_method": "last 10 games start frequency when supplied by provider; otherwise last 5 game minutes hierarchy; player projections use recent/season rates and projected rotation minutes",
         "retrieved_at": datetime.now(timezone.utc).isoformat(),
@@ -1273,6 +1332,8 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
         "best_two_props_by_team": select_best_two_props(teams),
         "provisional_prop_watchlist_by_team": select_provisional_prop_watchlist(teams),
         "top_provisional_props_by_team": select_provisional_prop_watchlist(teams),
+        "protected_props_by_team": select_protected_prop_watchlist(teams),
+        "protected_props_note": "Protected props are a conservative research-only shortlist requiring stable recent starts or minutes, a sportsbook line, and 62–85% model probability. They are not guarantees and remain NOT BET ELIGIBLE until all official lineup, injury, and market checks pass.",
         "prop_ranking_note": "top_provisional_props_by_team contains the four highest-probability research-only prop sides per team, using a verified sportsbook line when supplied or an explicitly labeled model-reference line otherwise; never betting eligible.",
         "warnings": warnings,
         "limitations": [
@@ -1296,6 +1357,18 @@ def render_prop_summary(result: dict[str, Any]) -> str:
     ]
     provisional = result.get("bet_eligible") is not True
     if provisional:
+        protected = result.get("protected_props_by_team") or {}
+        if any(protected.values()):
+            lines.extend(["PROTECTED PROPS — STABLE RECENT ROLE SHORTLIST (RESEARCH ONLY)", ""])
+            for team in (result.get("away"), result.get("home")):
+                for item in protected.get(team, []):
+                    lines.append(
+                        f"  {team} | {item.get('player')} | {item.get('stat')} {item.get('side')} {item.get('line')} "
+                        f"| {item.get('model_probability'):.1f}% | {item.get('role_stability')} "
+                        f"| recent 5-game minutes {item.get('recent5_minutes_avg'):.1f} ± {item.get('recent5_minutes_sd'):.1f} "
+                        f"| NOT BET ELIGIBLE"
+                    )
+            lines.append("")
         lines.extend([
             "PROVISIONAL RESEARCH ONLY — projected-lineup estimates, not confirmed betting picks.",
             "Projected starters and minutes are estimates; verify official availability before wagering.",
