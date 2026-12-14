@@ -259,8 +259,17 @@ def parse_report_text(
     return {"players": rows, "team_submission": team_submission, "target_game_found": target_game_found}
 
 def parse_report_tables(tables: list[list[list[Any]]], teams: set[str], game_date: date) -> dict[str, Any]:
-    """Parse official NBA PDF table cells without relying on fragile text order."""
+    """Parse official NBA PDF tables, including split headers and merged team cells.
+
+    The NBA report is frequently extracted as separate table fragments. Header
+    labels may span multiple rows, and a merged team heading may appear in the
+    Player column. Only exact team names/codes are accepted; unknown nonblank
+    team cells clear the current team so a player's row cannot inherit a
+    potentially incorrect team.
+    """
     target = {TEAM_CODE_ALIASES.get(code.upper(), code.upper()) for code in teams}
+    known_codes = set(TEAM_NAMES.values())
+    known_names = {name.casefold(): code for name, code in TEAM_NAMES.items()}
     rows: list[dict[str, str]] = []
     submissions: dict[str, str] = {}
     current_date: date | None = None
@@ -273,39 +282,61 @@ def parse_report_tables(tables: list[list[list[Any]]], teams: set[str], game_dat
         return re.sub(r"\s+", " ", str(value or "")).strip()
 
     def parse_day(value: str) -> date | None:
+        match = re.search(r"\b(\d{1,2}/\d{1,2}/\d{4}|\d{4}-\d{2}-\d{2})\b", value)
+        if not match:
+            return None
         for fmt in ("%m/%d/%Y", "%Y-%m-%d"):
             try:
-                return datetime.strptime(value, fmt).date()
+                return datetime.strptime(match.group(1), fmt).date()
             except ValueError:
                 pass
         return None
 
+    def header_map(cells: list[str]) -> dict[str, int]:
+        result: dict[str, int] = {}
+        for idx, value in enumerate(cells):
+            token = value.casefold().strip()
+            if token in {"date", "game date", "game_date", "report date"} or token.startswith("game date"):
+                result["date"] = idx
+            elif "matchup" in token or token == "game":
+                result["matchup"] = idx
+            elif token == "team" or token.startswith("team "):
+                result["team"] = idx
+            elif "player" in token or token in {"athlete", "player name"}:
+                result["player"] = idx
+            elif "status" in token or "designation" in token:
+                result["status"] = idx
+            elif "reason" in token or "injury" in token or "illness" in token:
+                result["reason"] = idx
+        return result
+
     for table in tables:
         header: dict[str, int] | None = None
+        pending_headers: list[list[str]] = []
         for raw_row in table or []:
             cells = [clean(cell) for cell in (raw_row or [])]
-            folded = [cell.casefold() for cell in cells]
             if not any(cells):
                 continue
-            if any("matchup" in cell for cell in folded) and any("team" in cell for cell in folded) and any("player" in cell for cell in folded) and any("status" in cell for cell in folded):
-                header = {}
-                for idx, cell in enumerate(folded):
-                    if cell in {"date", "game date", "game_date"}: header["date"] = idx
-                    elif "matchup" in cell or cell == "game": header["matchup"] = idx
-                    elif cell == "team": header["team"] = idx
-                    elif "player" in cell: header["player"] = idx
-                    elif "status" in cell: header["status"] = idx
-                    elif "reason" in cell or "injury" in cell: header["reason"] = idx
-                # Several official NBA PDF pages omit a repeated Game Date column
-                # and instead carry only the report's game-time/matchup table. For
-                # those tables, use the requested game date as the page-level date
-                # anchor; the exact matchup check below still prevents importing
-                # rows from another game.
+
+            # Header labels occasionally wrap onto a second extracted row.
+            pending_headers.append(cells)
+            pending_headers = pending_headers[-3:]
+            width = max((len(row) for row in pending_headers), default=0)
+            combined = [
+                " ".join(row[idx] for row in pending_headers if idx < len(row) and row[idx])
+                for idx in range(width)
+            ]
+            candidate_header = header_map(combined)
+            if {"matchup", "team", "player", "status"}.issubset(candidate_header):
+                header = candidate_header
+                pending_headers = []
                 if "date" not in header and current_date is None:
                     current_date = game_date
                 continue
+
             if header is None:
                 continue
+
             def cell(key: str) -> str:
                 idx = header.get(key, -1)
                 return cells[idx] if 0 <= idx < len(cells) else ""
@@ -313,62 +344,89 @@ def parse_report_tables(tables: list[list[list[Any]]], teams: set[str], game_dat
             day_value = parse_day(cell("date"))
             if day_value:
                 current_date = day_value
-            matchup_value = cell("matchup").upper().replace(" ", "")
-            if re.fullmatch(r"[A-Z]{2,4}@[A-Z]{2,4}", matchup_value):
-                codes = {TEAM_CODE_ALIASES.get(code, code) for code in matchup_value.split("@")}
+
+            matchup_value = re.sub(r"\s+", "", cell("matchup").upper())
+            matchup_match = re.search(r"([A-Z]{2,4})@([A-Z]{2,4})", matchup_value)
+            if matchup_match:
+                codes = {
+                    TEAM_CODE_ALIASES.get(matchup_match.group(1), matchup_match.group(1)),
+                    TEAM_CODE_ALIASES.get(matchup_match.group(2), matchup_match.group(2)),
+                }
                 current_matchup = codes
                 current_team = None
                 if current_date == game_date and codes == target:
                     target_game_found = True
+
             team_value = cell("team")
-            if not team_value or team_value in {"—", "-"}:
-                # Some NBA PDF pages use a merged (colspan) team-heading cell.
-                # pdfplumber may place that heading in the Player column instead
-                # of the Team column. Recover only an exact team-name/abbreviation
-                # cell; never infer a team from a player's name or free text.
+            if not team_value or team_value in {"—", "-", "–"}:
+                # Colspan team headings are sometimes emitted in another cell.
                 team_value = next(
                     (value for value in cells
-                     if value.casefold() in {name.casefold() for name in TEAM_NAMES}
+                     if value.casefold() in known_names
                      or value.upper() in TEAM_CODE_ALIASES
-                     or value.upper() in set(TEAM_NAMES.values())),
+                     or value.upper() in known_codes),
                     "",
                 )
-            if team_value and team_value not in {"—", "-"}:
-                # Resolve every explicit Team cell independently. Never carry a
-                # prior team's identity forward when a non-empty cell is unknown:
-                # that can silently attach a player's row to the previous team.
-                current_team = next(
-                    (TEAM_NAMES[name] for name in TEAM_NAMES_SORTED
-                     if name.casefold() == team_value.casefold()),
-                    None,
-                )
-                if current_team is None:
+
+            if team_value and team_value not in {"—", "-", "–"}:
+                resolved = known_names.get(team_value.casefold())
+                if resolved is None:
                     code = TEAM_CODE_ALIASES.get(team_value.upper(), team_value.upper())
-                    current_team = code if code in set(TEAM_NAMES.values()) else None
-            if current_date == game_date and current_matchup == target and current_team in target:
-                explicit_team_rows.add(current_team)
+                    resolved = code if code in known_codes else None
+                current_team = resolved
+                if current_date == game_date and current_matchup == target and current_team in target:
+                    explicit_team_rows.add(current_team)
+                    submissions.setdefault(current_team, "SUBMITTED")
+
             if current_date != game_date or current_matchup != target:
                 continue
-            if "NOT YET SUBMITTED" in " ".join(cells).upper():
+
+            joined = " ".join(cells).upper()
+            if "NOT YET SUBMITTED" in joined:
                 if current_team in target:
                     submissions[current_team] = "NOT YET SUBMITTED"
                 continue
-            player_value, status_value, reason_value = cell("player"), cell("status"), cell("reason")
-            if not player_value or player_value in {"—", "-"} or not status_value:
+
+            player_value = cell("player")
+            status_value = cell("status")
+            reason_value = cell("reason")
+            if not player_value or player_value in {"—", "-", "–"} or not status_value:
                 continue
-            status_match = re.match(r"^(Available|Out|Questionable|Doubtful|Probable)\b", status_value, re.I)
+            status_match = re.match(
+                r"^(Available|Out|Questionable|Doubtful|Probable)\b",
+                status_value,
+                re.I,
+            )
             if not status_match or current_team not in target:
                 continue
+
             name_parts = player_value.split(",", 1)
-            player = (name_parts[1].strip() + " " + name_parts[0].strip()) if len(name_parts) == 2 else player_value
-            rows.append({"team": current_team, "player": player, "status": status_match.group(1).title(), "reason": reason_value})
+            player = (
+                name_parts[1].strip() + " " + name_parts[0].strip()
+                if len(name_parts) == 2 else player_value
+            )
+            rows.append({
+                "team": current_team,
+                "player": player,
+                "status": status_match.group(1).title(),
+                "reason": reason_value,
+            })
 
     if target_game_found:
         for code in target:
             submissions.setdefault(code, "SUBMITTED")
-    rows = [row for row in rows if submissions.get(row["team"]) == "SUBMITTED"]
+
+    rows = [
+        row for row in rows
+        if submissions.get(row["team"]) == "SUBMITTED"
+    ]
+    # The same page can be extracted under several pdfplumber table strategies.
+    unique_rows = {
+        (row["team"], row["player"].casefold(), row["status"], row["reason"].casefold()): row
+        for row in rows
+    }
     return {
-        "players": rows,
+        "players": list(unique_rows.values()),
         "team_submission": submissions,
         "target_game_found": target_game_found,
         "explicit_team_rows_verified": target_game_found and explicit_team_rows == target,
