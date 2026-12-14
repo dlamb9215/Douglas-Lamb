@@ -1125,7 +1125,7 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
         injury_source = injury.get("source", "unknown")
         injury_url = injury.get("report_url")
         if injury_source == "NBA official injury report":
-            injury_rows_verified = injury.get("player_statuses_verified") is not False
+            injury_rows_verified = injury.get("player_statuses_verified") is True
             if not injury_rows_verified:
                 warnings.append(
                     "Official injury PDF player rows were not structurally verified; "
