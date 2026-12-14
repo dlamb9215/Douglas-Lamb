@@ -26,12 +26,12 @@ on:
       home:
         description: Home team abbreviation
         required: true
-        default: "CHA"
+        default: "IND"
         type: string
       away:
         description: Away team abbreviation
         required: true
-        default: "TOR"
+        default: "POR"
         type: string
       spread:
         description: Home spread, e.g. -3.5; blank to skip
@@ -56,7 +56,7 @@ on:
       game_date:
         description: Matchup date YYYY-MM-DD
         required: true
-        default: "2026-12-14"
+        default: "2026-12-17"
         type: string
       game_config_json:
         description: 'JSON config. Optional projected_lineups_json: source, projected_at (ISO-8601), teams with projected starters/rotation and minutes; estimates remain provisional. confirmed_lineups_json is separate and must be official, fresh, and confirmed to unlock eligibility. Without confirmed inputs, props are research-only.'
@@ -251,10 +251,12 @@ jobs:
           CONFIG=nba-game-config.json
           if [ ! -s "$CONFIG" ]; then echo "No matchup config was generated; skipping props."; exit 0; fi
           if [ ! -s nba-data-readiness.json ]; then
-            echo "Player data-readiness report missing; provisional output will be explicitly marked." | tee player-prop-readiness.txt
+            echo "Player props withheld: matchup data-readiness report is missing." | tee player-prop-readiness.txt
+            exit 0
           fi
-          if ! jq -e '.readiness.official_injuries == true' nba-data-readiness.json >/dev/null 2>&1; then
-            echo "Official injury data incomplete: continue with roster-based provisional props; only verified OUT players are excluded. All props remain research-only." | tee player-prop-readiness.txt
+          if ! jq -e '.readiness.official_injuries == true and .readiness.confirmed_lineups == true' nba-data-readiness.json >/dev/null 2>&1; then
+            echo "Player props withheld: both official injury verification and fresh, game-specific confirmed lineups with roster-validated starters are required. No provisional player/team assignments will be published." | tee player-prop-readiness.txt
+            exit 0
           fi
           PLAYER_PROPS="$(jq -r '.player_props // true' "$CONFIG")"
           if [ "$PLAYER_PROPS" != "true" ]; then echo "Player props disabled by game_config_json."; exit 0; fi
