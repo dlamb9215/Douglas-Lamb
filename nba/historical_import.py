@@ -34,7 +34,7 @@ def discover_files():
     if not chosen: raise RuntimeError("No NBA player game-log CSV exports were found at the public source.")
     return [{"season":s,"as_of":v[0],"url":v[1]} for s,v in sorted(chosen.items())]
 
-def import_logs(output_dir="nba/data", as_of=None):
+def import_logs(output_dir="nba/data", as_of=None, min_player_games=1000, min_team_games=100):
     cutoff=date.fromisoformat(as_of) if as_of else date.today()
     out=Path(output_dir); out.mkdir(parents=True,exist_ok=True)
     player_path=out/"historical_player_games.csv"
@@ -92,7 +92,7 @@ def import_logs(output_dir="nba/data", as_of=None):
         team_games.append({"game_date":gd,"team":team,"opponent":opp,"is_home":"",
             "points_for":round(sum(r["points"] for r in rows),2),
             "points_against":round(sum(r["points"] for r in grouped[(gd,opp)]),2)})
-    if len(player_rows)<1000 or len(team_games)<100:
+    if len(player_rows)<min_player_games or len(team_games)<min_team_games:
         raise RuntimeError(f"Historical import failed quality floor: {len(player_rows)} player-games, {len(team_games)} team-games.")
     def write_csv(path,fields,rows):
         with path.open("w",newline="",encoding="utf-8") as f:
