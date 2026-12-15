@@ -19,14 +19,15 @@ class HistoricalImportTests(unittest.TestCase):
                 players=list(csv.DictReader(handle))
             with (Path(d)/"historical_team_games.csv").open() as handle:
                 teams=list(csv.DictReader(handle))
-            self.assertEqual(result["player_games"],3)
-            self.assertEqual(len(players),3)
-            self.assertEqual(len(teams),2)
+            self.assertEqual(result["player_games"],5)
+            self.assertEqual(len(players),5)
+            self.assertEqual(len(teams),4)
             bos=next(x for x in teams if x["team"]=="BOS")
             self.assertEqual(float(bos["points_for"]),30)
             self.assertEqual(float(bos["points_against"]),15)
             self.assertEqual(bos["is_home"],"")
             self.assertIn("home_away_splits",result)
+            self.assertIn("GS",{x["team"] for x in teams})
     def test_future_rows_excluded(self):
         listing=[{"name":"NBA_players_game_log_2025-26_as_of_2026-12-15.csv","download_url":"https://example.test/log.csv"}]
         rows=["Date,Player,ID,Team,Opp,Pos,Season,Points,Rebounds,Assists,Minutes"]
