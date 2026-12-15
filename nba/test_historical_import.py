@@ -5,7 +5,7 @@ from nba.historical_import import import_logs
 
 class HistoricalImportTests(unittest.TestCase):
     def test_import_normalizes_player_and_team_games_without_home_guess(self):
-        listing=[{"name":"NBA_players_game_log_2025-26_as_of_2026-12-15.csv","download_url":"https://example.test/log.csv"}]
+        readme="[NBA game log](csv/NBA_players_game_log_2025-26_as_of_2026-12-15.csv)"
         rows=[
           "Date,Player,ID,Team,Opp,Pos,Season,Points,Rebounds,Assists,Minutes",
           "2026-01-01,Player A,1,BOS,NYK,PG,2025-26,20,5,6,30",
@@ -17,7 +17,7 @@ class HistoricalImportTests(unittest.TestCase):
         ]
         csv_text="\n".join(rows)+"\n"
         def fake_get(url):
-            if url.endswith("/contents/NBA/csv"): return json.dumps(listing).encode()
+            if url.endswith("/NBA/README.md"): return readme.encode()
             return csv_text.encode()
         with tempfile.TemporaryDirectory() as d, patch("nba.historical_import._get",side_effect=fake_get):
             result=import_logs(d,"2026-12-15",min_player_games=2,min_team_games=2)
