@@ -63,7 +63,7 @@ def import_logs(output_dir="nba/data", as_of=None, min_player_games=1000, min_te
             try:
                 values={k:float(row[k]) for k in ("Minutes","Points","Rebounds","Assists")}
             except (TypeError,ValueError): continue
-            if any(v<0 for v in values.values()) or values["Minutes"]>70: continue
+            if any(v<0 for v in values.values()) or values["Minutes"]<=0 or values["Minutes"]>70: continue
             pid=(row.get("ID") or "").strip()
             identity=(game_date.isoformat(),pid or name.casefold(),team)
             record={"game_date":game_date.isoformat(),"player":name,"team":team,
