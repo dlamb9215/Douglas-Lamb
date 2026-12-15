@@ -36,15 +36,16 @@ filenames, dates, row counts, and limitations in
 ```bash
 python -m nba.historical_import --output-dir nba/data
 python -m nba.historical_edges
-python -m unittest -v nba.test_historical_import nba.test_historical_edges nba.test_historical_player_profiles
+python -m nba.historical_backtest
+python -m unittest -v nba.test_historical_import nba.test_historical_edges nba.test_historical_backtest nba.test_historical_player_profiles
 ```
 
-Output: `nba/historical_edges.json`. Missing data produces an explicit
+Outputs: `nba/historical_edges.json` and `nba/historical_backtest.json`. The walk-forward backtest reports team score/margin and player-stat forecast errors against simple baselines. Missing data produces an explicit
 `no_historical_team_data` status; no synthetic records are created.
 
 ## Betting safeguards
 
-- These game logs do not contain historical sportsbook lines or odds. They
+- The walk-forward report evaluates forecast error only; it does not use same-day or future rows. It must be reviewed before any model adjustment is enabled.\n- These game logs do not contain historical sportsbook lines or odds. They
   cannot establish historical over/under hit rates, closing-line value, or ROI.
 - Player game logs are descriptive context only. They do not alter projected
   player-prop probabilities.
