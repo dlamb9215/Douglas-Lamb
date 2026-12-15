@@ -13,6 +13,7 @@ class HistoricalImportTests(unittest.TestCase):
           "2026-01-01,Player C,3,NYK,BOS,PG,2025-26,15,4,4,30",
           "2026-01-02,Player D,4,GSW,NOP,PG,2025-26,12,3,5,25",
           "2026-01-02,Player E,5,NOP,GSW,C,2025-26,8,7,1,22",
+          "2026-01-02,DNP Player,6,GSW,NOP,PG,2025-26,0,0,0,0",
         ]
         csv_text="\\n".join(rows)+"\\n"
         def fake_get(url):
