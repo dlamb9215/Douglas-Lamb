@@ -34,13 +34,13 @@ class HistoricalImportTests(unittest.TestCase):
             self.assertEqual(bos["is_home"],"")
             self.assertIn("GS",{x["team"] for x in teams})
     def test_future_rows_excluded(self):
-        listing=[{"name":"NBA_players_game_log_2025-26_as_of_2026-12-15.csv","download_url":"https://example.test/log.csv"}]
+        readme="[NBA game log](csv/NBA_players_game_log_2025-26_as_of_2026-12-15.csv)"
         rows=["Date,Player,ID,Team,Opp,Pos,Season,Points,Rebounds,Assists,Minutes"]
         for i in range(1100):
             rows.append(f"2026-12-16,P{i},{i},BOS,NYK,PG,2025-26,1,1,1,1")
             rows.append(f"2026-12-16,Q{i},{i+2000},NYK,BOS,PG,2025-26,1,1,1,1")
         def fake_get(url):
-            if url.endswith("/contents/NBA/csv"): return json.dumps(listing).encode()
+            if url.endswith("/NBA/README.md"): return readme.encode()
             return ("\n".join(rows)+"\n").encode()
         with tempfile.TemporaryDirectory() as d, patch("nba.historical_import._get",side_effect=fake_get):
             with self.assertRaises(RuntimeError):
