@@ -1535,6 +1535,8 @@ def main():
         result = build_matchup_player_projections(
             args.home, args.away, game_day, args.season, args.trials, args.seed, lines, lineups
         )
+    from nba.historical_edges import attach_player_profiles
+    result = attach_player_profiles(result)
     result["player_prop_odds"] = odds_metadata
     if odds_metadata.get("status") != "available":
         result.setdefault("warnings", []).append(
