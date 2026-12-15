@@ -113,7 +113,7 @@ def import_logs(output_dir="nba/data", as_of=None, min_player_games=1000, min_te
         "Source is provided for personal research; review upstream terms before redistribution or commercial use.",
         "No sportsbook lines or odds are included; this cannot calculate historical line-hit rate, CLV, or ROI.",
         "Team totals are derived by summing player box-score points; games missing either team's player rows are omitted."]}
-    (out/"historical_source_manifest.json").write_text(json.dumps(manifest,indent=2)+"\\n",encoding="utf-8")
+    (out/"historical_source_manifest.json").write_text(json.dumps(manifest,indent=2)+"\n",encoding="utf-8")
     return manifest
 
 def main():
