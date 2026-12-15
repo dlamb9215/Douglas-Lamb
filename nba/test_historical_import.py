@@ -5,9 +5,7 @@ from nba.historical_import import import_logs
 
 class HistoricalImportTests(unittest.TestCase):
     def test_import_normalizes_player_and_team_games_without_home_guess(self):
-        listing=[
-          {"name":"NBA_players_game_log_2025-26_as_of_2026-12-15.csv","download_url":"https://example.test/log.csv"}
-        ]
+        listing=[{"name":"NBA_players_game_log_2025-26_as_of_2026-12-15.csv","download_url":"https://example.test/log.csv"}]
         csv_text=("Date,Player,ID,Team,Opp,Pos,Season,Points,Rebounds,Assists,Minutes\\n"
           "2026-01-01,Player A,1,BOS,NYK,PG,2025-26,20,5,6,30\\n"
           "2026-01-01,Player B,2,BOS,NYK,SG,2025-26,10,2,3,20\\n"
@@ -16,9 +14,11 @@ class HistoricalImportTests(unittest.TestCase):
             if url.endswith("/contents/NBA/csv"): return json.dumps(listing).encode()
             return csv_text.encode()
         with tempfile.TemporaryDirectory() as d, patch("nba.historical_import._get",side_effect=fake_get):
-            result=import_logs(d,"2026-12-15")
-            players=list(csv.DictReader((Path(d)/"historical_player_games.csv").open()))
-            teams=list(csv.DictReader((Path(d)/"historical_team_games.csv").open()))
+            result=import_logs(d,"2026-12-15",min_player_games=2,min_team_games=2)
+            with (Path(d)/"historical_player_games.csv").open() as handle:
+                players=list(csv.DictReader(handle))
+            with (Path(d)/"historical_team_games.csv").open() as handle:
+                teams=list(csv.DictReader(handle))
             self.assertEqual(result["player_games"],3)
             self.assertEqual(len(players),3)
             self.assertEqual(len(teams),2)
@@ -37,7 +37,7 @@ class HistoricalImportTests(unittest.TestCase):
             if url.endswith("/contents/NBA/csv"): return json.dumps(listing).encode()
             return ("\\n".join(rows)+"\\n").encode()
         with tempfile.TemporaryDirectory() as d, patch("nba.historical_import._get",side_effect=fake_get):
-            with self.assertRaises(RuntimeError): import_logs(d,"2026-12-15")
-            path=Path(d)/"historical_player_games.csv"
-            self.assertFalse(path.exists())
+            with self.assertRaises(RuntimeError):
+                import_logs(d,"2026-12-15",min_player_games=1,min_team_games=1)
+            self.assertFalse((Path(d)/"historical_player_games.csv").exists())
 if __name__=="__main__": unittest.main()
