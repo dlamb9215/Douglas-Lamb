@@ -72,7 +72,7 @@ def build(team_csv="nba/data/historical_team_games.csv",
     for r in player_rows:
         vals={k:_num(r,k) for k in ("minutes","points","rebounds","assists")}
         if any(v is None for v in vals.values()): continue
-        by_player[(r["player"].strip().casefold(),r["team"].strip().upper())].append({**r,**vals})
+        by_player[(_name_key(r["player"]),r["team"].strip().upper())].append({**r,**vals})
     players={}
     for (name,team),rows in by_player.items():
         rows.sort(key=lambda x:x["game_date"],reverse=True)
