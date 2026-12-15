@@ -15,7 +15,7 @@ class HistoricalImportTests(unittest.TestCase):
           "2026-01-02,Player E,5,NOP,GSW,C,2025-26,8,7,1,22",
           "2026-01-02,DNP Player,6,GSW,NOP,PG,2025-26,0,0,0,0",
         ]
-        csv_text="\\n".join(rows)+"\\n"
+        csv_text="\n".join(rows)+"\n"
         def fake_get(url):
             if url.endswith("/contents/NBA/csv"): return json.dumps(listing).encode()
             return csv_text.encode()
@@ -41,7 +41,7 @@ class HistoricalImportTests(unittest.TestCase):
             rows.append(f"2026-12-16,Q{i},{i+2000},NYK,BOS,PG,2025-26,1,1,1,1")
         def fake_get(url):
             if url.endswith("/contents/NBA/csv"): return json.dumps(listing).encode()
-            return ("\\n".join(rows)+"\\n").encode()
+            return ("\n".join(rows)+"\n").encode()
         with tempfile.TemporaryDirectory() as d, patch("nba.historical_import._get",side_effect=fake_get):
             with self.assertRaises(RuntimeError):
                 import_logs(d,"2026-12-15",min_player_games=1,min_team_games=1)
