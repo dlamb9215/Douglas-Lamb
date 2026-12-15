@@ -89,6 +89,25 @@ jobs:
         run: |
           test -s nba/team_stats.json
           python -m nba.data_quality --data nba/team_stats.json --max-age-hours 72
+      - name: Run deterministic NBA matchup smoke test
+        if: github.event_name != 'workflow_dispatch'
+        run: |
+          set -euo pipefail
+          python -m nba.simulator --home CHA --away LAC --trials 100000 --seed 42 --json-output nba-smoke-results.json | tee nba-smoke-results.txt
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p = json.loads(Path("nba-smoke-results.json").read_text(encoding="utf-8"))
+          assert p.get("home_team") == "CHA", f"wrong home team: {p.get('home_team')}"
+          assert p.get("away_team") == "LAC", f"wrong away team: {p.get('away_team')}"
+          result = p.get("result", {})
+          assert int(result.get("trials", 0)) >= 100000, "smoke run did not complete 100,000 trials"
+          for key in ("home_win", "away_win", "home_cover", "away_cover", "over", "under"):
+              if key in result:
+                  value = float(result[key])
+                  assert 0 <= value <= 100, f"{key} outside probability range: {value}"
+          print("NBA SMOKE TEST PASSED: CHA home vs LAC away; 100,000+ trials; output identity and probability ranges verified.")
+          PY
       - name: Build multi-source NBA data readiness report
         if: github.event_name == 'workflow_dispatch'
         env:
