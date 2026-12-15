@@ -1,7 +1,6 @@
 # Historical edge engine (no paid API key)
 
-The GitHub Actions workflow now imports public NBA player game logs automatically,
-then builds the local historical feature file. No paid API key is required.
+The GitHub Actions workflow imports public NBA player game logs automatically on pushes, manual simulator launches, and a daily scheduled refresh, then builds the local historical feature file. No paid API key is required.
 
 ## Automatic data source
 
