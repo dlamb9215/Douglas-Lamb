@@ -34,7 +34,7 @@ def discover_files():
     chosen={}
     for match in PATTERN.finditer(readme):
         season,stamp=match.groups()
-        if season not in chosen or stamp>chosen[season]:
+        if season not in chosen or stamp>chosen[season][0]:
             filename=match.group(0)
             chosen[season]=(stamp,RAW+"NBA/csv/"+filename)
     if not chosen: raise RuntimeError("No NBA player game-log CSV exports were found in the public README.")
