@@ -1369,7 +1369,7 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
             ("Projected minutes are supplied rotation estimates, not confirmed game-specific rotations."
              if projected_lineups else "Projected starters and rotations are estimated from each player’s recent 10-game starts and last 5-game minutes; provider start-status gaps use a labeled minutes-rank proxy, not official confirmation."),
             "Over/under probabilities are calculated from player simulation draws at a verified sportsbook line when available; otherwise they use a clearly labeled model-reference line rounded to the nearest half point, not a sportsbook quote.",
-            "Questionable and Doubtful players remain included as provisional scenarios; only verified Out players are excluded. Recheck the latest official report before betting."
+            "Players listed Out, Questionable, or Doubtful in the roster-validated injury feed are excluded. Players absent from that feed still have unconfirmed availability; verify the official report and starting lineup before betting."
         ]
     }
 
