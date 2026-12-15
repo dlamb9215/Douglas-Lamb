@@ -21,6 +21,8 @@ on:
       - "!nba/ledger/**"
       - "betting_engine/**"
       - ".github/workflows/run_nba_simulator.yml"
+  schedule:
+    - cron: "23 12 * * *"
   workflow_dispatch:
     inputs:
       home:
