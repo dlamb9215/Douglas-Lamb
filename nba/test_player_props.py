@@ -879,5 +879,60 @@ class TestNBAPlayerProps(unittest.TestCase):
         games = [{"minutes": 30, "points": 20, "rebounds": 5, "assists": 6} for _ in range(8)]
         self.assertIsNone(project_player(player, games, "out"))
 
+    def test_roster_validated_espn_fallback_emits_model_reference_props_and_excludes_injured(self):
+        from unittest.mock import patch
+        from nba.player_props import build_provisional_matchup_projections
+        injury = {
+            "source": "NBA official injury report",
+            "player_statuses_verified": False,
+            "report_url": "https://official.nba.com/report.pdf",
+            "team_submission": {"BOS": "SUBMITTED", "ATL": "SUBMITTED"},
+            "player_statuses": [],
+            "warnings": ["official rows not structurally verified"],
+        }
+        rosters = {
+            "BOS": [
+                {"id": "1001", "name": "Boston Active", "active": True},
+                {"id": "1002", "name": "Boston Questionable", "active": True},
+            ],
+            "ATL": [
+                {"id": "2001", "name": "Atlanta Active", "active": True},
+                {"id": "2002", "name": "Atlanta Out", "active": True},
+            ],
+        }
+        fallback = {
+            "source": "ESPN public injury feed (third-party fallback; not the official NBA report)",
+            "report_url": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/injuries",
+            "player_statuses": [
+                {"team": "BOS", "player": "Boston Questionable", "status": "Questionable"},
+                {"team": "ATL", "player": "Atlanta Out", "status": "Out"},
+            ],
+            "warnings": [],
+        }
+        games = [
+            {"date": f"2026-12-{i:02d}", "minutes": 30, "points": 20 + i % 3,
+             "rebounds": 5, "assists": 4, "threes": 2, "steals": 1, "blocks": 1}
+            for i in range(1, 11)
+        ]
+        with (
+            patch("nba.player_props.fetch_official_injuries", return_value=injury),
+            patch("nba.player_props.fetch_projection_roster", side_effect=lambda team, season=2027: rosters[team]),
+            patch("nba.injuries._espn_injury_fallback", return_value=fallback),
+            patch("nba.player_props.fetch_player_gamelog", return_value=games),
+        ):
+            result = build_provisional_matchup_projections("BOS", "ATL", date(2026, 12, 16), trials=2000)
+        self.assertFalse(result["bet_eligible"])
+        self.assertEqual([p["player"] for p in result["teams"]["BOS"]], ["Boston Active"])
+        self.assertEqual([p["player"] for p in result["teams"]["ATL"]], ["Atlanta Active"])
+        self.assertTrue(result["top_provisional_props_by_team"]["BOS"])
+        self.assertTrue(result["top_provisional_props_by_team"]["ATL"])
+        for team in ("BOS", "ATL"):
+            self.assertTrue(all(
+                item["line_type"] == "model_reference"
+                and item["bet_eligible"] is False
+                for item in result["top_provisional_props_by_team"][team]
+            ))
+
+
 if __name__ == "__main__":
     unittest.main()
