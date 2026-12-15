@@ -1,0 +1,100 @@
+"""Free, offline NBA historical-edge engine.
+
+Input CSVs are user-supplied/downloaded public game logs; no API key or network
+request is required. No data is fabricated: missing files produce a clear
+not-ready report. Historical features are shrunk toward zero and capped before
+they can influence the team simulation.
+"""
+from __future__ import annotations
+import argparse, csv, json
+from collections import defaultdict
+from datetime import date
+from pathlib import Path
+from statistics import mean
+
+TEAM_FIELDS={"game_date","team","opponent","is_home","points_for","points_against"}
+PLAYER_FIELDS={"game_date","player","team","minutes","points","rebounds","assists"}
+
+def _read(path, required):
+    p=Path(path)
+    if not p.exists(): return []
+    with p.open(newline="",encoding="utf-8-sig") as f:
+        reader=csv.DictReader(f)
+        missing=required-set(reader.fieldnames or [])
+        if missing: raise ValueError(f"{p}: missing columns: {', '.join(sorted(missing))}")
+        rows=[]
+        for n,row in enumerate(reader,2):
+            try:
+                date.fromisoformat(row["game_date"][:10])
+                rows.append(row)
+            except Exception as exc: raise ValueError(f"{p}:{n}: invalid game_date") from exc
+    return rows
+
+def _num(row,key):
+    try: return float(row.get(key,""))
+    except (TypeError,ValueError): return None
+
+def build(team_csv="nba/data/historical_team_games.csv",
+          player_csv="nba/data/historical_player_games.csv",
+          output="nba/historical_edges.json", as_of=None):
+    cutoff=date.fromisoformat(as_of) if as_of else date.today()
+    team_rows=[r for r in _read(team_csv,TEAM_FIELDS) if date.fromisoformat(r["game_date"][:10]) < cutoff]
+    player_rows=[r for r in _read(player_csv,PLAYER_FIELDS) if date.fromisoformat(r["game_date"][:10]) < cutoff]
+    by_team=defaultdict(list)
+    for r in team_rows:
+        pf,pa=_num(r,"points_for"),_num(r,"points_against")
+        if pf is None or pa is None: continue
+        by_team[r["team"].strip().upper()].append({**r,"margin":pf-pa,"total":pf+pa})
+    teams={}
+    for code,rows in by_team.items():
+        rows.sort(key=lambda x:x["game_date"],reverse=True)
+        home=[r for r in rows if str(r["is_home"]).strip().lower() in {"1","true","yes","home"}]
+        road=[r for r in rows if str(r["is_home"]).strip().lower() in {"0","false","no","away"}]
+        recent=rows[:20]
+        # Shrink small samples toward league-neutral zero; never extrapolate raw rates.
+        def summary(items):
+            n=len(items)
+            if not n:return {"games":0,"win_pct":None,"avg_margin":None,"avg_points_for":None,"avg_points_against":None}
+            wins=sum(1 for r in items if r["margin"]>0)
+            shrink=n/(n+12)
+            return {"games":n,"win_pct":round((wins/n*.5+.5*(1-shrink))*100,2),
+                    "avg_margin":round(mean(r["margin"] for r in items)*shrink,3),
+                    "avg_points_for":round(mean(float(r["points_for"]) for r in items),2),
+                    "avg_points_against":round(mean(float(r["points_against"]) for r in items),2)}
+        teams[code]={"all":summary(rows),"home":summary(home),"away":summary(road),
+                     "last_20":summary(recent),"source_rows":len(rows)}
+    by_player=defaultdict(list)
+    for r in player_rows:
+        vals={k:_num(r,k) for k in ("minutes","points","rebounds","assists")}
+        if any(v is None for v in vals.values()): continue
+        by_player[(r["player"].strip().casefold(),r["team"].strip().upper())].append({**r,**vals})
+    players={}
+    for (name,team),rows in by_player.items():
+        rows.sort(key=lambda x:x["game_date"],reverse=True)
+        sample=rows[:20]
+        def stat(k):
+            vals=[x[k] for x in sample]
+            return round(mean(vals),2) if vals else None
+        players[f"{team}:{name}"]={"team":team,"player":sample[0]["player"],"games":len(sample),
+            "last_10":{k:round(mean(x[k] for x in sample[:10]),2) for k in ("minutes","points","rebounds","assists")},
+            "last_20":{k:stat(k) for k in ("minutes","points","rebounds","assists")},
+            "sample_dates":[x["game_date"] for x in sample]}
+    payload={"schema_version":1,"as_of":cutoff.isoformat(),"source":"local public historical CSV files",
+             "api_key_required":False,"team_games":len(team_rows),"player_games":len(player_rows),
+             "teams":teams,"players":players,
+             "status":"ready" if team_rows else "no_historical_team_data",
+             "limitations":["No sportsbook closing lines are inferred.","Player hit rates vs betting lines require historical line data.",
+             "Features are descriptive and are not proof of betting edge."]}
+    p=Path(output);p.parent.mkdir(parents=True,exist_ok=True);p.write_text(json.dumps(payload,indent=2)+"\n",encoding="utf-8")
+    return payload
+
+def main():
+    ap=argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--team-csv",default="nba/data/historical_team_games.csv")
+    ap.add_argument("--player-csv",default="nba/data/historical_player_games.csv")
+    ap.add_argument("--output",default="nba/historical_edges.json")
+    ap.add_argument("--as-of",default="")
+    a=ap.parse_args()
+    result=build(a.team_csv,a.player_csv,a.output,a.as_of or None)
+    print(json.dumps({k:result[k] for k in ("status","as_of","team_games","player_games","teams_count","players_count") if k in result},indent=2))
+if __name__=="__main__": main()
