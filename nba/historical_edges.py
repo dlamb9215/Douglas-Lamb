@@ -6,7 +6,7 @@ not-ready report. Historical features are shrunk toward zero and capped before
 they can influence the team simulation.
 """
 from __future__ import annotations
-import argparse, csv, json
+import argparse, csv, json, re
 from collections import defaultdict
 from datetime import date
 from pathlib import Path
@@ -14,6 +14,11 @@ from statistics import mean
 
 TEAM_FIELDS={"game_date","team","opponent","is_home","points_for","points_against"}
 PLAYER_FIELDS={"game_date","player","team","minutes","points","rebounds","assists"}
+
+def _name_key(value):
+    tokens=re.findall(r"[a-z0-9]+",str(value).casefold())
+    while tokens and tokens[-1] in {"jr","sr","ii","iii","iv"}: tokens.pop()
+    return " ".join(tokens)
 
 def _read(path, required):
     p=Path(path)
@@ -115,8 +120,12 @@ def attach_player_profiles(projection_payload, historical_path="nba/historical_e
     matched=0
     for team,players in (projection_payload.get("teams") or {}).items():
         for player in players or []:
-            key=f"{str(team).upper()}:{str(player.get('player','')).strip().casefold()}"
+            name_key=_name_key(player.get("player",""))
+            key=f"{str(team).upper()}:{name_key}"
             profile=profiles.get(key)
+            if profile is None and name_key:
+                candidates=[v for v in profiles.values() if _name_key(v.get("player",""))==name_key]
+                if len(candidates)==1: profile=candidates[0]
             if profile:
                 player["historical_context"]=profile
                 matched+=1
