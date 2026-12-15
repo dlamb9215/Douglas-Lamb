@@ -34,7 +34,7 @@ def run(team_csv="nba/data/historical_team_games.csv",
         if d>=cutoff: continue
         pf,pa=_float(r,"points_for"),_float(r,"points_against")
         if pf is None or pa is None: continue
-        team_rows.append({**r,"date":d.isoformat(),"margin":pf-pa})
+        team_rows.append({**r,"date":d.isoformat(),"points_for":pf,"points_against":pa,"margin":pf-pa})
     by_date=defaultdict(list)
     for r in team_rows: by_date[r["date"]].append(r)
     history=defaultdict(list)
