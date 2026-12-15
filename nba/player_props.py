@@ -877,21 +877,41 @@ def select_protected_prop_watchlist(teams, limit_per_team=3):
     return watchlists
 
 
-def select_provisional_prop_watchlist(teams, limit_per_team=4):
-    """Rank up to four research-only prop sides per team.
+def select_provisional_prop_watchlist(teams, limit_per_team=4, allow_model_reference=True):
+    """Rank up to four research-only prop sides per team without mixing line types.
 
-    Prefer a current two-sided sportsbook line when available. If no market is
-    posted, use the simulator's rounded model-reference threshold and label it
-    explicitly; it is not a sportsbook quote or a bet recommendation.
+    A model-reference threshold is permitted only when explicitly enabled and
+    that player has no current sportsbook line. It is always labeled as a
+    model threshold, never represented as a market quote or betting edge.
     """
     watchlists = {}
     for team, players in teams.items():
         candidates = []
         for player in players:
-            for stat, projection in player.get("projections", {}).items():
+            projections = player.get("projections", {})
+            has_sportsbook_line = any(
+                isinstance(spec, dict)
+                and spec.get("line") is not None
+                and (spec.get("market") or {}).get("over_odds") is not None
+                and (spec.get("market") or {}).get("under_odds") is not None
+                for spec in projections.values()
+            )
+            for stat, projection in projections.items():
                 sportsbook_line = projection.get("line")
-                line_type = "sportsbook" if sportsbook_line is not None else "model_reference"
-                line = sportsbook_line if sportsbook_line is not None else projection.get("probability_line")
+                market = projection.get("market") or {}
+                has_two_sided_market = (
+                    sportsbook_line is not None
+                    and market.get("over_odds") is not None
+                    and market.get("under_odds") is not None
+                )
+                if has_two_sided_market:
+                    line_type = "sportsbook"
+                    line = sportsbook_line
+                elif allow_model_reference and not has_sportsbook_line:
+                    line_type = "model_reference"
+                    line = projection.get("probability_line")
+                else:
+                    continue
                 try:
                     line = float(line)
                     over_p = float(projection.get("over_probability"))
@@ -902,7 +922,6 @@ def select_provisional_prop_watchlist(teams, limit_per_team=4):
                     continue
                 if max(over_p, under_p) > 95.0:
                     continue
-                market = projection.get("market") or {}
                 for side, probability, odds_key in (
                     ("OVER", over_p, "over_odds"), ("UNDER", under_p, "under_odds")
                 ):
@@ -910,17 +929,17 @@ def select_provisional_prop_watchlist(teams, limit_per_team=4):
                         "team": team, "player": player.get("player"),
                         "stat": stat.upper(), "side": side, "line": line,
                         "line_type": line_type, "model_probability": probability,
-                        "odds": market.get(odds_key),
-                        "book": market.get("book") or market.get("source"),
+                        "odds": market.get(odds_key) if line_type == "sportsbook" else None,
+                        "book": market.get("book") or market.get("source") if line_type == "sportsbook" else None,
                         "availability": player.get("availability", "unconfirmed"),
                         "projected_minutes": player.get("projected_minutes"),
                         "projected_starter": player.get("projected_starter"),
                         "minutes_source": player.get("minutes_source", "historical baseline"),
                         "bet_eligible": False,
                         "ranking_basis": (
-                            "current sportsbook line; provisional model probability"
+                            f"{player.get('minutes_source', 'historical baseline')}; current sportsbook line; provisional model probability"
                             if line_type == "sportsbook"
-                            else "model-reference threshold only; no sportsbook line posted"
+                            else "historical-baseline model-reference threshold only; no sportsbook line posted"
                         ),
                     })
         candidates.sort(key=lambda row: row["model_probability"], reverse=True)
@@ -1358,8 +1377,12 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
         "retrieved_at": datetime.now(timezone.utc).isoformat(),
         "teams": teams,
         "best_two_props_by_team": select_best_two_props(teams),
-        "provisional_prop_watchlist_by_team": select_provisional_prop_watchlist(teams),
-        "top_provisional_props_by_team": select_provisional_prop_watchlist(teams),
+        "provisional_prop_watchlist_by_team": select_provisional_prop_watchlist(
+            teams, allow_model_reference=provisional_injury_feed_verified
+        ),
+        "top_provisional_props_by_team": select_provisional_prop_watchlist(
+            teams, allow_model_reference=provisional_injury_feed_verified
+        ),
         "protected_props_by_team": select_protected_prop_watchlist(teams),
         "protected_props_note": "Protected props are a conservative research-only shortlist requiring stable recent starts or minutes, a sportsbook line, and 62–85% model probability. They are not guarantees and remain NOT BET ELIGIBLE until all official lineup, injury, and market checks pass.",
         "prop_ranking_note": "top_provisional_props_by_team contains the four highest-probability research-only prop sides per team, using a verified sportsbook line when supplied or an explicitly labeled model-reference line otherwise; never betting eligible.",
