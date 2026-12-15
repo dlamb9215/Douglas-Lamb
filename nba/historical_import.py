@@ -12,8 +12,8 @@ from collections import defaultdict
 from datetime import date
 from pathlib import Path
 
-API = "https://api.github.com/repos/xtheredshirtx/fanduel-player-data/contents/NBA/csv"
 RAW = "https://raw.githubusercontent.com/xtheredshirtx/fanduel-player-data/main/"
+README = RAW + "NBA/README.md"
 PATTERN = re.compile(r"NBA_players_game_log_(\d{4}-\d{2})_as_of_(\d{4}-\d{2}-\d{2})\.csv$")
 REQUIRED = {"Date","Player","Team","Opp","Points","Rebounds","Assists","Minutes"}
 ALIASES = {"GSW":"GS","NOP":"NO","NYK":"NY","SAS":"SA","UTA":"UTAH","WAS":"WSH"}
@@ -23,20 +23,21 @@ def normalize_team(value):
     return ALIASES.get(code,code)
 
 def _get(url):
-    req=urllib.request.Request(url,headers={"User-Agent":"douglas-lamb-nba-historical-import/1.0","Accept":"application/vnd.github+json"})
+    req=urllib.request.Request(url,headers={"User-Agent":"douglas-lamb-nba-historical-import/1.0","Accept":"text/plain"})
     with urllib.request.urlopen(req,timeout=45) as response:
         return response.read()
 
 def discover_files():
-    listing=json.loads(_get(API).decode("utf-8"))
+    # Read the public README from raw.githubusercontent.com rather than the
+    # GitHub REST API; this avoids unauthenticated API rate limits.
+    readme=_get(README).decode("utf-8-sig")
     chosen={}
-    for item in listing:
-        match=PATTERN.fullmatch(item.get("name",""))
-        if not match: continue
+    for match in PATTERN.finditer(readme):
         season,stamp=match.groups()
-        if season not in chosen or stamp>chosen[season][0]:
-            chosen[season]=(stamp,item["download_url"])
-    if not chosen: raise RuntimeError("No NBA player game-log CSV exports were found at the public source.")
+        if season not in chosen or stamp>chosen[season]:
+            filename=match.group(0)
+            chosen[season]=(stamp,RAW+"NBA/csv/"+filename)
+    if not chosen: raise RuntimeError("No NBA player game-log CSV exports were found in the public README.")
     return [{"season":s,"as_of":v[0],"url":v[1]} for s,v in sorted(chosen.items())]
 
 def import_logs(output_dir="nba/data", as_of=None, min_player_games=1000, min_team_games=100):
