@@ -14,7 +14,7 @@ from pathlib import Path
 
 API = "https://api.github.com/repos/xtheredshirtx/fanduel-player-data/contents/NBA/csv"
 RAW = "https://raw.githubusercontent.com/xtheredshirtx/fanduel-player-data/main/"
-PATTERN = re.compile(r"NBA_players_game_log_(\\d{4}-\\d{2})_as_of_(\\d{4}-\\d{2}-\\d{2})\\.csv$")
+PATTERN = re.compile(r"NBA_players_game_log_(\d{4}-\d{2})_as_of_(\d{4}-\d{2}-\d{2})\.csv$")
 REQUIRED = {"Date","Player","Team","Opp","Points","Rebounds","Assists","Minutes"}
 
 def _get(url):
