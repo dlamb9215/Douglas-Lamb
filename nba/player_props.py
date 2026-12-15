@@ -878,23 +878,20 @@ def select_protected_prop_watchlist(teams, limit_per_team=3):
 
 
 def select_provisional_prop_watchlist(teams, limit_per_team=4):
-    """Rank research-only candidates using real positive sportsbook lines only.
+    """Rank up to four research-only prop sides per team.
 
-    Model-reference thresholds and zero-line counting stats are useful for
-    displaying raw projections, but they are not sportsbook opportunities.
-    Extreme probabilities are excluded because this experimental empirical
-    sampler is not calibrated well enough to justify near-certain claims.
+    Prefer a current two-sided sportsbook line when available. If no market is
+    posted, use the simulator's rounded model-reference threshold and label it
+    explicitly; it is not a sportsbook quote or a bet recommendation.
     """
     watchlists = {}
     for team, players in teams.items():
         candidates = []
         for player in players:
             for stat, projection in player.get("projections", {}).items():
-                line = projection.get("line")
-                # A real sportsbook quote must be present; never promote a
-                # model-reference threshold into the shortlist.
-                if line is None:
-                    continue
+                sportsbook_line = projection.get("line")
+                line_type = "sportsbook" if sportsbook_line is not None else "model_reference"
+                line = sportsbook_line if sportsbook_line is not None else projection.get("probability_line")
                 try:
                     line = float(line)
                     over_p = float(projection.get("over_probability"))
@@ -903,8 +900,6 @@ def select_provisional_prop_watchlist(teams, limit_per_team=4):
                     continue
                 if line <= 0 or not (0 < over_p < 100 and 0 < under_p < 100):
                     continue
-                # Suppress degenerate near-certain estimates until dispersion
-                # and calibration are validated out of sample.
                 if max(over_p, under_p) > 95.0:
                     continue
                 market = projection.get("market") or {}
@@ -914,7 +909,7 @@ def select_provisional_prop_watchlist(teams, limit_per_team=4):
                     candidates.append({
                         "team": team, "player": player.get("player"),
                         "stat": stat.upper(), "side": side, "line": line,
-                        "line_type": "sportsbook", "model_probability": probability,
+                        "line_type": line_type, "model_probability": probability,
                         "odds": market.get(odds_key),
                         "book": market.get("book") or market.get("source"),
                         "availability": player.get("availability", "unconfirmed"),
@@ -922,7 +917,11 @@ def select_provisional_prop_watchlist(teams, limit_per_team=4):
                         "projected_starter": player.get("projected_starter"),
                         "minutes_source": player.get("minutes_source", "historical baseline"),
                         "bet_eligible": False,
-                        "ranking_basis": "historical-baseline research-only; positive sportsbook line; experimental probability",
+                        "ranking_basis": (
+                            "current sportsbook line; provisional model probability"
+                            if line_type == "sportsbook"
+                            else "model-reference threshold only; no sportsbook line posted"
+                        ),
                     })
         candidates.sort(key=lambda row: row["model_probability"], reverse=True)
         watchlists[team] = candidates[:limit_per_team]
