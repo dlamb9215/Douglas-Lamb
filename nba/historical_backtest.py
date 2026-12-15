@@ -107,7 +107,7 @@ def run(team_csv="nba/data/historical_team_games.csv",
         "Walk-forward forecast error is not proof of a profitable betting edge.",
         "Team score forecasts use recent team scoring/allowance averages, not a fully adjusted lineup model."]}
     Path(output).parent.mkdir(parents=True,exist_ok=True)
-    Path(output).write_text(json.dumps(report,indent=2)+"\\n",encoding="utf-8")
+    Path(output).write_text(json.dumps(report,indent=2)+"\n",encoding="utf-8")
     return report
 
 def main():
