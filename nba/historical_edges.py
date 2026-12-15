@@ -79,9 +79,14 @@ def build(team_csv="nba/data/historical_team_games.csv",
             "last_10":{k:round(mean(x[k] for x in sample[:10]),2) for k in ("minutes","points","rebounds","assists")},
             "last_20":{k:stat(k) for k in ("minutes","points","rebounds","assists")},
             "sample_dates":[x["game_date"] for x in sample]}
+    manifest_path=Path("nba/data/historical_source_manifest.json")
+    try: source_metadata=json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError,ValueError,json.JSONDecodeError): source_metadata={"status":"not_imported"}
     payload={"schema_version":1,"as_of":cutoff.isoformat(),"source":"local public historical CSV files",
              "api_key_required":False,"team_games":len(team_rows),"player_games":len(player_rows),
-             "teams":teams,"players":players,
+             "teams_count":len(teams),"players_count":len(players),
+             "team_home_away_status":"available" if any(t["home"]["games"] or t["away"]["games"] for t in teams.values()) else "unavailable",
+             "source_metadata":source_metadata,"teams":teams,"players":players,
              "status":"ready" if team_rows else "no_historical_team_data",
              "limitations":["No sportsbook closing lines are inferred.","Player hit rates vs betting lines require historical line data.",
              "Features are descriptive and are not proof of betting edge."]}
@@ -96,7 +101,7 @@ def main():
     ap.add_argument("--as-of",default="")
     a=ap.parse_args()
     result=build(a.team_csv,a.player_csv,a.output,a.as_of or None)
-    print(json.dumps({k:result[k] for k in ("status","as_of","team_games","player_games","teams_count","players_count") if k in result},indent=2))
+    print(json.dumps({k:result[k] for k in ("status","as_of","team_games","player_games","teams_count","players_count","team_home_away_status") if k in result},indent=2))
 if __name__=="__main__": main()
 
 def attach_player_profiles(projection_payload, historical_path="nba/historical_edges.json"):
