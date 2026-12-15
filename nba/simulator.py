@@ -295,7 +295,7 @@ def main():
     ap.add_argument("--game-date",default="",help="YYYY-MM-DD; fetch ESPN schedule and override rest/neutral-site context")
     ap.add_argument("--auto-injuries",action="store_true",help="Fetch the latest official NBA injury report PDF for the matchup date")
     ap.add_argument("--trials",type=int,default=1_000_000); ap.add_argument("--max-trials",type=int,default=5_000_000)
-    ap.add_argument("--seed",type=int,default=42); ap.add_argument("--no-auto-refine",action="store_true"); ap.add_argument("--json-output",default="")
+    ap.add_argument("--seed",type=int,default=42); ap.add_argument("--no-auto-refine",action="store_true"); ap.add_argument("--json-output",default=""); ap.add_argument("--historical-edges",default="nba/historical_edges.json",help="Optional offline historical context JSON")
     a=ap.parse_args()
     if a.trials<1 or a.max_trials<a.trials: ap.error("Invalid trial counts")
     if a.home.upper()==a.away.upper(): ap.error("Home and away teams must differ")
@@ -365,6 +365,21 @@ def main():
             injury_context={"source":"NBA official injury report","status":"unavailable","error":str(exc),"warnings":["Official injury data could not be retrieved; no automatic player availability or injury-point adjustment was applied. Verify injuries independently before betting."]}
             print(f"INJURY DATA WARNING: official report unavailable: {exc}")
     r=simulate(h,w,a.trials,a.seed,a.spread,a.total,**kwargs)
+    historical_context={"status":"unavailable","reason":"historical edge file not found"}
+    try:
+        historical_payload=json.loads(Path(a.historical_edges).read_text(encoding="utf-8"))
+        team_edges=historical_payload.get("teams",{})
+        historical_context={
+            "status":historical_payload.get("status","unknown"),
+            "as_of":historical_payload.get("as_of"),
+            "team_games":historical_payload.get("team_games",0),
+            "home_team":team_edges.get(a.home.upper(),{}),
+            "away_team":team_edges.get(a.away.upper(),{}),
+            "model_adjustment_applied":False,
+            "note":"Historical context is displayed for review only; no unvalidated historical adjustment changes Monte Carlo probabilities."
+        }
+    except (OSError,ValueError,json.JSONDecodeError) as exc:
+        historical_context={"status":"unavailable","reason":str(exc),"model_adjustment_applied":False}
     close=abs(r["home_margin"]+(a.spread or 0))<=3
     if a.spread is not None: close=close or 47<=r["home_cover"]<=53
     if a.total is not None: close=close or 47<=r["over"]<=53
@@ -512,6 +527,6 @@ def main():
     print("Injury adjustment is manual unless an independently verified report is supplied.")
     print("Model status: estimates require out-of-sample backtesting before being treated as betting edges.")
     if a.json_output:
-        payload={"home_team":h.abbreviation,"away_team":w.abbreviation,"game_date":a.game_date or (schedule_context or {}).get("event",{}).get("date",""),"season":meta.get("season"),"data_updated_at":meta.get("updated_at"),"spread_line":a.spread,"total_line":a.total,"home_rest":kwargs["home_rest"],"away_rest":kwargs["away_rest"],"home_travel_miles":kwargs["home_travel"],"away_travel_miles":kwargs["away_travel"],"home_injury_points":a.home_injury_points,"away_injury_points":a.away_injury_points,"schedule_context":schedule_context,"injury_context":injury_context,"odds_context":odds_context,"moneyline_pick":ml_pick,"home_ml_odds":a.home_ml_odds,"away_ml_odds":a.away_ml_odds,"spread_odds":a.spread_odds,"total_odds":a.total_odds,"home_spread_odds":home_spread_price,"away_spread_odds":away_spread_price,"over_odds":over_price,"under_odds":under_price,"result":r,"shared_betting_engine":shared_decisions,"availability_confirmed":availability_confirmed,"availability_reason":availability_reason,"data_ready":data_ready,"calibration_ready":calibration_ready}
+        payload={"historical_context":historical_context,"home_team":h.abbreviation,"away_team":w.abbreviation,"game_date":a.game_date or (schedule_context or {}).get("event",{}).get("date",""),"season":meta.get("season"),"data_updated_at":meta.get("updated_at"),"spread_line":a.spread,"total_line":a.total,"home_rest":kwargs["home_rest"],"away_rest":kwargs["away_rest"],"home_travel_miles":kwargs["home_travel"],"away_travel_miles":kwargs["away_travel"],"home_injury_points":a.home_injury_points,"away_injury_points":a.away_injury_points,"schedule_context":schedule_context,"injury_context":injury_context,"odds_context":odds_context,"moneyline_pick":ml_pick,"home_ml_odds":a.home_ml_odds,"away_ml_odds":a.away_ml_odds,"spread_odds":a.spread_odds,"total_odds":a.total_odds,"home_spread_odds":home_spread_price,"away_spread_odds":away_spread_price,"over_odds":over_price,"under_odds":under_price,"result":r,"shared_betting_engine":shared_decisions,"availability_confirmed":availability_confirmed,"availability_reason":availability_reason,"data_ready":data_ready,"calibration_ready":calibration_ready}
         Path(a.json_output).write_text(json.dumps(payload,indent=2)+"\n",encoding="utf-8")
 if __name__=="__main__": main()
