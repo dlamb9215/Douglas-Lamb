@@ -81,7 +81,9 @@ jobs:
       - name: Build free historical edge context
         run: |
           python -m nba.historical_edges --team-csv nba/data/historical_team_games.csv --player-csv nba/data/historical_player_games.csv --output nba/historical_edges.json
-      - name: Run chronological historical backtest\n        run: python -m nba.historical_backtest --team-csv nba/data/historical_team_games.csv --player-csv nba/data/historical_player_games.csv --output nba/historical_backtest.json\n      - name: Require refreshed NBA data\n        run: |
+      - name: Run chronological historical backtest
+        run: python -m nba.historical_backtest --team-csv nba/data/historical_team_games.csv --player-csv nba/data/historical_player_games.csv --output nba/historical_backtest.json
+      - name: Require refreshed NBA data\n        run: |
           test -s nba/team_stats.json
           python -m nba.data_quality --data nba/team_stats.json --max-age-hours 72
       - name: Build multi-source NBA data readiness report
