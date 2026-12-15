@@ -1117,6 +1117,7 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
 
     injury_status_map = {}
     injury_availability_verified = False
+    provisional_injury_feed_verified = False
     roster_cache: dict[str, list[dict[str, Any]]] = {}
     injury_source = "unavailable"
     injury_url = None
@@ -1202,6 +1203,7 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
                             (row.get("team"), _player_name_key(row.get("player", ""))): row.get("status")
                             for row in fallback_rows if row.get("team") in team_codes
                         }
+                        provisional_injury_feed_verified = True
                         injury_source = fallback.get("source", "ESPN public injury feed")
                         injury_url = fallback.get("report_url")
                         warnings.append(
@@ -1213,7 +1215,9 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
     except (RuntimeError, OSError, ValueError) as exc:
         warnings.append(f"Official injury report unavailable ({exc}); player availability is unknown.")
 
-    if not injury_availability_verified:
+    # A roster-validated ESPN feed supports research-only projections when the official
+    # PDF parser cannot verify rows. It never unlocks bet eligibility.
+    if not injury_availability_verified and not provisional_injury_feed_verified:
         return {
             "game_date": game_date.isoformat(), "home": team_codes[0], "away": team_codes[1],
             "season": season, "trials_per_player": trials,
@@ -1222,10 +1226,10 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
             "source": injury_source, "injury_report_url": injury_url,
             "bet_eligible": False,
             "warnings": warnings + [
-                "PLAYER SIMULATION WITHHELD: a complete, structurally verified official NBA injury report with both teams submitted and all player/team rows roster-validated is required. Unknown availability is never simulated."
+                "PLAYER SIMULATION WITHHELD: neither official injury rows nor the team-tagged fallback could be roster-validated."
             ],
             "limitations": [
-                "Players listed Out are never simulated. If official availability cannot be verified for both teams, all player projections are withheld rather than risk including an unavailable player."
+                "If neither official injury rows nor a roster-validated fallback is available, projections are withheld. Provisional fallback projections exclude listed Out, Questionable, and Doubtful players."
             ],
         }
 
@@ -1257,8 +1261,8 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
                 continue
             status = injury_status_map.get((team_code, _player_name_key(player.get("name", ""))))
             # A verified OUT designation or an explicit projected-lineup OUT is a hard exclusion.
-            if _is_out_status(status):
-                warnings.append(f"Excluded {player['name']} ({team_code}): official injury status is Out.")
+            if str(status or "").strip().casefold() in {"out", "questionable", "doubtful"}:
+                warnings.append(f"Excluded {player['name']} ({team_code}): injury-feed status is {status}.")
                 continue
             if isinstance(projected_entry, dict) and _is_out_status(projected_entry.get("status")):
                 warnings.append(f"Excluded {player['name']} ({team_code}): projected lineup marks player Out.")
