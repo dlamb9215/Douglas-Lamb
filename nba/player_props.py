@@ -937,7 +937,7 @@ def select_provisional_prop_watchlist(teams, limit_per_team=4, allow_model_refer
                         "minutes_source": player.get("minutes_source", "historical baseline"),
                         "bet_eligible": False,
                         "ranking_basis": (
-                            f"{player.get('minutes_source', 'historical baseline')}; current sportsbook line; provisional model probability"
+                            f"{str(player.get('minutes_source', 'historical baseline')).replace(' ', '-')}; current sportsbook line; provisional model probability"
                             if line_type == "sportsbook"
                             else "historical-baseline model-reference threshold only; no sportsbook line posted"
                         ),
