@@ -16,6 +16,11 @@ API = "https://api.github.com/repos/xtheredshirtx/fanduel-player-data/contents/N
 RAW = "https://raw.githubusercontent.com/xtheredshirtx/fanduel-player-data/main/"
 PATTERN = re.compile(r"NBA_players_game_log_(\d{4}-\d{2})_as_of_(\d{4}-\d{2}-\d{2})\.csv$")
 REQUIRED = {"Date","Player","Team","Opp","Points","Rebounds","Assists","Minutes"}
+ALIASES = {"GSW":"GS","NOP":"NO","NYK":"NY","SAS":"SA","UTA":"UTAH","WAS":"WSH"}
+
+def normalize_team(value):
+    code=str(value or "").strip().upper()
+    return ALIASES.get(code,code)
 
 def _get(url):
     req=urllib.request.Request(url,headers={"User-Agent":"douglas-lamb-nba-historical-import/1.0","Accept":"application/vnd.github+json"})
@@ -52,8 +57,8 @@ def import_logs(output_dir="nba/data", as_of=None, min_player_games=1000, min_te
             except Exception: continue
             if game_date>=cutoff: continue
             name=(row.get("Player") or "").strip()
-            team=(row.get("Team") or "").strip().upper()
-            opp=(row.get("Opp") or "").strip().upper()
+            team=normalize_team(row.get("Team"))
+            opp=normalize_team(row.get("Opp"))
             if not name or not team or not opp or team==opp: continue
             try:
                 values={k:float(row[k]) for k in ("Minutes","Points","Rebounds","Assists")}
@@ -83,7 +88,7 @@ def import_logs(output_dir="nba/data", as_of=None, min_player_games=1000, min_te
             try: gd=date.fromisoformat(row["Date"][:10])
             except Exception: continue
             if gd>=cutoff: continue
-            team=(row.get("Team") or "").strip().upper(); opp=(row.get("Opp") or "").strip().upper()
+            team=normalize_team(row.get("Team")); opp=normalize_team(row.get("Opp"))
             if team and opp and team!=opp: opponents[(gd.isoformat(),team)]=opp
     team_games=[]
     for (gd,team),rows in sorted(grouped.items()):
