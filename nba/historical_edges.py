@@ -98,3 +98,26 @@ def main():
     result=build(a.team_csv,a.player_csv,a.output,a.as_of or None)
     print(json.dumps({k:result[k] for k in ("status","as_of","team_games","player_games","teams_count","players_count") if k in result},indent=2))
 if __name__=="__main__": main()
+
+def attach_player_profiles(projection_payload, historical_path="nba/historical_edges.json"):
+    """Attach descriptive past-game profiles; never changes prop probabilities."""
+    try:
+        history=json.loads(Path(historical_path).read_text(encoding="utf-8"))
+    except (OSError,ValueError,json.JSONDecodeError):
+        projection_payload["historical_player_context"]={"status":"unavailable","players_matched":0}
+        return projection_payload
+    profiles=history.get("players",{})
+    matched=0
+    for team,players in (projection_payload.get("teams") or {}).items():
+        for player in players or []:
+            key=f"{str(team).upper()}:{str(player.get('player','')).strip().casefold()}"
+            profile=profiles.get(key)
+            if profile:
+                player["historical_context"]=profile
+                matched+=1
+    projection_payload["historical_player_context"]={
+        "status":history.get("status","unknown"),"as_of":history.get("as_of"),
+        "players_matched":matched,"model_adjustment_applied":False,
+        "note":"Descriptive historical game-log context only; does not alter projected probabilities or establish sportsbook-line hit rates."
+    }
+    return projection_payload
