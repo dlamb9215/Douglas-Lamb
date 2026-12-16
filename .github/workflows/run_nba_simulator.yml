@@ -60,6 +60,11 @@ on:
         required: true
         default: "2026-12-16"
         type: string
+      run_all_games:
+        description: Simulate every game on the selected NBA schedule date
+        required: true
+        default: true
+        type: boolean
       game_config_json:
         description: 'JSON config. Optional projected_lineups_json: source, projected_at (ISO-8601), teams with projected starters/rotation and minutes; estimates remain provisional. confirmed_lineups_json is separate and must be official, fresh, and confirmed to unlock eligibility. Without confirmed inputs, props are research-only.'
         required: false
@@ -69,6 +74,7 @@ on:
 jobs:
   simulate:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -108,8 +114,21 @@ jobs:
                   assert 0 <= value <= 100, f"{key} outside probability range: {value}"
           print("NBA SMOKE TEST PASSED: CHA home vs LAC away; 100,000+ trials; output identity and probability ranges verified.")
           PY
+      - name: Run full NBA slate
+        if: github.event_name == 'workflow_dispatch' && inputs.run_all_games == true
+        timeout-minutes: 85
+        env:
+          GAME_DATE: ${{ inputs.game_date || '2026-12-16' }}
+          TRIALS: ${{ inputs.trials || '1000000' }}
+          MAX_TRIALS: ${{ inputs.max_trials || '5000000' }}
+        run: |
+          set -euo pipefail
+          python -m nba.slate_runner --date "$GAME_DATE" --expected-games 13 \
+            --trials "$TRIALS" --max-trials "$MAX_TRIALS" --prop-trials 100000 \
+            --output-dir nba-slate-results
+
       - name: Build multi-source NBA data readiness report
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' && inputs.run_all_games != true
         env:
           HOME_TEAM: ${{ inputs.home || 'BOS' }}
           AWAY_TEAM: ${{ inputs.away || 'WAS' }}
@@ -140,7 +159,7 @@ jobs:
           python -m nba.data_hub --home "$HOME_TEAM" --away "$AWAY_TEAM" --date "$GAME_DATE" --output nba-data-readiness.json "${lineup_args[@]}" | tee nba-data-readiness.txt
       - name: Run matchup
         id: run_matchup
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' && inputs.run_all_games != true
         env:
           HOME_TEAM: ${{ inputs.home || 'BOS' }}
           AWAY_TEAM: ${{ inputs.away || 'WAS' }}
@@ -215,7 +234,7 @@ jobs:
           python -m nba.simulator "${args[@]}" | tee nba-simulation-results.txt
       - name: Verify exact matchup identity before publishing
         id: verify_matchup
-        if: github.event_name == 'workflow_dispatch' && steps.run_matchup.outcome == 'success'
+        if: github.event_name == 'workflow_dispatch' && inputs.run_all_games != true && steps.run_matchup.outcome == 'success'
         env:
           EXPECTED_HOME: ${{ inputs.home }}
           EXPECTED_AWAY: ${{ inputs.away }}
@@ -238,7 +257,7 @@ jobs:
           print(f"MATCHUP VERIFIED: {actual_away} at {actual_home}; trials={result.get('trials', 'unknown')}; date={payload.get('game_date', 'unknown')}")
           PY
       - name: Archive pregame forecast to versioned ledger
-        if: github.event_name == 'workflow_dispatch' && steps.verify_matchup.outcome == 'success'
+        if: github.event_name == 'workflow_dispatch' && inputs.run_all_games != true && steps.verify_matchup.outcome == 'success'
         continue-on-error: true
         env:
           GITHUB_RUN_ID: ${{ github.run_id }}
@@ -266,10 +285,10 @@ jobs:
           exit 1
       - name: Run experimental player prop projections
         timeout-minutes: 15
-        if: github.event_name == 'workflow_dispatch' && steps.verify_matchup.outcome == 'success'
+        if: github.event_name == 'workflow_dispatch' && inputs.run_all_games != true && steps.verify_matchup.outcome == 'success'
         env:
-          HOME_TEAM: ${{ inputs.home || 'CHA' }}
-          AWAY_TEAM: ${{ inputs.away || 'LAC' }}
+          HOME_TEAM: ${{ inputs.run_all_games == true && 'ALL' || inputs.home || 'CHA' }}
+          AWAY_TEAM: ${{ inputs.run_all_games == true && 'NBA' || inputs.away || 'LAC' }}
           GAME_DATE: ${{ inputs.game_date || '' }}
           TRIALS: ${{ inputs.trials || '1000000' }}
           SPORTSGAMEODDS_API_KEY: ${{ secrets.SPORTSGAMEODDS_API_KEY }}
@@ -298,7 +317,7 @@ jobs:
           fi
           python -m nba.player_props "${args[@]}"
       - name: Archive pregame player prop projections
-        if: github.event_name == 'workflow_dispatch' && steps.verify_matchup.outcome == 'success'
+        if: github.event_name == 'workflow_dispatch' && inputs.run_all_games != true && steps.verify_matchup.outcome == 'success'
         continue-on-error: true
         env:
           GITHUB_RUN_ID: ${{ github.run_id }}
@@ -332,7 +351,7 @@ jobs:
           exit 1
 
       - name: Publish projected game score and simulation results in workflow summary
-        if: always() && github.event_name == 'workflow_dispatch'
+        if: always() && github.event_name == 'workflow_dispatch' && inputs.run_all_games != true
         shell: bash
         run: |
           {
@@ -349,7 +368,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Publish NBA player-prop report in workflow summary
-        if: always() && github.event_name == 'workflow_dispatch'
+        if: always() && github.event_name == 'workflow_dispatch' && inputs.run_all_games != true
         shell: bash
         run: |
           {
@@ -383,6 +402,7 @@ jobs:
             nba/historical_edges.json
             nba/historical_backtest.json
             nba/data/historical_source_manifest.json
+            nba-slate-results/**
 
       - name: Publish artifact retrieval details
         if: always()
@@ -398,7 +418,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Publish latest run pointer for retrieval
-        if: always() && github.event_name == 'workflow_dispatch'
+        if: always() && github.event_name == 'workflow_dispatch' && inputs.run_all_games != true
         continue-on-error: true
         env:
           ARTIFACT_ID: ${{ steps.upload_results.outputs.artifact-id }}
