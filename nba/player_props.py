@@ -340,7 +340,7 @@ def fetch_projection_roster(team: str, season: int = 2027) -> list[dict[str, Any
         )
     espn = _fetch_espn_roster(requested, season)
     official_names = {_player_name_key(p.get("name", "")) for p in official if p.get("name")}
-    espn_names = [_player_name_key(p.get("name", "")) for p in espn if p.get("name")}
+    espn_names = [_player_name_key(p.get("name", "")) for p in espn if p.get("name")]
     if len(espn_names) != len(set(espn_names)):
         raise RuntimeError(f"ESPN roster contains duplicate player names for {requested}.")
     verified = [
