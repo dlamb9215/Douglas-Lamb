@@ -422,7 +422,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Publish latest run pointer for retrieval
-        if: always() && github.event_name == 'workflow_dispatch' && inputs.run_all_games != true
+        if: always() && github.event_name == 'workflow_dispatch'
         continue-on-error: true
         env:
           ARTIFACT_ID: ${{ steps.upload_results.outputs.artifact-id }}
