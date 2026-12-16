@@ -4,7 +4,7 @@
     "year": 2026,
     "season_type": "regular",
     "classification": "fbs",
-    "retrieved_at": "2026-12-13T02:05:56.307988+00:00",
+    "retrieved_at": "2026-12-16T19:58:22.817721+00:00",
     "stats_available": true,
     "usage_available": true,
     "roster_available": true,
@@ -16025,7 +16025,7 @@
       "conference": "MVFC",
       "category": "defensive",
       "statType": "TOT",
-      "stat": "27"
+      "stat": "28"
     },
     {
       "season": 2026,
@@ -35528,7 +35528,7 @@
       "conference": "UAC",
       "category": "receiving",
       "statType": "REC",
-      "stat": "8"
+      "stat": "10"
     },
     {
       "season": 2026,
@@ -35550,7 +35550,7 @@
       "conference": "UAC",
       "category": "receiving",
       "statType": "YDS",
-      "stat": "80"
+      "stat": "96"
     },
     {
       "season": 2026,
@@ -35561,7 +35561,7 @@
       "conference": "UAC",
       "category": "receiving",
       "statType": "YPR",
-      "stat": "10.0"
+      "stat": "9.6"
     },
     {
       "season": 2026,
@@ -93751,7 +93751,7 @@
       "conference": "UAC",
       "category": "defensive",
       "statType": "SOLO",
-      "stat": "50"
+      "stat": "57"
     },
     {
       "season": 2026,
@@ -93784,7 +93784,7 @@
       "conference": "UAC",
       "category": "defensive",
       "statType": "TOT",
-      "stat": "82"
+      "stat": "93"
     },
     {
       "season": 2026,
@@ -156385,7 +156385,7 @@
       "conference": "MVFC",
       "category": "rushing",
       "statType": "CAR",
-      "stat": "37"
+      "stat": "39"
     },
     {
       "season": 2026,
@@ -156418,7 +156418,7 @@
       "conference": "MVFC",
       "category": "rushing",
       "statType": "YDS",
-      "stat": "265"
+      "stat": "280"
     },
     {
       "season": 2026,
@@ -157375,7 +157375,7 @@
       "conference": "MVFC",
       "category": "defensive",
       "statType": "SOLO",
-      "stat": "29"
+      "stat": "33"
     },
     {
       "season": 2026,
@@ -157397,7 +157397,7 @@
       "conference": "MVFC",
       "category": "defensive",
       "statType": "TFL",
-      "stat": "1"
+      "stat": "3"
     },
     {
       "season": 2026,
@@ -157408,7 +157408,7 @@
       "conference": "MVFC",
       "category": "defensive",
       "statType": "TOT",
-      "stat": "58"
+      "stat": "64"
     },
     {
       "season": 2026,
@@ -162017,7 +162017,7 @@
       "conference": "UAC",
       "category": "receiving",
       "statType": "REC",
-      "stat": "20"
+      "stat": "22"
     },
     {
       "season": 2026,
@@ -162039,7 +162039,7 @@
       "conference": "UAC",
       "category": "receiving",
       "statType": "YDS",
-      "stat": "261"
+      "stat": "286"
     },
     {
       "season": 2026,
@@ -162050,7 +162050,7 @@
       "conference": "UAC",
       "category": "receiving",
       "statType": "YPR",
-      "stat": "13.1"
+      "stat": "13.0"
     },
     {
       "season": 2026,
@@ -170773,7 +170773,7 @@
       "conference": "UAC",
       "category": "defensive",
       "statType": "SOLO",
-      "stat": "20"
+      "stat": "23"
     },
     {
       "season": 2026,
@@ -170806,7 +170806,7 @@
       "conference": "UAC",
       "category": "defensive",
       "statType": "TOT",
-      "stat": "36"
+      "stat": "40"
     },
     {
       "season": 2026,
@@ -177494,7 +177494,7 @@
       "conference": "UAC",
       "category": "passing",
       "statType": "ATT",
-      "stat": "368"
+      "stat": "414"
     },
     {
       "season": 2026,
@@ -177505,7 +177505,7 @@
       "conference": "UAC",
       "category": "passing",
       "statType": "COMPLETIONS",
-      "stat": "233"
+      "stat": "257"
     },
     {
       "season": 2026,
@@ -177527,7 +177527,7 @@
       "conference": "UAC",
       "category": "passing",
       "statType": "PCT",
-      "stat": "0.633"
+      "stat": "0.621"
     },
     {
       "season": 2026,
@@ -177538,7 +177538,7 @@
       "conference": "UAC",
       "category": "passing",
       "statType": "TD",
-      "stat": "35"
+      "stat": "38"
     },
     {
       "season": 2026,
@@ -177549,7 +177549,7 @@
       "conference": "UAC",
       "category": "passing",
       "statType": "YDS",
-      "stat": "3624"
+      "stat": "3958"
     },
     {
       "season": 2026,
@@ -177560,7 +177560,7 @@
       "conference": "UAC",
       "category": "passing",
       "statType": "YPA",
-      "stat": "9.8"
+      "stat": "9.6"
     },
     {
       "season": 2026,
@@ -177571,7 +177571,7 @@
       "conference": "UAC",
       "category": "rushing",
       "statType": "CAR",
-      "stat": "66"
+      "stat": "72"
     },
     {
       "season": 2026,
@@ -177604,7 +177604,7 @@
       "conference": "UAC",
       "category": "rushing",
       "statType": "YDS",
-      "stat": "248"
+      "stat": "260"
     },
     {
       "season": 2026,
@@ -177615,7 +177615,7 @@
       "conference": "UAC",
       "category": "rushing",
       "statType": "YPC",
-      "stat": "3.8"
+      "stat": "3.6"
     },
     {
       "season": 2026,
@@ -232329,7 +232329,7 @@
       "conference": "MVFC",
       "category": "defensive",
       "statType": "SACKS",
-      "stat": "2"
+      "stat": "3.5"
     },
     {
       "season": 2026,
@@ -232340,7 +232340,7 @@
       "conference": "MVFC",
       "category": "defensive",
       "statType": "SOLO",
-      "stat": "3"
+      "stat": "5"
     },
     {
       "season": 2026,
@@ -232362,7 +232362,7 @@
       "conference": "MVFC",
       "category": "defensive",
       "statType": "TFL",
-      "stat": "2"
+      "stat": "3.5"
     },
     {
       "season": 2026,
@@ -232373,7 +232373,7 @@
       "conference": "MVFC",
       "category": "defensive",
       "statType": "TOT",
-      "stat": "5"
+      "stat": "8"
     },
     {
       "season": 2026,
@@ -261842,7 +261842,7 @@
       "conference": "MVFC",
       "category": "defensive",
       "statType": "SOLO",
-      "stat": "3"
+      "stat": "4"
     },
     {
       "season": 2026,
@@ -261875,7 +261875,7 @@
       "conference": "MVFC",
       "category": "defensive",
       "statType": "TOT",
-      "stat": "3"
+      "stat": "4"
     },
     {
       "season": 2026,
@@ -305578,7 +305578,7 @@
       "conference": "MVFC",
       "category": "defensive",
       "statType": "QB HUR",
-      "stat": "1"
+      "stat": "2"
     },
     {
       "season": 2026,
@@ -305589,7 +305589,7 @@
       "conference": "MVFC",
       "category": "defensive",
       "statType": "SACKS",
-      "stat": "0"
+      "stat": "0.5"
     },
     {
       "season": 2026,
@@ -305600,7 +305600,7 @@
       "conference": "MVFC",
       "category": "defensive",
       "statType": "SOLO",
-      "stat": "49"
+      "stat": "53"
     },
     {
       "season": 2026,
@@ -305622,7 +305622,7 @@
       "conference": "MVFC",
       "category": "defensive",
       "statType": "TFL",
-      "stat": "2.0"
+      "stat": "2.5"
     },
     {
       "season": 2026,
@@ -305633,7 +305633,7 @@
       "conference": "MVFC",
       "category": "defensive",
       "statType": "TOT",
-      "stat": "78"
+      "stat": "86"
     },
     {
       "season": 2026,
@@ -312409,7 +312409,7 @@
       "conference": "MVFC",
       "category": "punting",
       "statType": "NO",
-      "stat": "58"
+      "stat": "61"
     },
     {
       "season": 2026,
@@ -312431,7 +312431,7 @@
       "conference": "MVFC",
       "category": "punting",
       "statType": "YDS",
-      "stat": "2771"
+      "stat": "2916"
     },
     {
       "season": 2026,
@@ -345563,7 +345563,7 @@
       "conference": "MVFC",
       "category": "defensive",
       "statType": "QB HUR",
-      "stat": "3"
+      "stat": "4"
     },
     {
       "season": 2026,
@@ -345585,7 +345585,7 @@
       "conference": "MVFC",
       "category": "defensive",
       "statType": "SOLO",
-      "stat": "12"
+      "stat": "13"
     },
     {
       "season": 2026,
@@ -345618,7 +345618,7 @@
       "conference": "MVFC",
       "category": "defensive",
       "statType": "TOT",
-      "stat": "25"
+      "stat": "26"
     },
     {
       "season": 2026,
@@ -346718,7 +346718,7 @@
       "conference": "UAC",
       "category": "defensive",
       "statType": "QB HUR",
-      "stat": "6"
+      "stat": "7"
     },
     {
       "season": 2026,
@@ -346729,7 +346729,7 @@
       "conference": "UAC",
       "category": "defensive",
       "statType": "SACKS",
-      "stat": "1.5"
+      "stat": "2.5"
     },
     {
       "season": 2026,
@@ -346740,7 +346740,7 @@
       "conference": "UAC",
       "category": "defensive",
       "statType": "SOLO",
-      "stat": "5"
+      "stat": "8"
     },
     {
       "season": 2026,
@@ -346762,7 +346762,7 @@
       "conference": "UAC",
       "category": "defensive",
       "statType": "TFL",
-      "stat": "5.5"
+      "stat": "7.5"
     },
     {
       "season": 2026,
@@ -346773,7 +346773,7 @@
       "conference": "UAC",
       "category": "defensive",
       "statType": "TOT",
-      "stat": "33"
+      "stat": "37"
     },
     {
       "season": 2026,
@@ -350700,7 +350700,7 @@
       "conference": "UAC",
       "category": "receiving",
       "statType": "REC",
-      "stat": "28"
+      "stat": "34"
     },
     {
       "season": 2026,
@@ -350711,7 +350711,7 @@
       "conference": "UAC",
       "category": "receiving",
       "statType": "TD",
-      "stat": "5"
+      "stat": "6"
     },
     {
       "season": 2026,
@@ -350722,7 +350722,7 @@
       "conference": "UAC",
       "category": "receiving",
       "statType": "YDS",
-      "stat": "522"
+      "stat": "656"
     },
     {
       "season": 2026,
@@ -350733,7 +350733,7 @@
       "conference": "UAC",
       "category": "receiving",
       "statType": "YPR",
-      "stat": "18.6"
+      "stat": "19.3"
     },
     {
       "season": 2026,
@@ -380224,7 +380224,7 @@
       "conference": "MVFC",
       "category": "defensive",
       "statType": "TOT",
-      "stat": "16"
+      "stat": "17"
     },
     {
       "season": 2026,
@@ -390223,7 +390223,7 @@
       "conference": "UAC",
       "category": "kickReturns",
       "statType": "AVG",
-      "stat": "24.1"
+      "stat": "24.7"
     },
     {
       "season": 2026,
@@ -390234,7 +390234,7 @@
       "conference": "UAC",
       "category": "kickReturns",
       "statType": "LONG",
-      "stat": "45"
+      "stat": "51"
     },
     {
       "season": 2026,
@@ -390245,7 +390245,7 @@
       "conference": "UAC",
       "category": "kickReturns",
       "statType": "NO",
-      "stat": "16"
+      "stat": "20"
     },
     {
       "season": 2026,
@@ -390267,7 +390267,7 @@
       "conference": "UAC",
       "category": "kickReturns",
       "statType": "YDS",
-      "stat": "385"
+      "stat": "494"
     },
     {
       "season": 2026,
@@ -396625,7 +396625,7 @@
       "conference": "MVFC",
       "category": "receiving",
       "statType": "REC",
-      "stat": "33"
+      "stat": "36"
     },
     {
       "season": 2026,
@@ -396647,7 +396647,7 @@
       "conference": "MVFC",
       "category": "receiving",
       "statType": "YDS",
-      "stat": "422"
+      "stat": "460"
     },
     {
       "season": 2026,
@@ -396867,7 +396867,7 @@
       "conference": "MVFC",
       "category": "defensive",
       "statType": "PD",
-      "stat": "3"
+      "stat": "4"
     },
     {
       "season": 2026,
@@ -396900,7 +396900,7 @@
       "conference": "MVFC",
       "category": "defensive",
       "statType": "SOLO",
-      "stat": "17"
+      "stat": "18"
     },
     {
       "season": 2026,
@@ -396933,7 +396933,7 @@
       "conference": "MVFC",
       "category": "defensive",
       "statType": "TOT",
-      "stat": "51"
+      "stat": "55"
     },
     {
       "season": 2026,
@@ -406272,7 +406272,7 @@
       "conference": "MVFC",
       "category": "defensive",
       "statType": "PD",
-      "stat": "4"
+      "stat": "6"
     },
     {
       "season": 2026,
@@ -406305,7 +406305,7 @@
       "conference": "MVFC",
       "category": "defensive",
       "statType": "SOLO",
-      "stat": "55"
+      "stat": "58"
     },
     {
       "season": 2026,
@@ -406338,7 +406338,7 @@
       "conference": "MVFC",
       "category": "defensive",
       "statType": "TOT",
-      "stat": "103"
+      "stat": "112"
     },
     {
       "season": 2026,
@@ -428052,7 +428052,7 @@
       "conference": "UAC",
       "category": "punting",
       "statType": "In 20",
-      "stat": "9"
+      "stat": "11"
     },
     {
       "season": 2026,
@@ -428074,7 +428074,7 @@
       "conference": "UAC",
       "category": "punting",
       "statType": "NO",
-      "stat": "35"
+      "stat": "40"
     },
     {
       "season": 2026,
@@ -428096,7 +428096,7 @@
       "conference": "UAC",
       "category": "punting",
       "statType": "YDS",
-      "stat": "1416"
+      "stat": "1574"
     },
     {
       "season": 2026,
@@ -428107,7 +428107,7 @@
       "conference": "UAC",
       "category": "punting",
       "statType": "YPP",
-      "stat": "40.5"
+      "stat": "39.4"
     },
     {
       "season": 2026,
@@ -454397,7 +454397,7 @@
       "conference": "MVFC",
       "category": "passing",
       "statType": "ATT",
-      "stat": "372"
+      "stat": "373"
     },
     {
       "season": 2026,
@@ -454430,7 +454430,7 @@
       "conference": "MVFC",
       "category": "passing",
       "statType": "PCT",
-      "stat": "0.734"
+      "stat": "0.732"
     },
     {
       "season": 2026,
@@ -457928,7 +457928,7 @@
       "conference": "MVFC",
       "category": "defensive",
       "statType": "PD",
-      "stat": "0"
+      "stat": "1"
     },
     {
       "season": 2026,
@@ -458071,7 +458071,7 @@
       "conference": "MVFC",
       "category": "receiving",
       "statType": "REC",
-      "stat": "28"
+      "stat": "30"
     },
     {
       "season": 2026,
@@ -458082,7 +458082,7 @@
       "conference": "MVFC",
       "category": "receiving",
       "statType": "TD",
-      "stat": "5"
+      "stat": "6"
     },
     {
       "season": 2026,
@@ -458093,7 +458093,7 @@
       "conference": "MVFC",
       "category": "receiving",
       "statType": "YDS",
-      "stat": "553"
+      "stat": "588"
     },
     {
       "season": 2026,
@@ -458104,7 +458104,7 @@
       "conference": "MVFC",
       "category": "receiving",
       "statType": "YPR",
-      "stat": "19.8"
+      "stat": "19.6"
     },
     {
       "season": 2026,
@@ -458115,7 +458115,7 @@
       "conference": "MVFC",
       "category": "rushing",
       "statType": "CAR",
-      "stat": "8"
+      "stat": "9"
     },
     {
       "season": 2026,
@@ -458148,7 +458148,7 @@
       "conference": "MVFC",
       "category": "rushing",
       "statType": "YDS",
-      "stat": "127"
+      "stat": "135"
     },
     {
       "season": 2026,
@@ -458159,7 +458159,7 @@
       "conference": "MVFC",
       "category": "rushing",
       "statType": "YPC",
-      "stat": "15.9"
+      "stat": "15.0"
     },
     {
       "season": 2026,
@@ -466860,7 +466860,7 @@
       "conference": "UAC",
       "category": "defensive",
       "statType": "SOLO",
-      "stat": "1"
+      "stat": "2"
     },
     {
       "season": 2026,
@@ -466893,7 +466893,7 @@
       "conference": "UAC",
       "category": "defensive",
       "statType": "TOT",
-      "stat": "4"
+      "stat": "5"
     },
     {
       "season": 2026,
@@ -543068,7 +543068,7 @@
       "conference": "UAC",
       "category": "defensive",
       "statType": "SOLO",
-      "stat": "6"
+      "stat": "8"
     },
     {
       "season": 2026,
@@ -543090,7 +543090,7 @@
       "conference": "UAC",
       "category": "defensive",
       "statType": "TFL",
-      "stat": "1"
+      "stat": "2"
     },
     {
       "season": 2026,
@@ -543101,7 +543101,62 @@
       "conference": "UAC",
       "category": "defensive",
       "statType": "TOT",
-      "stat": "11"
+      "stat": "15"
+    },
+    {
+      "season": 2026,
+      "playerId": "5144801",
+      "player": "Kenyon Rivera",
+      "position": "LB",
+      "team": "Tarleton State",
+      "conference": "UAC",
+      "category": "puntReturns",
+      "statType": "AVG",
+      "stat": "9.0"
+    },
+    {
+      "season": 2026,
+      "playerId": "5144801",
+      "player": "Kenyon Rivera",
+      "position": "LB",
+      "team": "Tarleton State",
+      "conference": "UAC",
+      "category": "puntReturns",
+      "statType": "LONG",
+      "stat": "9"
+    },
+    {
+      "season": 2026,
+      "playerId": "5144801",
+      "player": "Kenyon Rivera",
+      "position": "LB",
+      "team": "Tarleton State",
+      "conference": "UAC",
+      "category": "puntReturns",
+      "statType": "NO",
+      "stat": "1"
+    },
+    {
+      "season": 2026,
+      "playerId": "5144801",
+      "player": "Kenyon Rivera",
+      "position": "LB",
+      "team": "Tarleton State",
+      "conference": "UAC",
+      "category": "puntReturns",
+      "statType": "TD",
+      "stat": "0"
+    },
+    {
+      "season": 2026,
+      "playerId": "5144801",
+      "player": "Kenyon Rivera",
+      "position": "LB",
+      "team": "Tarleton State",
+      "conference": "UAC",
+      "category": "puntReturns",
+      "statType": "YDS",
+      "stat": "9"
     },
     {
       "season": 2026,
@@ -635116,7 +635171,7 @@
       "conference": "UAC",
       "category": "receiving",
       "statType": "REC",
-      "stat": "11"
+      "stat": "13"
     },
     {
       "season": 2026,
@@ -635138,7 +635193,7 @@
       "conference": "UAC",
       "category": "receiving",
       "statType": "YDS",
-      "stat": "197"
+      "stat": "206"
     },
     {
       "season": 2026,
@@ -635149,7 +635204,7 @@
       "conference": "UAC",
       "category": "receiving",
       "statType": "YPR",
-      "stat": "17.9"
+      "stat": "15.8"
     },
     {
       "season": 2026,
@@ -696694,7 +696749,7 @@
       "conference": "MVFC",
       "category": "defensive",
       "statType": "SACKS",
-      "stat": "0"
+      "stat": "1"
     },
     {
       "season": 2026,
@@ -696705,7 +696760,7 @@
       "conference": "MVFC",
       "category": "defensive",
       "statType": "SOLO",
-      "stat": "24"
+      "stat": "27"
     },
     {
       "season": 2026,
@@ -696727,7 +696782,7 @@
       "conference": "MVFC",
       "category": "defensive",
       "statType": "TFL",
-      "stat": "7.5"
+      "stat": "8.5"
     },
     {
       "season": 2026,
@@ -696738,7 +696793,7 @@
       "conference": "MVFC",
       "category": "defensive",
       "statType": "TOT",
-      "stat": "52"
+      "stat": "57"
     },
     {
       "season": 2026,
@@ -696925,7 +696980,7 @@
       "conference": "MVFC",
       "category": "receiving",
       "statType": "REC",
-      "stat": "21"
+      "stat": "25"
     },
     {
       "season": 2026,
@@ -696936,7 +696991,7 @@
       "conference": "MVFC",
       "category": "receiving",
       "statType": "TD",
-      "stat": "3"
+      "stat": "4"
     },
     {
       "season": 2026,
@@ -696947,7 +697002,7 @@
       "conference": "MVFC",
       "category": "receiving",
       "statType": "YDS",
-      "stat": "189"
+      "stat": "236"
     },
     {
       "season": 2026,
@@ -696958,7 +697013,7 @@
       "conference": "MVFC",
       "category": "receiving",
       "statType": "YPR",
-      "stat": "9.0"
+      "stat": "9.4"
     },
     {
       "season": 2026,
@@ -874102,7 +874157,7 @@
       "conference": "MVFC",
       "category": "defensive",
       "statType": "TOT",
-      "stat": "73"
+      "stat": "75"
     },
     {
       "season": 2026,
@@ -962201,7 +962256,7 @@
       "conference": "MVFC",
       "category": "receiving",
       "statType": "REC",
-      "stat": "5"
+      "stat": "7"
     },
     {
       "season": 2026,
@@ -962223,7 +962278,7 @@
       "conference": "MVFC",
       "category": "receiving",
       "statType": "YDS",
-      "stat": "38"
+      "stat": "51"
     },
     {
       "season": 2026,
@@ -962234,7 +962289,7 @@
       "conference": "MVFC",
       "category": "receiving",
       "statType": "YPR",
-      "stat": "7.6"
+      "stat": "7.3"
     },
     {
       "season": 2026,
@@ -962245,7 +962300,7 @@
       "conference": "MVFC",
       "category": "rushing",
       "statType": "CAR",
-      "stat": "46"
+      "stat": "47"
     },
     {
       "season": 2026,
@@ -962278,7 +962333,7 @@
       "conference": "MVFC",
       "category": "rushing",
       "statType": "YDS",
-      "stat": "192"
+      "stat": "196"
     },
     {
       "season": 2026,
@@ -983629,7 +983684,7 @@
       "conference": "UAC",
       "category": "defensive",
       "statType": "SOLO",
-      "stat": "45"
+      "stat": "51"
     },
     {
       "season": 2026,
@@ -983651,7 +983706,7 @@
       "conference": "UAC",
       "category": "defensive",
       "statType": "TFL",
-      "stat": "8.5"
+      "stat": "9.5"
     },
     {
       "season": 2026,
@@ -983662,7 +983717,7 @@
       "conference": "UAC",
       "category": "defensive",
       "statType": "TOT",
-      "stat": "93"
+      "stat": "104"
     },
     {
       "season": 2026,
@@ -1057120,7 +1057175,7 @@
       "conference": "UAC",
       "category": "receiving",
       "statType": "REC",
-      "stat": "8"
+      "stat": "9"
     },
     {
       "season": 2026,
@@ -1057142,7 +1057197,7 @@
       "conference": "UAC",
       "category": "receiving",
       "statType": "YDS",
-      "stat": "109"
+      "stat": "128"
     },
     {
       "season": 2026,
@@ -1057153,7 +1057208,7 @@
       "conference": "UAC",
       "category": "receiving",
       "statType": "YPR",
-      "stat": "13.6"
+      "stat": "14.2"
     },
     {
       "season": 2026,
@@ -1078713,7 +1078768,7 @@
       "conference": "MVFC",
       "category": "defensive",
       "statType": "PD",
-      "stat": "5"
+      "stat": "6"
     },
     {
       "season": 2026,
@@ -1097743,7 +1097798,7 @@
       "conference": "MVFC",
       "category": "defensive",
       "statType": "SOLO",
-      "stat": "5"
+      "stat": "8"
     },
     {
       "season": 2026,
@@ -1097776,7 +1097831,7 @@
       "conference": "MVFC",
       "category": "defensive",
       "statType": "TOT",
-      "stat": "8"
+      "stat": "13"
     },
     {
       "season": 2026,
@@ -1100790,7 +1100845,7 @@
       "conference": "UAC",
       "category": "defensive",
       "statType": "SOLO",
-      "stat": "6"
+      "stat": "7"
     },
     {
       "season": 2026,
@@ -1100823,7 +1100878,7 @@
       "conference": "UAC",
       "category": "defensive",
       "statType": "TOT",
-      "stat": "11"
+      "stat": "14"
     },
     {
       "season": 2026,
@@ -1123428,7 +1123483,7 @@
       "conference": "UAC",
       "category": "receiving",
       "statType": "REC",
-      "stat": "14"
+      "stat": "15"
     },
     {
       "season": 2026,
@@ -1123450,7 +1123505,7 @@
       "conference": "UAC",
       "category": "receiving",
       "statType": "YDS",
-      "stat": "207"
+      "stat": "200"
     },
     {
       "season": 2026,
@@ -1123461,7 +1123516,7 @@
       "conference": "UAC",
       "category": "receiving",
       "statType": "YPR",
-      "stat": "14.8"
+      "stat": "13.3"
     },
     {
       "season": 2026,
@@ -1123472,7 +1123527,7 @@
       "conference": "UAC",
       "category": "rushing",
       "statType": "CAR",
-      "stat": "101"
+      "stat": "117"
     },
     {
       "season": 2026,
@@ -1123494,7 +1123549,7 @@
       "conference": "UAC",
       "category": "rushing",
       "statType": "TD",
-      "stat": "3"
+      "stat": "4"
     },
     {
       "season": 2026,
@@ -1123505,7 +1123560,7 @@
       "conference": "UAC",
       "category": "rushing",
       "statType": "YDS",
-      "stat": "783"
+      "stat": "844"
     },
     {
       "season": 2026,
@@ -1123516,7 +1123571,7 @@
       "conference": "UAC",
       "category": "rushing",
       "statType": "YPC",
-      "stat": "7.8"
+      "stat": "7.2"
     },
     {
       "season": 2026,
@@ -1176778,7 +1176833,7 @@
       "conference": "MVFC",
       "category": "receiving",
       "statType": "REC",
-      "stat": "20"
+      "stat": "22"
     },
     {
       "season": 2026,
@@ -1176800,7 +1176855,7 @@
       "conference": "MVFC",
       "category": "receiving",
       "statType": "YDS",
-      "stat": "294"
+      "stat": "304"
     },
     {
       "season": 2026,
@@ -1176811,7 +1176866,7 @@
       "conference": "MVFC",
       "category": "receiving",
       "statType": "YPR",
-      "stat": "14.7"
+      "stat": "13.8"
     },
     {
       "season": 2026,
@@ -1176822,7 +1176877,7 @@
       "conference": "MVFC",
       "category": "rushing",
       "statType": "CAR",
-      "stat": "53"
+      "stat": "62"
     },
     {
       "season": 2026,
@@ -1176855,7 +1176910,7 @@
       "conference": "MVFC",
       "category": "rushing",
       "statType": "YDS",
-      "stat": "198"
+      "stat": "232"
     },
     {
       "season": 2026,
@@ -1177317,7 +1177372,7 @@
       "conference": "MVFC",
       "category": "defensive",
       "statType": "SOLO",
-      "stat": "2"
+      "stat": "3"
     },
     {
       "season": 2026,
@@ -1177350,7 +1177405,7 @@
       "conference": "MVFC",
       "category": "defensive",
       "statType": "TOT",
-      "stat": "4"
+      "stat": "5"
     },
     {
       "season": 2026,
@@ -1177449,7 +1177504,7 @@
       "conference": "MVFC",
       "category": "defensive",
       "statType": "SOLO",
-      "stat": "15"
+      "stat": "17"
     },
     {
       "season": 2026,
@@ -1177482,7 +1177537,7 @@
       "conference": "MVFC",
       "category": "defensive",
       "statType": "TOT",
-      "stat": "23"
+      "stat": "25"
     },
     {
       "season": 2026,
@@ -1177559,7 +1177614,7 @@
       "conference": "MVFC",
       "category": "defensive",
       "statType": "SOLO",
-      "stat": "16"
+      "stat": "17"
     },
     {
       "season": 2026,
@@ -1177592,7 +1177647,7 @@
       "conference": "MVFC",
       "category": "defensive",
       "statType": "TOT",
-      "stat": "24"
+      "stat": "25"
     },
     {
       "season": 2026,
@@ -1254350,7 +1254405,7 @@
       "conference": "UAC",
       "category": "defensive",
       "statType": "QB HUR",
-      "stat": "5"
+      "stat": "6"
     },
     {
       "season": 2026,
@@ -1334100,7 +1334155,7 @@
       "conference": "UAC",
       "category": "defensive",
       "statType": "SOLO",
-      "stat": "38"
+      "stat": "42"
     },
     {
       "season": 2026,
@@ -1334133,7 +1334188,7 @@
       "conference": "UAC",
       "category": "defensive",
       "statType": "TOT",
-      "stat": "60"
+      "stat": "66"
     },
     {
       "season": 2026,
@@ -1334177,7 +1334232,7 @@
       "conference": "UAC",
       "category": "interceptions",
       "statType": "AVG",
-      "stat": "0.0"
+      "stat": "5.5"
     },
     {
       "season": 2026,
@@ -1334188,7 +1334243,7 @@
       "conference": "UAC",
       "category": "interceptions",
       "statType": "INT",
-      "stat": "2"
+      "stat": "4"
     },
     {
       "season": 2026,
@@ -1334210,7 +1334265,7 @@
       "conference": "UAC",
       "category": "interceptions",
       "statType": "YDS",
-      "stat": "0"
+      "stat": "22"
     },
     {
       "season": 2026,
@@ -1530956,7 +1531011,7 @@
       "conference": "UAC",
       "category": "receiving",
       "statType": "REC",
-      "stat": "60"
+      "stat": "65"
     },
     {
       "season": 2026,
@@ -1530978,7 +1531033,7 @@
       "conference": "UAC",
       "category": "receiving",
       "statType": "YDS",
-      "stat": "1182"
+      "stat": "1245"
     },
     {
       "season": 2026,
@@ -1530989,7 +1531044,7 @@
       "conference": "UAC",
       "category": "receiving",
       "statType": "YPR",
-      "stat": "19.7"
+      "stat": "19.2"
     },
     {
       "season": 2026,
@@ -1531000,7 +1531055,7 @@
       "conference": "UAC",
       "category": "defensive",
       "statType": "PD",
-      "stat": "1"
+      "stat": "2"
     },
     {
       "season": 2026,
@@ -1531033,7 +1531088,7 @@
       "conference": "UAC",
       "category": "defensive",
       "statType": "SOLO",
-      "stat": "25"
+      "stat": "26"
     },
     {
       "season": 2026,
@@ -1531066,7 +1531121,7 @@
       "conference": "UAC",
       "category": "defensive",
       "statType": "TOT",
-      "stat": "48"
+      "stat": "53"
     },
     {
       "season": 2026,
@@ -1531110,7 +1531165,7 @@
       "conference": "UAC",
       "category": "defensive",
       "statType": "SOLO",
-      "stat": "38"
+      "stat": "44"
     },
     {
       "season": 2026,
@@ -1531143,7 +1531198,7 @@
       "conference": "UAC",
       "category": "defensive",
       "statType": "TOT",
-      "stat": "79"
+      "stat": "85"
     },
     {
       "season": 2026,
@@ -1531341,7 +1531396,7 @@
       "conference": "UAC",
       "category": "defensive",
       "statType": "TOT",
-      "stat": "10"
+      "stat": "11"
     },
     {
       "season": 2026,
@@ -1532617,7 +1532672,7 @@
       "conference": "MVFC",
       "category": "defensive",
       "statType": "PD",
-      "stat": "9"
+      "stat": "10"
     },
     {
       "season": 2026,
@@ -1532650,7 +1532705,7 @@
       "conference": "MVFC",
       "category": "defensive",
       "statType": "SOLO",
-      "stat": "32"
+      "stat": "38"
     },
     {
       "season": 2026,
@@ -1532683,7 +1532738,7 @@
       "conference": "MVFC",
       "category": "defensive",
       "statType": "TOT",
-      "stat": "56"
+      "stat": "65"
     },
     {
       "season": 2026,
@@ -1532881,7 +1532936,7 @@
       "conference": "MVFC",
       "category": "passing",
       "statType": "ATT",
-      "stat": "318"
+      "stat": "355"
     },
     {
       "season": 2026,
@@ -1532892,7 +1532947,7 @@
       "conference": "MVFC",
       "category": "passing",
       "statType": "COMPLETIONS",
-      "stat": "213"
+      "stat": "235"
     },
     {
       "season": 2026,
@@ -1532903,7 +1532958,7 @@
       "conference": "MVFC",
       "category": "passing",
       "statType": "INT",
-      "stat": "7"
+      "stat": "9"
     },
     {
       "season": 2026,
@@ -1532914,7 +1532969,7 @@
       "conference": "MVFC",
       "category": "passing",
       "statType": "PCT",
-      "stat": "0.670"
+      "stat": "0.662"
     },
     {
       "season": 2026,
@@ -1532925,7 +1532980,7 @@
       "conference": "MVFC",
       "category": "passing",
       "statType": "TD",
-      "stat": "34"
+      "stat": "37"
     },
     {
       "season": 2026,
@@ -1532936,7 +1532991,7 @@
       "conference": "MVFC",
       "category": "passing",
       "statType": "YDS",
-      "stat": "2858"
+      "stat": "3089"
     },
     {
       "season": 2026,
@@ -1532947,7 +1533002,7 @@
       "conference": "MVFC",
       "category": "passing",
       "statType": "YPA",
-      "stat": "9.0"
+      "stat": "8.7"
     },
     {
       "season": 2026,
@@ -1532958,7 +1533013,7 @@
       "conference": "MVFC",
       "category": "rushing",
       "statType": "CAR",
-      "stat": "68"
+      "stat": "73"
     },
     {
       "season": 2026,
@@ -1533178,7 +1533233,7 @@
       "conference": "MVFC",
       "category": "receiving",
       "statType": "REC",
-      "stat": "16"
+      "stat": "18"
     },
     {
       "season": 2026,
@@ -1533200,7 +1533255,7 @@
       "conference": "MVFC",
       "category": "receiving",
       "statType": "YDS",
-      "stat": "115"
+      "stat": "125"
     },
     {
       "season": 2026,
@@ -1533211,7 +1533266,7 @@
       "conference": "MVFC",
       "category": "receiving",
       "statType": "YPR",
-      "stat": "7.2"
+      "stat": "6.9"
     },
     {
       "season": 2026,
@@ -1533222,7 +1533277,7 @@
       "conference": "MVFC",
       "category": "rushing",
       "statType": "CAR",
-      "stat": "73"
+      "stat": "78"
     },
     {
       "season": 2026,
@@ -1533244,7 +1533299,7 @@
       "conference": "MVFC",
       "category": "rushing",
       "statType": "TD",
-      "stat": "3"
+      "stat": "5"
     },
     {
       "season": 2026,
@@ -1533255,7 +1533310,7 @@
       "conference": "MVFC",
       "category": "rushing",
       "statType": "YDS",
-      "stat": "389"
+      "stat": "437"
     },
     {
       "season": 2026,
@@ -1533266,7 +1533321,7 @@
       "conference": "MVFC",
       "category": "rushing",
       "statType": "YPC",
-      "stat": "5.3"
+      "stat": "5.6"
     },
     {
       "season": 2026,
@@ -1533288,7 +1533343,7 @@
       "conference": "MVFC",
       "category": "receiving",
       "statType": "REC",
-      "stat": "21"
+      "stat": "22"
     },
     {
       "season": 2026,
@@ -1533310,7 +1533365,7 @@
       "conference": "MVFC",
       "category": "receiving",
       "statType": "YDS",
-      "stat": "260"
+      "stat": "265"
     },
     {
       "season": 2026,
@@ -1533321,7 +1533376,7 @@
       "conference": "MVFC",
       "category": "receiving",
       "statType": "YPR",
-      "stat": "12.4"
+      "stat": "12.0"
     },
     {
       "season": 2026,
@@ -1533484,9 +1533539,42 @@
       "position": "WR",
       "team": "South Dakota",
       "conference": "MVFC",
+      "category": "fumbles",
+      "statType": "FUM",
+      "stat": "1"
+    },
+    {
+      "season": 2026,
+      "playerId": "5302130",
+      "player": "Brayden White",
+      "position": "WR",
+      "team": "South Dakota",
+      "conference": "MVFC",
+      "category": "fumbles",
+      "statType": "LOST",
+      "stat": "0"
+    },
+    {
+      "season": 2026,
+      "playerId": "5302130",
+      "player": "Brayden White",
+      "position": "WR",
+      "team": "South Dakota",
+      "conference": "MVFC",
+      "category": "fumbles",
+      "statType": "REC",
+      "stat": "0"
+    },
+    {
+      "season": 2026,
+      "playerId": "5302130",
+      "player": "Brayden White",
+      "position": "WR",
+      "team": "South Dakota",
+      "conference": "MVFC",
       "category": "kickReturns",
       "statType": "AVG",
-      "stat": "21.4"
+      "stat": "19.2"
     },
     {
       "season": 2026,
@@ -1533508,7 +1533596,7 @@
       "conference": "MVFC",
       "category": "kickReturns",
       "statType": "NO",
-      "stat": "12"
+      "stat": "16"
     },
     {
       "season": 2026,
@@ -1533530,7 +1533618,7 @@
       "conference": "MVFC",
       "category": "kickReturns",
       "statType": "YDS",
-      "stat": "257"
+      "stat": "307"
     },
     {
       "season": 2026,
@@ -1533607,7 +1533695,7 @@
       "conference": "MVFC",
       "category": "receiving",
       "statType": "REC",
-      "stat": "54"
+      "stat": "58"
     },
     {
       "season": 2026,
@@ -1533618,7 +1533706,7 @@
       "conference": "MVFC",
       "category": "receiving",
       "statType": "TD",
-      "stat": "9"
+      "stat": "10"
     },
     {
       "season": 2026,
@@ -1533629,7 +1533717,7 @@
       "conference": "MVFC",
       "category": "receiving",
       "statType": "YDS",
-      "stat": "687"
+      "stat": "756"
     },
     {
       "season": 2026,
@@ -1533640,7 +1533728,7 @@
       "conference": "MVFC",
       "category": "receiving",
       "statType": "YPR",
-      "stat": "12.7"
+      "stat": "13.0"
     },
     {
       "season": 2026,
@@ -1700697,7 +1700785,7 @@
       "conference": "UAC",
       "category": "defensive",
       "statType": "PD",
-      "stat": "1"
+      "stat": "2"
     },
     {
       "season": 2026,
@@ -1700730,7 +1700818,7 @@
       "conference": "UAC",
       "category": "defensive",
       "statType": "SOLO",
-      "stat": "10"
+      "stat": "13"
     },
     {
       "season": 2026,
@@ -1700752,7 +1700840,7 @@
       "conference": "UAC",
       "category": "defensive",
       "statType": "TFL",
-      "stat": "2.0"
+      "stat": "3.0"
     },
     {
       "season": 2026,
@@ -1700763,7 +1700851,7 @@
       "conference": "UAC",
       "category": "defensive",
       "statType": "TOT",
-      "stat": "19"
+      "stat": "22"
     },
     {
       "season": 2026,
@@ -1707077,7 +1707165,7 @@
       "conference": "UAC",
       "category": "defensive",
       "statType": "SOLO",
-      "stat": "31"
+      "stat": "33"
     },
     {
       "season": 2026,
@@ -1707099,7 +1707187,7 @@
       "conference": "UAC",
       "category": "defensive",
       "statType": "TFL",
-      "stat": "7.5"
+      "stat": "8.5"
     },
     {
       "season": 2026,
@@ -1707110,7 +1707198,7 @@
       "conference": "UAC",
       "category": "defensive",
       "statType": "TOT",
-      "stat": "63"
+      "stat": "65"
     },
     {
       "season": 2026,
@@ -1708089,7 +1708177,7 @@
       "conference": "MVFC",
       "category": "defensive",
       "statType": "PD",
-      "stat": "1"
+      "stat": "2"
     },
     {
       "season": 2026,
@@ -1708100,7 +1708188,7 @@
       "conference": "MVFC",
       "category": "defensive",
       "statType": "QB HUR",
-      "stat": "3"
+      "stat": "4"
     },
     {
       "season": 2026,
@@ -1708122,7 +1708210,7 @@
       "conference": "MVFC",
       "category": "defensive",
       "statType": "SOLO",
-      "stat": "25"
+      "stat": "28"
     },
     {
       "season": 2026,
@@ -1708144,7 +1708232,7 @@
       "conference": "MVFC",
       "category": "defensive",
       "statType": "TFL",
-      "stat": "1.5"
+      "stat": "2.5"
     },
     {
       "season": 2026,
@@ -1708155,7 +1708243,7 @@
       "conference": "MVFC",
       "category": "defensive",
       "statType": "TOT",
-      "stat": "55"
+      "stat": "59"
     },
     {
       "season": 2026,
@@ -1710399,7 +1710487,7 @@
       "conference": "MVFC",
       "category": "defensive",
       "statType": "PD",
-      "stat": "7"
+      "stat": "8"
     },
     {
       "season": 2026,
@@ -1710432,7 +1710520,7 @@
       "conference": "MVFC",
       "category": "defensive",
       "statType": "SOLO",
-      "stat": "24"
+      "stat": "27"
     },
     {
       "season": 2026,
@@ -1710465,7 +1710553,7 @@
       "conference": "MVFC",
       "category": "defensive",
       "statType": "TOT",
-      "stat": "36"
+      "stat": "40"
     },
     {
       "season": 2026,
@@ -1713743,7 +1713831,7 @@
       "conference": "UAC",
       "category": "defensive",
       "statType": "SOLO",
-      "stat": "5"
+      "stat": "7"
     },
     {
       "season": 2026,
@@ -1713776,7 +1713864,7 @@
       "conference": "UAC",
       "category": "defensive",
       "statType": "TOT",
-      "stat": "7"
+      "stat": "10"
     },
     {
       "season": 2026,
@@ -1799092,7 +1799180,7 @@
       "conference": "MVFC",
       "category": "defensive",
       "statType": "SOLO",
-      "stat": "5"
+      "stat": "6"
     },
     {
       "season": 2026,
@@ -1799125,7 +1799213,7 @@
       "conference": "MVFC",
       "category": "defensive",
       "statType": "TOT",
-      "stat": "7"
+      "stat": "9"
     },
     {
       "season": 2026,
@@ -1799213,7 +1799301,7 @@
       "conference": "MVFC",
       "category": "kicking",
       "statType": "FGA",
-      "stat": "10"
+      "stat": "11"
     },
     {
       "season": 2026,
@@ -1799224,7 +1799312,7 @@
       "conference": "MVFC",
       "category": "kicking",
       "statType": "FGM",
-      "stat": "9"
+      "stat": "10"
     },
     {
       "season": 2026,
@@ -1799246,7 +1799334,7 @@
       "conference": "MVFC",
       "category": "kicking",
       "statType": "PCT",
-      "stat": "0.900"
+      "stat": "0.909"
     },
     {
       "season": 2026,
@@ -1799257,7 +1799345,7 @@
       "conference": "MVFC",
       "category": "kicking",
       "statType": "PTS",
-      "stat": "82"
+      "stat": "90"
     },
     {
       "season": 2026,
@@ -1799268,7 +1799356,7 @@
       "conference": "MVFC",
       "category": "kicking",
       "statType": "XPA",
-      "stat": "58"
+      "stat": "63"
     },
     {
       "season": 2026,
@@ -1799279,7 +1799367,7 @@
       "conference": "MVFC",
       "category": "kicking",
       "statType": "XPM",
-      "stat": "55"
+      "stat": "60"
     },
     {
       "season": 2026,
@@ -1799343,9 +1799431,64 @@
       "position": "RB",
       "team": "South Dakota",
       "conference": "MVFC",
+      "category": "receiving",
+      "statType": "LONG",
+      "stat": "9"
+    },
+    {
+      "season": 2026,
+      "playerId": "5441938",
+      "player": "Courtney Rivers",
+      "position": "RB",
+      "team": "South Dakota",
+      "conference": "MVFC",
+      "category": "receiving",
+      "statType": "REC",
+      "stat": "2"
+    },
+    {
+      "season": 2026,
+      "playerId": "5441938",
+      "player": "Courtney Rivers",
+      "position": "RB",
+      "team": "South Dakota",
+      "conference": "MVFC",
+      "category": "receiving",
+      "statType": "TD",
+      "stat": "0"
+    },
+    {
+      "season": 2026,
+      "playerId": "5441938",
+      "player": "Courtney Rivers",
+      "position": "RB",
+      "team": "South Dakota",
+      "conference": "MVFC",
+      "category": "receiving",
+      "statType": "YDS",
+      "stat": "4"
+    },
+    {
+      "season": 2026,
+      "playerId": "5441938",
+      "player": "Courtney Rivers",
+      "position": "RB",
+      "team": "South Dakota",
+      "conference": "MVFC",
+      "category": "receiving",
+      "statType": "YPR",
+      "stat": "2.0"
+    },
+    {
+      "season": 2026,
+      "playerId": "5441938",
+      "player": "Courtney Rivers",
+      "position": "RB",
+      "team": "South Dakota",
+      "conference": "MVFC",
       "category": "rushing",
       "statType": "CAR",
-      "stat": "34"
+      "stat": "46"
     },
     {
       "season": 2026,
@@ -1799378,7 +1799521,7 @@
       "conference": "MVFC",
       "category": "rushing",
       "statType": "YDS",
-      "stat": "189"
+      "stat": "278"
     },
     {
       "season": 2026,
@@ -1799389,7 +1799532,7 @@
       "conference": "MVFC",
       "category": "rushing",
       "statType": "YPC",
-      "stat": "5.6"
+      "stat": "6.0"
     },
     {
       "season": 2026,
@@ -1808475,7 +1808618,7 @@
       "conference": "UAC",
       "category": "puntReturns",
       "statType": "AVG",
-      "stat": "5.5"
+      "stat": "8.0"
     },
     {
       "season": 2026,
@@ -1808486,7 +1808629,7 @@
       "conference": "UAC",
       "category": "puntReturns",
       "statType": "LONG",
-      "stat": "8"
+      "stat": "13"
     },
     {
       "season": 2026,
@@ -1808497,7 +1808640,7 @@
       "conference": "UAC",
       "category": "puntReturns",
       "statType": "NO",
-      "stat": "2"
+      "stat": "3"
     },
     {
       "season": 2026,
@@ -1808519,7 +1808662,7 @@
       "conference": "UAC",
       "category": "puntReturns",
       "statType": "YDS",
-      "stat": "11"
+      "stat": "24"
     },
     {
       "season": 2026,
@@ -1808541,7 +1808684,7 @@
       "conference": "UAC",
       "category": "receiving",
       "statType": "REC",
-      "stat": "64"
+      "stat": "68"
     },
     {
       "season": 2026,
@@ -1808552,7 +1808695,7 @@
       "conference": "UAC",
       "category": "receiving",
       "statType": "TD",
-      "stat": "8"
+      "stat": "9"
     },
     {
       "season": 2026,
@@ -1808563,7 +1808706,7 @@
       "conference": "UAC",
       "category": "receiving",
       "statType": "YDS",
-      "stat": "868"
+      "stat": "936"
     },
     {
       "season": 2026,
@@ -1808574,7 +1808717,7 @@
       "conference": "UAC",
       "category": "receiving",
       "statType": "YPR",
-      "stat": "13.6"
+      "stat": "13.8"
     },
     {
       "season": 2026,
@@ -1808596,7 +1808739,7 @@
       "conference": "UAC",
       "category": "defensive",
       "statType": "QB HUR",
-      "stat": "5"
+      "stat": "6"
     },
     {
       "season": 2026,
@@ -1808717,7 +1808860,7 @@
       "conference": "UAC",
       "category": "receiving",
       "statType": "LONG",
-      "stat": "4"
+      "stat": "7"
     },
     {
       "season": 2026,
@@ -1808728,7 +1808871,7 @@
       "conference": "UAC",
       "category": "receiving",
       "statType": "REC",
-      "stat": "1"
+      "stat": "2"
     },
     {
       "season": 2026,
@@ -1808739,7 +1808882,7 @@
       "conference": "UAC",
       "category": "receiving",
       "statType": "TD",
-      "stat": "0"
+      "stat": "1"
     },
     {
       "season": 2026,
@@ -1808750,7 +1808893,7 @@
       "conference": "UAC",
       "category": "receiving",
       "statType": "YDS",
-      "stat": "4"
+      "stat": "11"
     },
     {
       "season": 2026,
@@ -1808761,7 +1808904,7 @@
       "conference": "UAC",
       "category": "receiving",
       "statType": "YPR",
-      "stat": "4.0"
+      "stat": "5.5"
     },
     {
       "season": 2026,
@@ -1808772,7 +1808915,7 @@
       "conference": "UAC",
       "category": "rushing",
       "statType": "CAR",
-      "stat": "36"
+      "stat": "44"
     },
     {
       "season": 2026,
@@ -1808805,7 +1808948,7 @@
       "conference": "UAC",
       "category": "rushing",
       "statType": "YDS",
-      "stat": "341"
+      "stat": "387"
     },
     {
       "season": 2026,
@@ -1808816,7 +1808959,7 @@
       "conference": "UAC",
       "category": "rushing",
       "statType": "YPC",
-      "stat": "9.5"
+      "stat": "8.8"
     },
     {
       "season": 2026,
@@ -1809212,7 +1809355,7 @@
       "conference": "UAC",
       "category": "kicking",
       "statType": "FGA",
-      "stat": "13"
+      "stat": "14"
     },
     {
       "season": 2026,
@@ -1809223,7 +1809366,7 @@
       "conference": "UAC",
       "category": "kicking",
       "statType": "FGM",
-      "stat": "9"
+      "stat": "10"
     },
     {
       "season": 2026,
@@ -1809245,7 +1809388,7 @@
       "conference": "UAC",
       "category": "kicking",
       "statType": "PCT",
-      "stat": "0.692"
+      "stat": "0.714"
     },
     {
       "season": 2026,
@@ -1809256,7 +1809399,7 @@
       "conference": "UAC",
       "category": "kicking",
       "statType": "PTS",
-      "stat": "94"
+      "stat": "101"
     },
     {
       "season": 2026,
@@ -1809267,7 +1809410,7 @@
       "conference": "UAC",
       "category": "kicking",
       "statType": "XPA",
-      "stat": "70"
+      "stat": "74"
     },
     {
       "season": 2026,
@@ -1809278,7 +1809421,7 @@
       "conference": "UAC",
       "category": "kicking",
       "statType": "XPM",
-      "stat": "67"
+      "stat": "71"
     },
     {
       "season": 2026,
@@ -1809652,7 +1809795,7 @@
       "conference": "UAC",
       "category": "defensive",
       "statType": "TOT",
-      "stat": "16"
+      "stat": "17"
     },
     {
       "season": 2026,
@@ -1857581,14 +1857724,14 @@
       "team": "Tulsa",
       "conference": "AAC",
       "usage": {
-        "overall": 0.116,
-        "pass": 0.201,
-        "rush": 0.035,
-        "firstDown": 0.111,
-        "secondDown": 0.094,
-        "thirdDown": 0.186,
-        "standardDowns": 0.117,
-        "passingDowns": 0.116
+        "overall": 0.12,
+        "pass": 0.212,
+        "rush": 0.034,
+        "firstDown": 0.123,
+        "secondDown": 0.098,
+        "thirdDown": 0.172,
+        "standardDowns": 0.124,
+        "passingDowns": 0.113
       }
     },
     {
@@ -1857599,14 +1857742,14 @@
       "team": "Tulsa",
       "conference": "AAC",
       "usage": {
-        "overall": 0.198,
-        "pass": 0.34,
-        "rush": 0.058,
-        "firstDown": 0.148,
-        "secondDown": 0.181,
-        "thirdDown": 0.309,
-        "standardDowns": 0.184,
-        "passingDowns": 0.228
+        "overall": 0.259,
+        "pass": 0.446,
+        "rush": 0.083,
+        "firstDown": 0.229,
+        "secondDown": 0.233,
+        "thirdDown": 0.337,
+        "standardDowns": 0.245,
+        "passingDowns": 0.29
       }
     },
     {
@@ -1857635,14 +1857778,14 @@
       "team": "Tulsa",
       "conference": "AAC",
       "usage": {
-        "overall": 0.231,
-        "pass": 0.08,
-        "rush": 0.409,
+        "overall": 0.229,
+        "pass": 0.076,
+        "rush": 0.405,
         "firstDown": 0.259,
-        "secondDown": 0.226,
-        "thirdDown": 0.17,
-        "standardDowns": 0.261,
-        "passingDowns": 0.165
+        "secondDown": 0.216,
+        "thirdDown": 0.179,
+        "standardDowns": 0.263,
+        "passingDowns": 0.154
       }
     },
     {
@@ -1857653,14 +1857796,14 @@
       "team": "Tulsa",
       "conference": "AAC",
       "usage": {
-        "overall": 0.154,
-        "pass": 0.277,
+        "overall": 0.157,
+        "pass": 0.287,
         "rush": 0.029,
-        "firstDown": 0.145,
-        "secondDown": 0.162,
-        "thirdDown": 0.17,
-        "standardDowns": 0.147,
-        "passingDowns": 0.169
+        "firstDown": 0.146,
+        "secondDown": 0.166,
+        "thirdDown": 0.16,
+        "standardDowns": 0.151,
+        "passingDowns": 0.17
       }
     },
     {
@@ -1857761,14 +1857904,32 @@
       "team": "Tulsa",
       "conference": "AAC",
       "usage": {
-        "overall": 0.053,
-        "pass": 0.103,
-        "rush": 0.003,
-        "firstDown": 0.055,
-        "secondDown": 0.025,
-        "thirdDown": 0.064,
-        "standardDowns": 0.058,
+        "overall": 0.05,
+        "pass": 0.096,
+        "rush": 0.006,
+        "firstDown": 0.052,
+        "secondDown": 0.027,
+        "thirdDown": 0.057,
+        "standardDowns": 0.054,
         "passingDowns": 0.041
+      }
+    },
+    {
+      "season": 2026,
+      "id": "5217701",
+      "name": "Jackson Shockley",
+      "position": "TE",
+      "team": "Tulsa",
+      "conference": "AAC",
+      "usage": {
+        "overall": 0.014,
+        "pass": 0.03,
+        "rush": 0,
+        "firstDown": 0.032,
+        "secondDown": 0,
+        "thirdDown": 0,
+        "standardDowns": 0.02,
+        "passingDowns": 0
       }
     },
     {
@@ -1857834,13 +1857995,13 @@
       "conference": "AAC",
       "usage": {
         "overall": 0.09,
-        "pass": 0.157,
-        "rush": 0.023,
-        "firstDown": 0.093,
-        "secondDown": 0.102,
-        "thirdDown": 0.082,
-        "standardDowns": 0.085,
-        "passingDowns": 0.102
+        "pass": 0.154,
+        "rush": 0.026,
+        "firstDown": 0.091,
+        "secondDown": 0.104,
+        "thirdDown": 0.08,
+        "standardDowns": 0.081,
+        "passingDowns": 0.108
       }
     },
     {
@@ -1857887,14 +1858048,14 @@
       "team": "Tulsa",
       "conference": "AAC",
       "usage": {
-        "overall": 0.132,
+        "overall": 0.136,
         "pass": 0.027,
-        "rush": 0.255,
-        "firstDown": 0.154,
-        "secondDown": 0.157,
-        "thirdDown": 0.068,
-        "standardDowns": 0.137,
-        "passingDowns": 0.123
+        "rush": 0.261,
+        "firstDown": 0.152,
+        "secondDown": 0.162,
+        "thirdDown": 0.086,
+        "standardDowns": 0.139,
+        "passingDowns": 0.131
       }
     },
     {
@@ -1857905,14 +1858066,14 @@
       "team": "Tulsa",
       "conference": "AAC",
       "usage": {
-        "overall": 0.032,
-        "pass": 0.058,
-        "rush": 0.005,
+        "overall": 0.029,
+        "pass": 0.054,
+        "rush": 0.004,
         "firstDown": 0.03,
-        "secondDown": 0.05,
-        "thirdDown": 0.012,
-        "standardDowns": 0.036,
-        "passingDowns": 0.022
+        "secondDown": 0.043,
+        "thirdDown": 0.01,
+        "standardDowns": 0.034,
+        "passingDowns": 0.019
       }
     },
     {
@@ -1861145,14 +1861306,14 @@
       "team": "South Dakota",
       "conference": "MVFC",
       "usage": {
-        "overall": 0.055,
-        "pass": 0.017,
-        "rush": 0.089,
+        "overall": 0.053,
+        "pass": 0.015,
+        "rush": 0.086,
         "firstDown": 0.055,
-        "secondDown": 0.064,
-        "thirdDown": 0.044,
-        "standardDowns": 0.06,
-        "passingDowns": 0.044
+        "secondDown": 0.058,
+        "thirdDown": 0.041,
+        "standardDowns": 0.058,
+        "passingDowns": 0.039
       }
     },
     {
@@ -1861181,14 +1861342,14 @@
       "team": "South Dakota",
       "conference": "MVFC",
       "usage": {
-        "overall": 0.029,
-        "pass": 0.061,
+        "overall": 0.026,
+        "pass": 0.056,
         "rush": 0,
-        "firstDown": 0.041,
-        "secondDown": 0.014,
-        "thirdDown": 0.024,
-        "standardDowns": 0.033,
-        "passingDowns": 0.021
+        "firstDown": 0.035,
+        "secondDown": 0.019,
+        "thirdDown": 0.021,
+        "standardDowns": 0.028,
+        "passingDowns": 0.024
       }
     },
     {
@@ -1861218,13 +1861379,13 @@
       "conference": "MVFC",
       "usage": {
         "overall": 0.063,
-        "pass": 0.142,
+        "pass": 0.141,
         "rush": 0,
-        "firstDown": 0.057,
-        "secondDown": 0.058,
-        "thirdDown": 0.074,
-        "standardDowns": 0.052,
-        "passingDowns": 0.087
+        "firstDown": 0.065,
+        "secondDown": 0.053,
+        "thirdDown": 0.068,
+        "standardDowns": 0.056,
+        "passingDowns": 0.079
       }
     },
     {
@@ -1861235,14 +1861396,14 @@
       "team": "South Dakota",
       "conference": "MVFC",
       "usage": {
-        "overall": 0.06,
-        "pass": 0.114,
-        "rush": 0.018,
-        "firstDown": 0.063,
-        "secondDown": 0.046,
+        "overall": 0.059,
+        "pass": 0.109,
+        "rush": 0.019,
+        "firstDown": 0.057,
+        "secondDown": 0.049,
         "thirdDown": 0.081,
-        "standardDowns": 0.06,
-        "passingDowns": 0.061
+        "standardDowns": 0.055,
+        "passingDowns": 0.067
       }
     },
     {
@@ -1861253,14 +1861414,14 @@
       "team": "South Dakota",
       "conference": "MVFC",
       "usage": {
-        "overall": 0.036,
-        "pass": 0.074,
+        "overall": 0.04,
+        "pass": 0.082,
         "rush": 0,
-        "firstDown": 0.031,
-        "secondDown": 0.05,
-        "thirdDown": 0.019,
+        "firstDown": 0.027,
+        "secondDown": 0.054,
+        "thirdDown": 0.033,
         "standardDowns": 0.038,
-        "passingDowns": 0.033
+        "passingDowns": 0.044
       }
     },
     {
@@ -1861271,14 +1861432,14 @@
       "team": "South Dakota",
       "conference": "MVFC",
       "usage": {
-        "overall": 0.078,
-        "pass": 0.029,
-        "rush": 0.121,
-        "firstDown": 0.069,
-        "secondDown": 0.097,
-        "thirdDown": 0.071,
-        "standardDowns": 0.073,
-        "passingDowns": 0.09
+        "overall": 0.073,
+        "pass": 0.033,
+        "rush": 0.11,
+        "firstDown": 0.059,
+        "secondDown": 0.091,
+        "thirdDown": 0.08,
+        "standardDowns": 0.064,
+        "passingDowns": 0.096
       }
     },
     {
@@ -1861289,14 +1861450,14 @@
       "team": "South Dakota",
       "conference": "MVFC",
       "usage": {
-        "overall": 0.135,
-        "pass": 0.094,
-        "rush": 0.18,
-        "firstDown": 0.157,
-        "secondDown": 0.137,
-        "thirdDown": 0.084,
-        "standardDowns": 0.157,
-        "passingDowns": 0.089
+        "overall": 0.137,
+        "pass": 0.089,
+        "rush": 0.188,
+        "firstDown": 0.155,
+        "secondDown": 0.147,
+        "thirdDown": 0.083,
+        "standardDowns": 0.158,
+        "passingDowns": 0.094
       }
     },
     {
@@ -1861343,14 +1861504,14 @@
       "team": "South Dakota",
       "conference": "MVFC",
       "usage": {
-        "overall": 0.493,
-        "pass": 0.985,
-        "rush": 0.096,
-        "firstDown": 0.463,
-        "secondDown": 0.473,
-        "thirdDown": 0.588,
-        "standardDowns": 0.458,
-        "passingDowns": 0.574
+        "overall": 0.5,
+        "pass": 0.986,
+        "rush": 0.098,
+        "firstDown": 0.472,
+        "secondDown": 0.471,
+        "thirdDown": 0.602,
+        "standardDowns": 0.46,
+        "passingDowns": 0.589
       }
     },
     {
@@ -1861361,14 +1861522,14 @@
       "team": "South Dakota",
       "conference": "MVFC",
       "usage": {
-        "overall": 0.111,
+        "overall": 0.11,
         "pass": 0.054,
-        "rush": 0.165,
-        "firstDown": 0.097,
-        "secondDown": 0.124,
-        "thirdDown": 0.128,
-        "standardDowns": 0.114,
-        "passingDowns": 0.104
+        "rush": 0.163,
+        "firstDown": 0.096,
+        "secondDown": 0.125,
+        "thirdDown": 0.124,
+        "standardDowns": 0.115,
+        "passingDowns": 0.099
       }
     },
     {
@@ -1861379,13 +1861540,13 @@
       "team": "South Dakota",
       "conference": "MVFC",
       "usage": {
-        "overall": 0.037,
-        "pass": 0.084,
+        "overall": 0.036,
+        "pass": 0.081,
         "rush": 0,
-        "firstDown": 0.034,
-        "secondDown": 0.027,
-        "thirdDown": 0.058,
-        "standardDowns": 0.038,
+        "firstDown": 0.033,
+        "secondDown": 0.028,
+        "thirdDown": 0.053,
+        "standardDowns": 0.036,
         "passingDowns": 0.037
       }
     },
@@ -1861397,14 +1861558,14 @@
       "team": "South Dakota",
       "conference": "MVFC",
       "usage": {
-        "overall": 0.116,
-        "pass": 0.262,
+        "overall": 0.118,
+        "pass": 0.264,
         "rush": 0,
-        "firstDown": 0.126,
-        "secondDown": 0.1,
-        "thirdDown": 0.115,
-        "standardDowns": 0.114,
-        "passingDowns": 0.122
+        "firstDown": 0.127,
+        "secondDown": 0.103,
+        "thirdDown": 0.118,
+        "standardDowns": 0.115,
+        "passingDowns": 0.126
       }
     },
     {
@@ -1861415,14 +1861576,14 @@
       "team": "South Dakota",
       "conference": "MVFC",
       "usage": {
-        "overall": 0.122,
-        "pass": 0,
-        "rush": 0.232,
-        "firstDown": 0.123,
-        "secondDown": 0.129,
-        "thirdDown": 0.098,
-        "standardDowns": 0.14,
-        "passingDowns": 0.083
+        "overall": 0.137,
+        "pass": 0.019,
+        "rush": 0.249,
+        "firstDown": 0.152,
+        "secondDown": 0.14,
+        "thirdDown": 0.094,
+        "standardDowns": 0.162,
+        "passingDowns": 0.084
       }
     },
     {
@@ -1863665,14 +1863826,14 @@
       "team": "North Texas",
       "conference": "AAC",
       "usage": {
-        "overall": 0.532,
-        "pass": 0.922,
-        "rush": 0.113,
-        "firstDown": 0.482,
-        "secondDown": 0.513,
-        "thirdDown": 0.672,
-        "standardDowns": 0.5,
-        "passingDowns": 0.607
+        "overall": 0.538,
+        "pass": 0.93,
+        "rush": 0.109,
+        "firstDown": 0.483,
+        "secondDown": 0.526,
+        "thirdDown": 0.692,
+        "standardDowns": 0.503,
+        "passingDowns": 0.62
       }
     },
     {
@@ -1863683,14 +1863844,14 @@
       "team": "North Texas",
       "conference": "AAC",
       "usage": {
-        "overall": 0.07,
-        "pass": 0.138,
-        "rush": 0.008,
-        "firstDown": 0.065,
-        "secondDown": 0.055,
-        "thirdDown": 0.105,
-        "standardDowns": 0.065,
-        "passingDowns": 0.083
+        "overall": 0.075,
+        "pass": 0.147,
+        "rush": 0.007,
+        "firstDown": 0.067,
+        "secondDown": 0.065,
+        "thirdDown": 0.11,
+        "standardDowns": 0.068,
+        "passingDowns": 0.092
       }
     },
     {
@@ -1863701,14 +1863862,14 @@
       "team": "North Texas",
       "conference": "AAC",
       "usage": {
-        "overall": 0.321,
-        "pass": 0.132,
-        "rush": 0.503,
-        "firstDown": 0.346,
-        "secondDown": 0.344,
-        "thirdDown": 0.242,
-        "standardDowns": 0.343,
-        "passingDowns": 0.267
+        "overall": 0.315,
+        "pass": 0.122,
+        "rush": 0.506,
+        "firstDown": 0.345,
+        "secondDown": 0.332,
+        "thirdDown": 0.233,
+        "standardDowns": 0.338,
+        "passingDowns": 0.26
       }
     },
     {
@@ -1863738,13 +1863899,13 @@
       "conference": "AAC",
       "usage": {
         "overall": 0.045,
-        "pass": 0.088,
-        "rush": 0.015,
-        "firstDown": 0.024,
-        "secondDown": 0.063,
-        "thirdDown": 0.063,
-        "standardDowns": 0.021,
-        "passingDowns": 0.106
+        "pass": 0.082,
+        "rush": 0.014,
+        "firstDown": 0.021,
+        "secondDown": 0.071,
+        "thirdDown": 0.056,
+        "standardDowns": 0.026,
+        "passingDowns": 0.091
       }
     },
     {
@@ -1863791,14 +1863952,14 @@
       "team": "North Texas",
       "conference": "AAC",
       "usage": {
-        "overall": 0.089,
-        "pass": 0.171,
-        "rush": 0,
-        "firstDown": 0.081,
+        "overall": 0.078,
+        "pass": 0.144,
+        "rush": 0.006,
+        "firstDown": 0.067,
         "secondDown": 0.084,
-        "thirdDown": 0.097,
-        "standardDowns": 0.082,
-        "passingDowns": 0.103
+        "thirdDown": 0.082,
+        "standardDowns": 0.067,
+        "passingDowns": 0.101
       }
     },
     {
@@ -1863809,14 +1863970,14 @@
       "team": "North Texas",
       "conference": "AAC",
       "usage": {
-        "overall": 0.036,
-        "pass": 0.072,
+        "overall": 0.043,
+        "pass": 0.085,
         "rush": 0.003,
-        "firstDown": 0.017,
-        "secondDown": 0.06,
-        "thirdDown": 0.05,
-        "standardDowns": 0.029,
-        "passingDowns": 0.053
+        "firstDown": 0.021,
+        "secondDown": 0.07,
+        "thirdDown": 0.06,
+        "standardDowns": 0.032,
+        "passingDowns": 0.07
       }
     },
     {
@@ -1863845,14 +1864006,14 @@
       "team": "North Texas",
       "conference": "AAC",
       "usage": {
-        "overall": 0.338,
-        "pass": 0.698,
-        "rush": 0.219,
-        "firstDown": 0.375,
-        "secondDown": 0.246,
-        "thirdDown": 0.435,
-        "standardDowns": 0.311,
-        "passingDowns": 0.411
+        "overall": 0.264,
+        "pass": 0.418,
+        "rush": 0.194,
+        "firstDown": 0.281,
+        "secondDown": 0.202,
+        "thirdDown": 0.351,
+        "standardDowns": 0.246,
+        "passingDowns": 0.308
       }
     },
     {
@@ -1863899,14 +1864060,14 @@
       "team": "North Texas",
       "conference": "AAC",
       "usage": {
-        "overall": 0.076,
-        "pass": 0.148,
+        "overall": 0.087,
+        "pass": 0.168,
         "rush": 0,
-        "firstDown": 0.063,
-        "secondDown": 0.082,
-        "thirdDown": 0.102,
-        "standardDowns": 0.078,
-        "passingDowns": 0.071
+        "firstDown": 0.083,
+        "secondDown": 0.077,
+        "thirdDown": 0.119,
+        "standardDowns": 0.088,
+        "passingDowns": 0.084
       }
     },
     {
@@ -1863953,14 +1864114,32 @@
       "team": "North Texas",
       "conference": "AAC",
       "usage": {
-        "overall": 0.136,
-        "pass": 0.01,
-        "rush": 0.246,
-        "firstDown": 0.125,
-        "secondDown": 0.148,
-        "thirdDown": 0.135,
-        "standardDowns": 0.148,
-        "passingDowns": 0.108
+        "overall": 0.131,
+        "pass": 0.009,
+        "rush": 0.24,
+        "firstDown": 0.122,
+        "secondDown": 0.137,
+        "thirdDown": 0.125,
+        "standardDowns": 0.144,
+        "passingDowns": 0.097
+      }
+    },
+    {
+      "season": 2026,
+      "id": "5269142",
+      "name": "Lathon Latiolais",
+      "position": "WR",
+      "team": "North Texas",
+      "conference": "AAC",
+      "usage": {
+        "overall": 0.029,
+        "pass": 0.026,
+        "rush": 0.034,
+        "firstDown": 0.061,
+        "secondDown": 0,
+        "thirdDown": 0,
+        "standardDowns": 0.043,
+        "passingDowns": 0
       }
     },
     {
@@ -1873655,14 +1873834,14 @@
       "team": "Kennesaw State",
       "conference": "CUSA",
       "usage": {
-        "overall": 0.102,
-        "pass": 0.189,
+        "overall": 0.11,
+        "pass": 0.198,
         "rush": 0,
-        "firstDown": 0.107,
-        "secondDown": 0.104,
-        "thirdDown": 0.086,
-        "standardDowns": 0.11,
-        "passingDowns": 0.084
+        "firstDown": 0.115,
+        "secondDown": 0.112,
+        "thirdDown": 0.097,
+        "standardDowns": 0.12,
+        "passingDowns": 0.089
       }
     },
     {
@@ -1873691,14 +1873870,14 @@
       "team": "Kennesaw State",
       "conference": "CUSA",
       "usage": {
-        "overall": 0.074,
-        "pass": 0.123,
-        "rush": 0.022,
-        "firstDown": 0.084,
-        "secondDown": 0.064,
-        "thirdDown": 0.07,
-        "standardDowns": 0.075,
-        "passingDowns": 0.073
+        "overall": 0.082,
+        "pass": 0.13,
+        "rush": 0.026,
+        "firstDown": 0.085,
+        "secondDown": 0.071,
+        "thirdDown": 0.094,
+        "standardDowns": 0.081,
+        "passingDowns": 0.083
       }
     },
     {
@@ -1873727,14 +1873906,14 @@
       "team": "Kennesaw State",
       "conference": "CUSA",
       "usage": {
-        "overall": 0.036,
-        "pass": 0.06,
-        "rush": 0.011,
-        "firstDown": 0.04,
-        "secondDown": 0.015,
-        "thirdDown": 0.065,
-        "standardDowns": 0.038,
-        "passingDowns": 0.032
+        "overall": 0.038,
+        "pass": 0.063,
+        "rush": 0.01,
+        "firstDown": 0.036,
+        "secondDown": 0.023,
+        "thirdDown": 0.071,
+        "standardDowns": 0.034,
+        "passingDowns": 0.047
       }
     },
     {
@@ -1873746,11 +1873925,11 @@
       "conference": "CUSA",
       "usage": {
         "overall": 0.041,
-        "pass": 0.079,
+        "pass": 0.077,
         "rush": 0,
-        "firstDown": 0.041,
-        "secondDown": 0.048,
-        "thirdDown": 0.033,
+        "firstDown": 0.044,
+        "secondDown": 0.043,
+        "thirdDown": 0.036,
         "standardDowns": 0.042,
         "passingDowns": 0.038
       }
@@ -1873781,13 +1873960,13 @@
       "team": "Kennesaw State",
       "conference": "CUSA",
       "usage": {
-        "overall": 0.093,
-        "pass": 0.169,
-        "rush": 0.01,
-        "firstDown": 0.079,
-        "secondDown": 0.118,
-        "thirdDown": 0.096,
-        "standardDowns": 0.08,
+        "overall": 0.094,
+        "pass": 0.165,
+        "rush": 0.009,
+        "firstDown": 0.084,
+        "secondDown": 0.116,
+        "thirdDown": 0.092,
+        "standardDowns": 0.081,
         "passingDowns": 0.124
       }
     },
@@ -1873799,14 +1873978,14 @@
       "team": "Kennesaw State",
       "conference": "CUSA",
       "usage": {
-        "overall": 0.249,
-        "pass": 0.115,
-        "rush": 0.418,
-        "firstDown": 0.238,
-        "secondDown": 0.262,
-        "thirdDown": 0.254,
-        "standardDowns": 0.256,
-        "passingDowns": 0.234
+        "overall": 0.252,
+        "pass": 0.116,
+        "rush": 0.431,
+        "firstDown": 0.245,
+        "secondDown": 0.26,
+        "thirdDown": 0.252,
+        "standardDowns": 0.262,
+        "passingDowns": 0.228
       }
     },
     {
@@ -1873817,14 +1873996,14 @@
       "team": "Kennesaw State",
       "conference": "CUSA",
       "usage": {
-        "overall": 0.093,
-        "pass": 0.034,
-        "rush": 0.168,
-        "firstDown": 0.098,
-        "secondDown": 0.094,
-        "thirdDown": 0.083,
-        "standardDowns": 0.099,
-        "passingDowns": 0.08
+        "overall": 0.089,
+        "pass": 0.032,
+        "rush": 0.167,
+        "firstDown": 0.091,
+        "secondDown": 0.098,
+        "thirdDown": 0.073,
+        "standardDowns": 0.093,
+        "passingDowns": 0.081
       }
     },
     {
@@ -1873907,14 +1874086,14 @@
       "team": "Kennesaw State",
       "conference": "CUSA",
       "usage": {
-        "overall": 0.503,
-        "pass": 0.807,
-        "rush": 0.135,
-        "firstDown": 0.46,
-        "secondDown": 0.5,
-        "thirdDown": 0.62,
-        "standardDowns": 0.455,
-        "passingDowns": 0.606
+        "overall": 0.544,
+        "pass": 0.848,
+        "rush": 0.13,
+        "firstDown": 0.506,
+        "secondDown": 0.534,
+        "thirdDown": 0.659,
+        "standardDowns": 0.493,
+        "passingDowns": 0.654
       }
     },
     {
@@ -1874285,14 +1874464,14 @@
       "team": "Army",
       "conference": "AAC",
       "usage": {
-        "overall": 0.47,
-        "pass": 0.934,
+        "overall": 0.471,
+        "pass": 0.942,
         "rush": 0.388,
         "firstDown": 0.365,
         "secondDown": 0.448,
-        "thirdDown": 0.686,
+        "thirdDown": 0.693,
         "standardDowns": 0.443,
-        "passingDowns": 0.549
+        "passingDowns": 0.555
       }
     },
     {
@@ -1874483,14 +1874662,14 @@
       "team": "Army",
       "conference": "AAC",
       "usage": {
-        "overall": 0.121,
-        "pass": 0.067,
+        "overall": 0.118,
+        "pass": 0.05,
         "rush": 0.135,
         "firstDown": 0.109,
         "secondDown": 0.13,
-        "thirdDown": 0.13,
+        "thirdDown": 0.117,
         "standardDowns": 0.134,
-        "passingDowns": 0.088
+        "passingDowns": 0.078
       }
     },
     {
@@ -1878533,13 +1878712,13 @@
       "team": "Austin Peay",
       "conference": "UAC",
       "usage": {
-        "overall": 0.132,
-        "pass": 0.27,
+        "overall": 0.134,
+        "pass": 0.275,
         "rush": 0.003,
-        "firstDown": 0.136,
+        "firstDown": 0.141,
         "secondDown": 0.112,
         "thirdDown": 0.164,
-        "standardDowns": 0.119,
+        "standardDowns": 0.122,
         "passingDowns": 0.157
       }
     },
@@ -1878569,14 +1878748,14 @@
       "team": "Austin Peay",
       "conference": "UAC",
       "usage": {
-        "overall": 0.056,
-        "pass": 0.008,
-        "rush": 0.105,
-        "firstDown": 0.069,
-        "secondDown": 0.05,
-        "thirdDown": 0.027,
-        "standardDowns": 0.07,
-        "passingDowns": 0.027
+        "overall": 0.059,
+        "pass": 0.006,
+        "rush": 0.111,
+        "firstDown": 0.071,
+        "secondDown": 0.054,
+        "thirdDown": 0.029,
+        "standardDowns": 0.072,
+        "passingDowns": 0.03
       }
     },
     {
@@ -1878605,14 +1878784,14 @@
       "team": "Austin Peay",
       "conference": "UAC",
       "usage": {
-        "overall": 0.115,
-        "pass": 0.209,
-        "rush": 0.028,
-        "firstDown": 0.133,
-        "secondDown": 0.081,
-        "thirdDown": 0.127,
-        "standardDowns": 0.12,
-        "passingDowns": 0.104
+        "overall": 0.122,
+        "pass": 0.227,
+        "rush": 0.029,
+        "firstDown": 0.14,
+        "secondDown": 0.087,
+        "thirdDown": 0.138,
+        "standardDowns": 0.125,
+        "passingDowns": 0.114
       }
     },
     {
@@ -1879829,14 +1880008,14 @@
       "team": "Buffalo",
       "conference": "MAC",
       "usage": {
-        "overall": 0.045,
-        "pass": 0.088,
+        "overall": 0.038,
+        "pass": 0.076,
         "rush": 0,
-        "firstDown": 0.026,
-        "secondDown": 0.046,
-        "thirdDown": 0.083,
-        "standardDowns": 0.044,
-        "passingDowns": 0.048
+        "firstDown": 0.02,
+        "secondDown": 0.036,
+        "thirdDown": 0.079,
+        "standardDowns": 0.034,
+        "passingDowns": 0.047
       }
     },
     {
@@ -1879847,14 +1880026,14 @@
       "team": "Buffalo",
       "conference": "MAC",
       "usage": {
-        "overall": 0.136,
-        "pass": 0.318,
+        "overall": 0.129,
+        "pass": 0.301,
         "rush": 0,
-        "firstDown": 0.124,
-        "secondDown": 0.116,
-        "thirdDown": 0.189,
-        "standardDowns": 0.119,
-        "passingDowns": 0.173
+        "firstDown": 0.119,
+        "secondDown": 0.107,
+        "thirdDown": 0.185,
+        "standardDowns": 0.116,
+        "passingDowns": 0.16
       }
     },
     {
@@ -1879901,14 +1880080,14 @@
       "team": "Buffalo",
       "conference": "MAC",
       "usage": {
-        "overall": 0.021,
-        "pass": 0.038,
-        "rush": 0.006,
-        "firstDown": 0.045,
+        "overall": 0.025,
+        "pass": 0.047,
+        "rush": 0.005,
+        "firstDown": 0.055,
         "secondDown": 0,
-        "thirdDown": 0.012,
-        "standardDowns": 0.028,
-        "passingDowns": 0.009
+        "thirdDown": 0.01,
+        "standardDowns": 0.034,
+        "passingDowns": 0.007
       }
     },
     {
@@ -1879955,14 +1880134,14 @@
       "team": "Buffalo",
       "conference": "MAC",
       "usage": {
-        "overall": 0.137,
-        "pass": 0,
-        "rush": 0.235,
-        "firstDown": 0.092,
-        "secondDown": 0.143,
-        "thirdDown": 0.214,
-        "standardDowns": 0.152,
-        "passingDowns": 0.098
+        "overall": 0.125,
+        "pass": 0.005,
+        "rush": 0.213,
+        "firstDown": 0.083,
+        "secondDown": 0.139,
+        "thirdDown": 0.184,
+        "standardDowns": 0.135,
+        "passingDowns": 0.097
       }
     },
     {
@@ -1879973,14 +1880152,14 @@
       "team": "Buffalo",
       "conference": "MAC",
       "usage": {
-        "overall": 0.475,
-        "pass": 0.943,
-        "rush": 0.148,
-        "firstDown": 0.426,
-        "secondDown": 0.423,
-        "thirdDown": 0.614,
-        "standardDowns": 0.429,
-        "passingDowns": 0.582
+        "overall": 0.488,
+        "pass": 0.946,
+        "rush": 0.164,
+        "firstDown": 0.439,
+        "secondDown": 0.431,
+        "thirdDown": 0.635,
+        "standardDowns": 0.442,
+        "passingDowns": 0.594
       }
     },
     {
@@ -1879991,14 +1880170,14 @@
       "team": "Buffalo",
       "conference": "MAC",
       "usage": {
-        "overall": 0.03,
-        "pass": 0.052,
+        "overall": 0.04,
+        "pass": 0.074,
         "rush": 0,
-        "firstDown": 0.034,
-        "secondDown": 0.015,
-        "thirdDown": 0.043,
+        "firstDown": 0.033,
+        "secondDown": 0.033,
+        "thirdDown": 0.065,
         "standardDowns": 0.038,
-        "passingDowns": 0.014
+        "passingDowns": 0.044
       }
     },
     {
@@ -1880028,11 +1880207,11 @@
       "conference": "MAC",
       "usage": {
         "overall": 0.056,
-        "pass": 0.128,
+        "pass": 0.127,
         "rush": 0,
-        "firstDown": 0.067,
-        "secondDown": 0.048,
-        "thirdDown": 0.052,
+        "firstDown": 0.069,
+        "secondDown": 0.044,
+        "thirdDown": 0.053,
         "standardDowns": 0.06,
         "passingDowns": 0.047
       }
@@ -1880099,14 +1880278,14 @@
       "team": "Buffalo",
       "conference": "MAC",
       "usage": {
-        "overall": 0.058,
-        "pass": 0.136,
+        "overall": 0.057,
+        "pass": 0.135,
         "rush": 0,
-        "firstDown": 0.048,
-        "secondDown": 0.071,
-        "thirdDown": 0.061,
-        "standardDowns": 0.045,
-        "passingDowns": 0.086
+        "firstDown": 0.047,
+        "secondDown": 0.069,
+        "thirdDown": 0.066,
+        "standardDowns": 0.043,
+        "passingDowns": 0.09
       }
     },
     {
@@ -1880120,11 +1880299,11 @@
         "overall": 0.055,
         "pass": 0.124,
         "rush": 0,
-        "firstDown": 0.043,
-        "secondDown": 0.051,
-        "thirdDown": 0.078,
-        "standardDowns": 0.048,
-        "passingDowns": 0.07
+        "firstDown": 0.045,
+        "secondDown": 0.05,
+        "thirdDown": 0.077,
+        "standardDowns": 0.049,
+        "passingDowns": 0.068
       }
     },
     {
@@ -1895885,13 +1896064,13 @@
       "team": "Navy",
       "conference": "AAC",
       "usage": {
-        "overall": 0.028,
-        "pass": 0.135,
+        "overall": 0.03,
+        "pass": 0.146,
         "rush": 0,
-        "firstDown": 0.029,
+        "firstDown": 0.033,
         "secondDown": 0.026,
         "thirdDown": 0.024,
-        "standardDowns": 0.024,
+        "standardDowns": 0.027,
         "passingDowns": 0.038
       }
     },
@@ -1908449,14 +1908628,14 @@
       "team": "Tarleton State",
       "conference": "UAC",
       "usage": {
-        "overall": 0.028,
-        "pass": 0.056,
+        "overall": 0.031,
+        "pass": 0.061,
         "rush": 0,
-        "firstDown": 0.029,
-        "secondDown": 0.031,
-        "thirdDown": 0.022,
-        "standardDowns": 0.023,
-        "passingDowns": 0.04
+        "firstDown": 0.033,
+        "secondDown": 0.033,
+        "thirdDown": 0.028,
+        "standardDowns": 0.027,
+        "passingDowns": 0.041
       }
     },
     {
@@ -1908503,14 +1908682,14 @@
       "team": "Tarleton State",
       "conference": "UAC",
       "usage": {
-        "overall": 0.043,
-        "pass": 0.087,
+        "overall": 0.041,
+        "pass": 0.08,
         "rush": 0,
-        "firstDown": 0.045,
-        "secondDown": 0.036,
-        "thirdDown": 0.061,
-        "standardDowns": 0.041,
-        "passingDowns": 0.049
+        "firstDown": 0.043,
+        "secondDown": 0.037,
+        "thirdDown": 0.054,
+        "standardDowns": 0.038,
+        "passingDowns": 0.048
       }
     },
     {
@@ -1908521,14 +1908700,14 @@
       "team": "Tarleton State",
       "conference": "UAC",
       "usage": {
-        "overall": 0.544,
-        "pass": 0.966,
-        "rush": 0.14,
-        "firstDown": 0.495,
-        "secondDown": 0.506,
-        "thirdDown": 0.746,
-        "standardDowns": 0.492,
-        "passingDowns": 0.667
+        "overall": 0.554,
+        "pass": 0.97,
+        "rush": 0.138,
+        "firstDown": 0.504,
+        "secondDown": 0.524,
+        "thirdDown": 0.75,
+        "standardDowns": 0.503,
+        "passingDowns": 0.676
       }
     },
     {
@@ -1908557,14 +1908736,14 @@
       "team": "Tarleton State",
       "conference": "UAC",
       "usage": {
-        "overall": 0.057,
-        "pass": 0.113,
-        "rush": 0.003,
-        "firstDown": 0.058,
-        "secondDown": 0.065,
-        "thirdDown": 0.042,
-        "standardDowns": 0.054,
-        "passingDowns": 0.064
+        "overall": 0.061,
+        "pass": 0.119,
+        "rush": 0.002,
+        "firstDown": 0.063,
+        "secondDown": 0.074,
+        "thirdDown": 0.038,
+        "standardDowns": 0.059,
+        "passingDowns": 0.066
       }
     },
     {
@@ -1908647,14 +1908826,14 @@
       "team": "Tarleton State",
       "conference": "UAC",
       "usage": {
-        "overall": 0.06,
-        "pass": 0.108,
+        "overall": 0.055,
+        "pass": 0.097,
         "rush": 0,
-        "firstDown": 0.044,
-        "secondDown": 0.08,
-        "thirdDown": 0.057,
-        "standardDowns": 0.052,
-        "passingDowns": 0.076
+        "firstDown": 0.041,
+        "secondDown": 0.063,
+        "thirdDown": 0.075,
+        "standardDowns": 0.049,
+        "passingDowns": 0.07
       }
     },
     {
@@ -1908701,14 +1908880,14 @@
       "team": "Tarleton State",
       "conference": "UAC",
       "usage": {
-        "overall": 0.019,
-        "pass": 0.037,
+        "overall": 0.02,
+        "pass": 0.038,
         "rush": 0,
-        "firstDown": 0.022,
-        "secondDown": 0.013,
-        "thirdDown": 0.023,
-        "standardDowns": 0.024,
-        "passingDowns": 0.007
+        "firstDown": 0.027,
+        "secondDown": 0.011,
+        "thirdDown": 0.02,
+        "standardDowns": 0.026,
+        "passingDowns": 0.006
       }
     },
     {
@@ -1908719,14 +1908898,14 @@
       "team": "Tarleton State",
       "conference": "UAC",
       "usage": {
-        "overall": 0.17,
-        "pass": 0.054,
-        "rush": 0.291,
-        "firstDown": 0.199,
-        "secondDown": 0.179,
-        "thirdDown": 0.085,
-        "standardDowns": 0.183,
-        "passingDowns": 0.14
+        "overall": 0.176,
+        "pass": 0.05,
+        "rush": 0.314,
+        "firstDown": 0.208,
+        "secondDown": 0.177,
+        "thirdDown": 0.083,
+        "standardDowns": 0.193,
+        "passingDowns": 0.135
       }
     },
     {
@@ -1908737,14 +1908916,14 @@
       "team": "Tarleton State",
       "conference": "UAC",
       "usage": {
-        "overall": 0.131,
-        "pass": 0.265,
+        "overall": 0.133,
+        "pass": 0.264,
         "rush": 0,
-        "firstDown": 0.138,
-        "secondDown": 0.113,
-        "thirdDown": 0.148,
-        "standardDowns": 0.132,
-        "passingDowns": 0.128
+        "firstDown": 0.136,
+        "secondDown": 0.114,
+        "thirdDown": 0.16,
+        "standardDowns": 0.133,
+        "passingDowns": 0.133
       }
     },
     {
@@ -1908791,14 +1908970,14 @@
       "team": "Tarleton State",
       "conference": "UAC",
       "usage": {
-        "overall": 0.136,
-        "pass": 0.277,
+        "overall": 0.137,
+        "pass": 0.271,
         "rush": 0.003,
-        "firstDown": 0.112,
-        "secondDown": 0.15,
-        "thirdDown": 0.172,
+        "firstDown": 0.113,
+        "secondDown": 0.152,
+        "thirdDown": 0.176,
         "standardDowns": 0.113,
-        "passingDowns": 0.194
+        "passingDowns": 0.197
       }
     },
     {
@@ -1908809,14 +1908988,14 @@
       "team": "Tarleton State",
       "conference": "UAC",
       "usage": {
-        "overall": 0.086,
-        "pass": 0.009,
-        "rush": 0.175,
-        "firstDown": 0.073,
-        "secondDown": 0.13,
-        "thirdDown": 0.053,
-        "standardDowns": 0.086,
-        "passingDowns": 0.086
+        "overall": 0.094,
+        "pass": 0.012,
+        "rush": 0.2,
+        "firstDown": 0.083,
+        "secondDown": 0.129,
+        "thirdDown": 0.077,
+        "standardDowns": 0.092,
+        "passingDowns": 0.098
       }
     },
     {
@@ -1917161,7 +1917340,7 @@
       "team": "Youngstown State",
       "conference": "MVFC",
       "usage": {
-        "overall": 0.034,
+        "overall": 0.033,
         "pass": 0.071,
         "rush": 0,
         "firstDown": 0.038,
@@ -1917215,13 +1917394,13 @@
       "team": "Youngstown State",
       "conference": "MVFC",
       "usage": {
-        "overall": 0.711,
+        "overall": 0.712,
         "pass": 0.994,
         "rush": 0.468,
-        "firstDown": 0.674,
+        "firstDown": 0.675,
         "secondDown": 0.711,
         "thirdDown": 0.819,
-        "standardDowns": 0.679,
+        "standardDowns": 0.68,
         "passingDowns": 0.81
       }
     },
@@ -1917251,8 +1917430,8 @@
       "team": "Youngstown State",
       "conference": "MVFC",
       "usage": {
-        "overall": 0.046,
-        "pass": 0.085,
+        "overall": 0.045,
+        "pass": 0.084,
         "rush": 0.004,
         "firstDown": 0.037,
         "secondDown": 0.058,
@@ -1917269,13 +1917448,13 @@
       "team": "Youngstown State",
       "conference": "MVFC",
       "usage": {
-        "overall": 0.207,
-        "pass": 0.14,
+        "overall": 0.208,
+        "pass": 0.142,
         "rush": 0.282,
-        "firstDown": 0.233,
+        "firstDown": 0.232,
         "secondDown": 0.222,
-        "thirdDown": 0.118,
-        "standardDowns": 0.218,
+        "thirdDown": 0.126,
+        "standardDowns": 0.219,
         "passingDowns": 0.174
       }
     },
@@ -1917290,7 +1917469,7 @@
         "overall": 0.087,
         "pass": 0.062,
         "rush": 0.115,
-        "firstDown": 0.093,
+        "firstDown": 0.092,
         "secondDown": 0.074,
         "thirdDown": 0.105,
         "standardDowns": 0.095,
@@ -1917359,13 +1917538,13 @@
       "team": "Youngstown State",
       "conference": "MVFC",
       "usage": {
-        "overall": 0.164,
-        "pass": 0.286,
+        "overall": 0.166,
+        "pass": 0.288,
         "rush": 0.056,
-        "firstDown": 0.17,
+        "firstDown": 0.172,
         "secondDown": 0.151,
         "thirdDown": 0.157,
-        "standardDowns": 0.163,
+        "standardDowns": 0.165,
         "passingDowns": 0.168
       }
     },
@@ -1917380,10 +1917559,10 @@
         "overall": 0.05,
         "pass": 0.097,
         "rush": 0.003,
-        "firstDown": 0.061,
+        "firstDown": 0.06,
         "secondDown": 0.037,
         "thirdDown": 0.034,
-        "standardDowns": 0.051,
+        "standardDowns": 0.05,
         "passingDowns": 0.048
       }
     },
