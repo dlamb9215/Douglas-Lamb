@@ -1,0 +1,270 @@
+"""Run and publish every NBA game on a selected ESPN scoreboard date.
+
+Each game is isolated in its own output directory. A failure for one matchup
+is recorded and does not prevent the remaining slate from running. Results
+remain simulation/research outputs; no bet eligibility is inferred.
+"""
+from __future__ import annotations
+
+import argparse
+import contextlib
+import io
+import json
+import os
+import sys
+from datetime import date, datetime, timezone
+from pathlib import Path
+from typing import Any
+
+from nba.schedule import fetch_scoreboard, _event_row
+from nba.data_hub import build_report
+from nba.simulator import main as simulator_main
+from nba.player_props import main as player_props_main
+
+
+def _invoke(main_fn, argv: list[str]) -> tuple[int, str, str]:
+    old_argv = sys.argv
+    out, err = io.StringIO(), io.StringIO()
+    try:
+        sys.argv = [old_argv[0], *argv]
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            try:
+                main_fn()
+            except SystemExit as exc:
+                code = int(exc.code or 0) if isinstance(exc.code, int) or exc.code is None else 1
+                if code:
+                    return code, out.getvalue(), err.getvalue()
+    except Exception as exc:
+        return 1, out.getvalue(), err.getvalue() + f"\n{type(exc).__name__}: {exc}"
+    finally:
+        sys.argv = old_argv
+    return 0, out.getvalue(), err.getvalue()
+
+
+def _write_json(path: Path, value: Any) -> None:
+    path.write_text(json.dumps(value, indent=2, default=str) + "\n", encoding="utf-8")
+
+
+def _game_result(home: str, away: str, payload: dict[str, Any]) -> dict[str, Any]:
+    result = payload.get("result") or {}
+    first = result.get("first_half") or {}
+    return {
+        "home": home, "away": away,
+        "home_score": result.get("home_points"),
+        "away_score": result.get("away_points"),
+        "projected_total": result.get("total_points"),
+        "projected_margin_home": result.get("home_margin"),
+        "trials": result.get("trials"),
+        "home_win_pct": result.get("home_win"),
+        "away_win_pct": result.get("away_win"),
+        "home_cover_pct": result.get("home_cover"),
+        "away_cover_pct": result.get("away_cover"),
+        "over_pct": result.get("over"),
+        "under_pct": result.get("under"),
+        "spread_line": payload.get("spread_line"),
+        "total_line": payload.get("total_line"),
+        "first_half_home": first.get("home_avg"),
+        "first_half_away": first.get("away_avg"),
+        "first_half_total": first.get("total_avg"),
+        "first_half_home_win_pct": first.get("home_win"),
+        "first_half_away_win_pct": first.get("away_win"),
+        "data_ready": payload.get("data_ready"),
+        "availability_confirmed": payload.get("availability_confirmed"),
+        "calibration_ready": payload.get("calibration_ready"),
+    }
+
+
+def run_slate(game_date: date, output_dir: Path, trials: int = 1_000_000,
+              max_trials: int = 5_000_000, prop_trials: int = 100_000,
+              expected_games: int = 13) -> dict[str, Any]:
+    events = fetch_scoreboard(game_date)
+    games = [row for event in events if (row := _event_row(event, game_date))]
+    if len(games) != expected_games:
+        raise RuntimeError(
+            f"ESPN scoreboard returned {len(games)} games for {game_date}; "
+            f"expected {expected_games}. Refusing to silently publish an incomplete slate."
+        )
+    output_dir.mkdir(parents=True, exist_ok=True)
+    results: list[dict[str, Any]] = []
+    failures: list[dict[str, str]] = []
+    for index, game in enumerate(games, 1):
+        home = game["home"]["abbreviation"]
+        away = game["away"]["abbreviation"]
+        slug = f"{index:02d}-{away.lower()}-at-{home.lower()}"
+        folder = output_dir / slug
+        folder.mkdir(parents=True, exist_ok=True)
+        print(f"[{index}/{len(games)}] {away} at {home}", flush=True)
+        try:
+            readiness = build_report(home, away, game_date, season=2027)
+            _write_json(folder / "nba-data-readiness.json", readiness)
+
+            sim_args = [
+                "--home", home, "--away", away, "--game-date", game_date.isoformat(),
+                "--trials", str(trials), "--max-trials", str(max_trials),
+                "--auto-injuries", "--espn-bet-odds",
+                "--json-output", str(folder / "nba-simulation-results.json"),
+            ]
+            code, sim_text, sim_err = _invoke(simulator_main, sim_args)
+            (folder / "nba-simulation-results.txt").write_text(
+                sim_text + ("\nSIMULATOR STDERR\n" + sim_err if sim_err else ""),
+                encoding="utf-8",
+            )
+            if code:
+                raise RuntimeError(f"team simulation failed (exit {code}): {sim_err[-1200:]}")
+            sim_path = folder / "nba-simulation-results.json"
+            if not sim_path.is_file():
+                raise RuntimeError("simulator completed without producing its JSON result")
+            sim_payload = json.loads(sim_path.read_text(encoding="utf-8"))
+            if (sim_payload.get("home_team"), sim_payload.get("away_team")) != (home, away):
+                raise RuntimeError(
+                    "matchup identity mismatch: expected "
+                    f"{away} at {home}, got {sim_payload.get('away_team')} at {sim_payload.get('home_team')}"
+                )
+
+            prop_args = [
+                "--home", home, "--away", away, "--date", game_date.isoformat(),
+                "--season", "2027", "--trials", str(prop_trials), "--provisional",
+                "--output", str(folder / "nba-player-projections.json"),
+                "--summary-output", str(folder / "nba-player-projections.txt"),
+            ]
+            prop_code, prop_text, prop_err = _invoke(player_props_main, prop_args)
+            if prop_code:
+                (folder / "player-prop-error.txt").write_text(prop_err, encoding="utf-8")
+            prop_path = folder / "nba-player-projections.json"
+            if not prop_path.is_file():
+                _write_json(prop_path, {
+                    "home": home, "away": away, "game_date": game_date.isoformat(),
+                    "bet_eligible": False, "teams": {home: [], away: []},
+                    "warnings": [f"Player projection step failed: {prop_err[-1200:]}"],
+                })
+            if not (folder / "nba-player-projections.txt").is_file():
+                (folder / "nba-player-projections.txt").write_text(
+                    "PLAYER PROJECTIONS UNAVAILABLE\n" + prop_err, encoding="utf-8"
+                )
+
+            item = _game_result(home, away, sim_payload)
+            item.update({
+                "status": "completed",
+                "readiness": readiness.get("overall_status"),
+                "readiness_warnings": readiness.get("warnings", []),
+                "player_props_status": "generated" if prop_code == 0 else "failed",
+                "player_props_error": prop_err[-1200:] if prop_code else None,
+                "result_file": f"{slug}/nba-simulation-results.json",
+                "props_file": f"{slug}/nba-player-projections.json",
+            })
+            results.append(item)
+            print(
+                f"  SCORE: {home} {item.get('home_score')} - {away} {item.get('away_score')} | "
+                f"WIN: {home} {item.get('home_win_pct')}% / {away} {item.get('away_win_pct')}%",
+                flush=True,
+            )
+        except Exception as exc:
+            failures.append({"matchup": f"{away} at {home}", "error": f"{type(exc).__name__}: {exc}"})
+            results.append({
+                "home": home, "away": away, "status": "failed",
+                "error": f"{type(exc).__name__}: {exc}",
+            })
+            print(f"  FAILED: {exc}", flush=True)
+
+    payload = {
+        "date": game_date.isoformat(),
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "schedule_source": "ESPN public NBA scoreboard",
+        "expected_games": expected_games,
+        "games_found": len(games),
+        "games_completed": sum(row.get("status") == "completed" for row in results),
+        "games_failed": len(failures),
+        "baseline_trials_per_game": trials,
+        "maximum_trials_for_close_games": max_trials,
+        "player_prop_trials_per_player": prop_trials,
+        "bet_eligible": False,
+        "results": results,
+        "failures": failures,
+        "important_note": "Model outputs are not guarantees. Player props remain research-only unless official injuries, confirmed starters/minutes, current two-sided markets and calibration gates all pass.",
+    }
+    _write_json(output_dir / "nba-slate-results.json", payload)
+    lines = [
+        f"# Doug's Elite NBA Simulator — Full Slate ({game_date.isoformat()})",
+        "",
+        f"**Games found:** {len(games)} | **Completed:** {payload['games_completed']} | **Failed:** {payload['games_failed']}",
+        f"**Trials:** {trials:,} baseline per game; up to {max_trials:,} for close games | **Player props:** {prop_trials:,} trials per player",
+        "",
+        "| Away | Home | Projected score (home–away) | Total | Home win | Away win | Home cover | Over | Props |",
+        "|---|---|---:|---:|---:|---:|---:|---:|---|",
+    ]
+    for row in results:
+        if row.get("status") != "completed":
+            lines.append(f"| {row.get('away')} | {row.get('home')} | FAILED | — | — | — | — | — | unavailable |")
+            continue
+        def fmt(value, suffix=""):
+            return f"{value:.1f}{suffix}" if isinstance(value, (int, float)) else "n/a"
+        score = f"{row.get('home_score'):.1f}–{row.get('away_score'):.1f}" if isinstance(row.get('home_score'), (int,float)) and isinstance(row.get('away_score'), (int,float)) else "n/a"
+        lines.append(
+            f"| {row['away']} | {row['home']} | {score} | {fmt(row.get('projected_total'))} | "
+            f"{fmt(row.get('home_win_pct'), '%')} | {fmt(row.get('away_win_pct'), '%')} | "
+            f"{fmt(row.get('home_cover_pct'), '%')} | {fmt(row.get('over_pct'), '%')} | {row.get('player_props_status')} |"
+        )
+    lines.extend(["", "## Game-by-game detail", ""])
+    for row in results:
+        lines.extend([
+            f"### {row.get('away')} at {row.get('home')}",
+            f"- Status: {row.get('status')}",
+        ])
+        if row.get("status") == "completed":
+            lines.extend([
+                f"- Projected score: {row.get('home')} {row.get('home_score')} — {row.get('away')} {row.get('away_score')}",
+                f"- Projected total: {row.get('projected_total')} | home margin: {row.get('projected_margin_home')}",
+                f"- Moneyline probability: {row.get('home')} {row.get('home_win_pct')}% | {row.get('away')} {row.get('away_win_pct')}%",
+                f"- Spread/total probabilities: home cover {row.get('home_cover_pct')}% | over {row.get('over_pct')}% | under {row.get('under_pct')}%",
+                f"- First half: {row.get('home')} {row.get('first_half_home')} — {row.get('away')} {row.get('first_half_away')} (total {row.get('first_half_total')})",
+                f"- Readiness: {row.get('readiness')} | player props: {row.get('player_props_status')} | bet eligible: no",
+                f"- Player report: `{row.get('props_file')}`",
+                f"- Full simulation: `{row.get('result_file')}`",
+            ])
+            for warning in row.get("readiness_warnings", [])[:8]:
+                lines.append(f"- Data warning: {warning}")
+        else:
+            lines.append(f"- Error: {row.get('error')}")
+        lines.append("")
+    lines.extend([
+        "## Interpretation and safety gates",
+        "- Probabilities are model estimates, not guarantees or proof of profitability.",
+        "- A PASS is appropriate when current two-sided odds or required lineup/injury data are missing.",
+        "- Player reports are research-only; do not treat unknown availability as active.",
+        "- Use each game's linked JSON and player report in the uploaded artifact for detailed projections.",
+    ])
+    summary = "\n".join(lines) + "\n"
+    (output_dir / "nba-slate-summary.md").write_text(summary, encoding="utf-8")
+    github_summary = os.getenv("GITHUB_STEP_SUMMARY")
+    if github_summary:
+        with open(github_summary, "a", encoding="utf-8") as handle:
+            handle.write(summary)
+    return payload
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Simulate the full NBA slate from ESPN's verified scoreboard")
+    parser.add_argument("--date", required=True, help="ESPN league schedule date YYYY-MM-DD")
+    parser.add_argument("--output-dir", default="nba-slate-results")
+    parser.add_argument("--trials", type=int, default=1_000_000)
+    parser.add_argument("--max-trials", type=int, default=5_000_000)
+    parser.add_argument("--prop-trials", type=int, default=100_000)
+    parser.add_argument("--expected-games", type=int, default=13)
+    args = parser.parse_args()
+    if args.trials < 1 or args.max_trials < args.trials or args.prop_trials < 1:
+        parser.error("Trial counts are invalid.")
+    result = run_slate(
+        date.fromisoformat(args.date), Path(args.output_dir),
+        args.trials, args.max_trials, args.prop_trials, args.expected_games,
+    )
+    print(json.dumps({
+        "date": result["date"], "games_found": result["games_found"],
+        "games_completed": result["games_completed"], "games_failed": result["games_failed"],
+        "output": str(Path(args.output_dir) / "nba-slate-summary.md"),
+    }, indent=2))
+    if result["games_failed"]:
+        raise SystemExit(1)
+
+
+if __name__ == "__main__":
+    main()
