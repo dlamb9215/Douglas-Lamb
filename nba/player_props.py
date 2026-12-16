@@ -320,34 +320,42 @@ def fetch_roster(team: str, season: int = 2027) -> list[dict[str, Any]]:
     return players
 
 def fetch_projection_roster(team: str, season: int = 2027) -> list[dict[str, Any]]:
-    """Prefer ESPN's team roster and ESPN athlete logs; use NBA Stats only as fallback."""
+    """Require independent NBA Stats + ESPN agreement before projecting a player.
+
+    ESPN athlete IDs remain paired with ESPN game logs, but a player is admitted
+    only when the exact name is also present on the NBA Stats CommonTeamRoster
+    for the requested team. If either source is unavailable or disagrees, fail
+    closed rather than risk assigning a player to the wrong team.
+    """
     requested = ALIASES.get(team.upper(), team.upper())
-    try:
-        roster = _fetch_espn_roster(requested, season)
-        names = [_player_name_key(p.get("name", "")) for p in roster if p.get("name")]
-        if len(names) != len(set(names)) or len(roster) < 8:
-            raise RuntimeError(f"ESPN roster contains duplicate names or too few players for {requested}.")
-        # ESPN is the primary roster and game-log source. Keep ESPN player IDs
-        # paired with ESPN athlete logs to avoid cross-provider ID mismatches.
-        return roster
-    except (RuntimeError, OSError, ValueError) as espn_error:
-        # ESPN unavailable: fall back to the NBA Stats roster with exact team ID
-        # validation. fetch_roster itself verifies the official TeamID.
-        try:
-            roster = fetch_roster(requested, season)
-        except (RuntimeError, OSError, ValueError) as fallback_error:
-            raise RuntimeError(
-                f"ESPN roster unavailable ({espn_error}); NBA Stats fallback failed ({fallback_error})."
-            ) from fallback_error
-        if not roster or any(
-            p.get("roster_source") != "NBA Stats CommonTeamRoster"
-            or p.get("official_team_id") != NBA_TEAM_IDS.get(requested)
-            for p in roster
-        ):
-            raise RuntimeError("Neither ESPN nor NBA Stats returned an exact-team verified roster.")
-        for player in roster:
-            player["gamelog_provider"] = "NBA Stats"
-        return roster
+    official = fetch_roster(requested, season)
+    if not official or any(
+        p.get("roster_source") != "NBA Stats CommonTeamRoster"
+        or p.get("official_team_id") != NBA_TEAM_IDS.get(requested)
+        or ALIASES.get(str(p.get("team_code", "")).upper(), str(p.get("team_code", "")).upper()) != requested
+        for p in official
+    ):
+        raise RuntimeError(
+            f"Independent NBA Stats roster verification unavailable for {requested}; player projections withheld."
+        )
+    espn = _fetch_espn_roster(requested, season)
+    official_names = {_player_name_key(p.get("name", "")) for p in official if p.get("name")}
+    espn_names = [_player_name_key(p.get("name", "")) for p in espn if p.get("name")}
+    if len(espn_names) != len(set(espn_names)):
+        raise RuntimeError(f"ESPN roster contains duplicate player names for {requested}.")
+    verified = [
+        player for player in espn
+        if _player_name_key(player.get("name", "")) in official_names
+        and ALIASES.get(str(player.get("team_code", "")).upper(), str(player.get("team_code", "")).upper()) == requested
+        and player.get("roster_source") == "ESPN team roster (team identity verified)"
+        and player.get("gamelog_provider") == "ESPN"
+    ]
+    if len(verified) < 8:
+        raise RuntimeError(
+            f"Independent roster intersection too small for {requested}: "
+            f"NBA Stats={len(official)}, ESPN={len(espn)}, matched={len(verified)}; projections withheld."
+        )
+    return verified
 
 def _player_lines_for_team(lines: dict[str, Any], team_code: str, player_name: str) -> dict[str, Any] | None:
     """Prefer team-qualified live markets and reject quotes tagged to another team."""
