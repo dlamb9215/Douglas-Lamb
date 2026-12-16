@@ -42,9 +42,16 @@ def _get_json(url: str, retries: int = 3, timeout: int = 20) -> dict[str, Any]:
                 time.sleep(1.5 * (attempt + 1))
     raise RuntimeError(f"ESPN scoreboard request failed after {retries} attempts: {last_error}")
 
+_SCOREBOARD_CACHE: dict[str, list[dict[str, Any]]] = {}
+
+
 def fetch_scoreboard(day: date) -> list[dict[str, Any]]:
-    url = f"{BASE}?dates={day:%Y%m%d}"
-    return _get_json(url)["events"]
+    """Fetch a scoreboard once per process/date; the full-slate runner reuses dates."""
+    key = day.isoformat()
+    if key not in _SCOREBOARD_CACHE:
+        url = f"{BASE}?dates={day:%Y%m%d}"
+        _SCOREBOARD_CACHE[key] = _get_json(url)["events"]
+    return list(_SCOREBOARD_CACHE[key])
 
 def _event_row(event: dict[str, Any], scoreboard_day: date | None = None) -> dict[str, Any] | None:
     competitions = event.get("competitions") or []
