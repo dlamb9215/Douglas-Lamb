@@ -1,13 +1,13 @@
 {
-  "run_id": 49663931301,
-  "run_number": 1062,
+  "run_id": 49714064300,
+  "run_number": 1063,
   "run_attempt": 1,
-  "head_sha": "57f1fcbb15d8d92bab960e9110cae4b39b27af7d",
+  "head_sha": "cd276f8a3253c55ff755fe26be06469e25d5d1af",
   "event": "workflow_dispatch",
   "home": "BOS",
   "away": "WAS",
   "game_date": "2026-12-16",
   "trials": "1000000",
   "max_trials": "5000000",
-  "artifact_id": 16935944511
+  "artifact_id": 16960063963
 }
