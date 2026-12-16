@@ -79,19 +79,48 @@ class TestNBAPlayerProps(unittest.TestCase):
         self.assertEqual(len(roster), 12)
         self.assertTrue(all(p["gamelog_provider"] == "ESPN" for p in roster))
 
-    def test_projection_roster_accepts_verified_espn_roster_and_matching_provider(self):
+    def test_projection_roster_requires_independent_nba_stats_and_espn_intersection(self):
         from unittest.mock import patch
         from nba.player_props import fetch_projection_roster
-        roster = [{
+        espn = [{
             "id": str(i), "name": f"Atlanta Player {i}", "position": "G",
             "active": True, "team_code": "ATL",
             "roster_source": "ESPN team roster (team identity verified)",
             "gamelog_provider": "ESPN",
         } for i in range(12)]
-        with patch("nba.player_props._fetch_espn_roster", return_value=roster):
+        official = [{
+            "id": str(100+i), "name": f"Atlanta Player {i}", "team_code": "ATL",
+            "official_team_id": "1610612737",
+            "roster_source": "NBA Stats CommonTeamRoster",
+        } for i in range(10)]
+        with (
+            patch("nba.player_props.fetch_roster", return_value=official),
+            patch("nba.player_props._fetch_espn_roster", return_value=espn),
+        ):
             result = fetch_projection_roster("ATL", 2027)
-        self.assertEqual(len(result), 12)
+        self.assertEqual(len(result), 10)
         self.assertTrue(all(row["gamelog_provider"] == "ESPN" for row in result))
+        self.assertEqual({row["name"] for row in result}, {f"Atlanta Player {i}" for i in range(10)})
+
+    def test_projection_roster_fails_closed_when_sources_disagree(self):
+        from unittest.mock import patch
+        from nba.player_props import fetch_projection_roster
+        espn = [{
+            "id": str(i), "name": f"Wrong Team Player {i}", "team_code": "ATL",
+            "roster_source": "ESPN team roster (team identity verified)",
+            "gamelog_provider": "ESPN",
+        } for i in range(12)]
+        official = [{
+            "id": str(100+i), "name": f"Atlanta Player {i}", "team_code": "ATL",
+            "official_team_id": "1610612737",
+            "roster_source": "NBA Stats CommonTeamRoster",
+        } for i in range(10)]
+        with (
+            patch("nba.player_props.fetch_roster", return_value=official),
+            patch("nba.player_props._fetch_espn_roster", return_value=espn),
+        ):
+            with self.assertRaisesRegex(RuntimeError, "intersection too small"):
+                fetch_projection_roster("ATL", 2027)
 
     def test_espn_roster_fallback_rejects_wrong_team_identity(self):
         from unittest.mock import patch
