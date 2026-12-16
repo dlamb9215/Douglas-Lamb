@@ -357,6 +357,31 @@ def fetch_projection_roster(team: str, season: int = 2027) -> list[dict[str, Any
         )
     return verified
 
+def fetch_research_projection_roster(team: str, season: int = 2027) -> list[dict[str, Any]]:
+    """Use the independent roster intersection when available; otherwise allow
+    identity-verified ESPN rosters for provisional research projections only.
+
+    This fallback never confirms availability or betting eligibility. ESPN's
+    own team-tagged injury feed must still validate against the same roster.
+    """
+    requested = ALIASES.get(team.upper(), team.upper())
+    try:
+        return fetch_projection_roster(requested, season)
+    except (RuntimeError, OSError, ValueError) as independent_error:
+        roster = _fetch_espn_roster(requested, season)
+        if len(roster) < 8 or any(
+            ALIASES.get(str(player.get("team_code", "")).upper(),
+                        str(player.get("team_code", "")).upper()) != requested
+            or player.get("roster_source") != "ESPN team roster (team identity verified)"
+            or player.get("gamelog_provider") != "ESPN"
+            for player in roster
+        ):
+            raise RuntimeError(
+                f"Independent roster unavailable ({independent_error}); ESPN fallback failed team validation."
+            ) from independent_error
+        return roster
+
+
 def _player_lines_for_team(lines: dict[str, Any], team_code: str, player_name: str) -> dict[str, Any] | None:
     """Prefer team-qualified live markets and reject quotes tagged to another team."""
     team_key = f"{team_code.upper()}:{player_name.casefold()}"
@@ -1174,8 +1199,14 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
                 # verification, even if a few names happened to parse.
                 injury_status_map = {}
             # Validate every official injury row against the correct current roster before trusting any status.
-            rosters_for_validation = {team: fetch_projection_roster(team, season) for team in team_codes}
-            warnings.append("Player projection pool is restricted to the independent NBA Stats + team-verified ESPN roster intersection; unmatched players are excluded.")
+            rosters_for_validation = {team: fetch_research_projection_roster(team, season) for team in team_codes}
+            if all(
+                all(player.get("roster_source") == "NBA Stats CommonTeamRoster" for player in roster)
+                for roster in rosters_for_validation.values()
+            ):
+                warnings.append("Player projection pool is restricted to the independent NBA Stats + team-verified ESPN roster intersection; unmatched players are excluded.")
+            else:
+                warnings.append("NBA Stats roster service unavailable: provisional candidates use ESPN team-identity-verified rosters only. This fallback is research-only and cannot establish betting eligibility.")
             roster_cache.update(rosters_for_validation)
             roster_keys = {
                 team: {_player_name_key(p.get("name", "")) for p in roster}
@@ -1262,7 +1293,7 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
     teams = {}
     for team_code in team_codes:
         try:
-            roster = roster_cache.get(team_code) or fetch_projection_roster(team_code, season)
+            roster = roster_cache.get(team_code) or fetch_research_projection_roster(team_code, season)
         except (RuntimeError, OSError, ValueError) as exc:
             warnings.append(f"Could not retrieve {team_code} roster: {exc}")
             teams[team_code] = []
