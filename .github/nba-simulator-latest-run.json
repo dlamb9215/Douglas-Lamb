@@ -1,13 +1,13 @@
 {
-  "run_id": 49903320691,
-  "run_number": 1090,
+  "run_id": 49919289048,
+  "run_number": 1093,
   "run_attempt": 1,
-  "head_sha": "48e81f8243f21c969c1a5b7bb74bb12e113191f6",
+  "head_sha": "f22c763d1badcf823eb26f026ca4d88c14d30b5f",
   "event": "workflow_dispatch",
-  "home": "DET",
-  "away": "PHX",
+  "home": "ALL",
+  "away": "NBA",
   "game_date": "2026-12-16",
   "trials": "1000000",
   "max_trials": "5000000",
-  "artifact_id": 17048316501
+  "artifact_id": 17056569005
 }
