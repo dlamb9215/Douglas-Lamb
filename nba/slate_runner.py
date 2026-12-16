@@ -141,9 +141,29 @@ def run_slate(game_date: date, output_dir: Path, trials: int = 1_000_000,
                 (folder / "nba-player-projections.txt").write_text(
                     "PLAYER PROJECTIONS UNAVAILABLE\n" + prop_err, encoding="utf-8"
                 )
+            try:
+                prop_payload = json.loads(prop_path.read_text(encoding="utf-8"))
+            except (OSError, ValueError, json.JSONDecodeError):
+                prop_payload = {}
+            prop_watchlists = (
+                prop_payload.get("top_provisional_props_by_team")
+                or prop_payload.get("provisional_prop_watchlist_by_team")
+                or {}
+            )
+            top_props = {
+                team: (prop_watchlists.get(team) or [])[:4]
+                for team in (away, home)
+            }
+            protected_watchlists = prop_payload.get("protected_props_by_team") or {}
+            protected_props = {
+                team: (protected_watchlists.get(team) or [])[:3]
+                for team in (away, home)
+            }
 
             item = _game_result(home, away, sim_payload)
             item.update({
+                "top_props_by_team": top_props,
+                "protected_props_by_team": protected_props,
                 "status": "completed",
                 "readiness": readiness.get("overall_status"),
                 "readiness_warnings": readiness.get("warnings", []),
@@ -217,10 +237,38 @@ def run_slate(game_date: date, output_dir: Path, trials: int = 1_000_000,
                 f"- Moneyline probability: {row.get('home')} {row.get('home_win_pct')}% | {row.get('away')} {row.get('away_win_pct')}%",
                 f"- Spread/total probabilities: home cover {row.get('home_cover_pct')}% | over {row.get('over_pct')}% | under {row.get('under_pct')}%",
                 f"- First half: {row.get('home')} {row.get('first_half_home')} — {row.get('away')} {row.get('first_half_away')} (total {row.get('first_half_total')})",
+                f"- First-half win probability: {row.get('home')} {row.get('first_half_home_win_pct')}% | {row.get('away')} {row.get('first_half_away_win_pct')}%",
                 f"- Readiness: {row.get('readiness')} | player props: {row.get('player_props_status')} | bet eligible: no",
                 f"- Player report: `{row.get('props_file')}`",
                 f"- Full simulation: `{row.get('result_file')}`",
             ])
+            for team in (row.get("away"), row.get("home")):
+                candidates = row.get("top_props_by_team", {}).get(team, [])
+                lines.append(f"**{team} — top player-prop candidates (research only):**")
+                if not candidates:
+                    lines.append("- No validated top-prop candidates were available.")
+                for prop in candidates:
+                    probability = prop.get("model_probability")
+                    probability_text = f"{probability:.1f}%" if isinstance(probability, (int, float)) else "n/a"
+                    line_value = prop.get("line")
+                    line_text = f"{line_value:g}" if isinstance(line_value, (int, float)) else "n/a"
+                    market_type = prop.get("line_type", "unverified line")
+                    odds = prop.get("odds")
+                    odds_text = f"{odds:+g}" if isinstance(odds, (int, float)) else "odds unavailable"
+                    lines.append(
+                        f"- {prop.get('player')} — {prop.get('stat')} {prop.get('side')} {line_text} "
+                        f"| {probability_text} | {market_type} | {odds_text}"
+                    )
+                protected = row.get("protected_props_by_team", {}).get(team, [])
+                if protected:
+                    lines.append(f"**{team} — protected-role shortlist (research only):**")
+                    for prop in protected:
+                        probability = prop.get("model_probability")
+                        probability_text = f"{probability:.1f}%" if isinstance(probability, (int, float)) else "n/a"
+                        lines.append(
+                            f"- {prop.get('player')} — {prop.get('stat')} {prop.get('side')} {prop.get('line')} "
+                            f"| {probability_text} | {prop.get('book') or 'book unavailable'}"
+                        )
             for warning in row.get("readiness_warnings", [])[:8]:
                 lines.append(f"- Data warning: {warning}")
         else:
