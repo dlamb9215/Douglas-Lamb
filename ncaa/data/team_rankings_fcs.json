@@ -450,7 +450,7 @@
     "classification_completed_games": 673,
     "fbs_completed_games": 0,
     "teams_with_box_scores": 128,
-    "retrieved_at": "2026-12-16T04:50:46.980417+00:00",
+    "retrieved_at": "2026-12-16T20:01:29.962332+00:00",
     "note": "Ranks are among teams returned with usable game box scores; incomplete-season ranks change weekly.",
     "provider_warnings": []
   },
