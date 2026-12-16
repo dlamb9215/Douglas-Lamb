@@ -150,8 +150,13 @@ def run_slate(game_date: date, output_dir: Path, trials: int = 1_000_000,
                 or prop_payload.get("provisional_prop_watchlist_by_team")
                 or {}
             )
+            minimum_prop_probability = 85.0
             top_props = {
-                team: (prop_watchlists.get(team) or [])[:4]
+                team: [
+                    prop for prop in (prop_watchlists.get(team) or [])
+                    if isinstance(prop.get("model_probability"), (int, float))
+                    and prop["model_probability"] >= minimum_prop_probability
+                ][:4]
                 for team in (away, home)
             }
             protected_watchlists = prop_payload.get("protected_props_by_team") or {}
@@ -197,6 +202,8 @@ def run_slate(game_date: date, output_dir: Path, trials: int = 1_000_000,
         "baseline_trials_per_game": trials,
         "maximum_trials_for_close_games": max_trials,
         "player_prop_trials_per_player": prop_trials,
+        "minimum_player_prop_probability": 85.0,
+        "maximum_qualifying_props_per_team_per_game": 4,
         "bet_eligible": False,
         "results": results,
         "failures": failures,
@@ -208,6 +215,7 @@ def run_slate(game_date: date, output_dir: Path, trials: int = 1_000_000,
         "",
         f"**Games found:** {len(games)} | **Completed:** {payload['games_completed']} | **Failed:** {payload['games_failed']}",
         f"**Trials:** {trials:,} baseline per game; up to {max_trials:,} for close games | **Player props:** {prop_trials:,} trials per player",
+        "**Prop filter:** minimum 85% model probability; up to four qualifying props per team per game. Fewer are shown when fewer qualify.",
         "",
         "| Away | Home | Projected score (home–away) | Total | Home win | Away win | Home cover | Over | Props |",
         "|---|---|---:|---:|---:|---:|---:|---:|---|",
