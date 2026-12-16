@@ -28,12 +28,12 @@ on:
       home:
         description: Home team abbreviation
         required: true
-        default: "BOS"
+        default: "CHA"
         type: string
       away:
         description: Away team abbreviation
         required: true
-        default: "WAS"
+        default: "LAC"
         type: string
       spread:
         description: Home spread, e.g. -3.5; blank to skip
@@ -112,7 +112,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch'
         env:
           HOME_TEAM: ${{ inputs.home || 'CHA' }}
-          AWAY_TEAM: ${{ inputs.away || 'TOR' }}
+          AWAY_TEAM: ${{ inputs.away || 'LAC' }}
           GAME_DATE: ${{ inputs.game_date || '' }}
           GAME_CONFIG_JSON: ${{ inputs.game_config_json || '{"auto_injuries":true,"auto_odds":false,"espn_bet_odds":true,"player_props":true,"prop_trials":100000,"seed":42}' }}
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
@@ -143,7 +143,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch'
         env:
           HOME_TEAM: ${{ inputs.home || 'CHA' }}
-          AWAY_TEAM: ${{ inputs.away || 'TOR' }}
+          AWAY_TEAM: ${{ inputs.away || 'LAC' }}
           SPREAD: ${{ inputs.spread || '' }}
           TOTAL: ${{ inputs.total || '' }}
           TRIALS: ${{ inputs.trials || '1000000' }}
@@ -269,7 +269,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && steps.verify_matchup.outcome == 'success'
         env:
           HOME_TEAM: ${{ inputs.home || 'CHA' }}
-          AWAY_TEAM: ${{ inputs.away || 'TOR' }}
+          AWAY_TEAM: ${{ inputs.away || 'LAC' }}
           GAME_DATE: ${{ inputs.game_date || '' }}
           TRIALS: ${{ inputs.trials || '1000000' }}
           SPORTSGAMEODDS_API_KEY: ${{ secrets.SPORTSGAMEODDS_API_KEY }}
@@ -387,7 +387,7 @@ jobs:
           ARTIFACT_ID: ${{ steps.upload_results.outputs.artifact-id }}
           EVENT_NAME: ${{ github.event_name }}
           HOME_TEAM: ${{ inputs.home || 'CHA' }}
-          AWAY_TEAM: ${{ inputs.away || 'TOR' }}
+          AWAY_TEAM: ${{ inputs.away || 'LAC' }}
           GAME_DATE: ${{ inputs.game_date || '' }}
           TRIALS: ${{ inputs.trials || '1000000' }}
           MAX_TRIALS: ${{ inputs.max_trials || '5000000' }}
