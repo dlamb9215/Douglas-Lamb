@@ -1,13 +1,13 @@
 {
-  "run_id": 49721297424,
-  "run_number": 1068,
+  "run_id": 49878558770,
+  "run_number": 1070,
   "run_attempt": 1,
-  "head_sha": "9494353bb9e38c6562ac18636b10f616cfff9358",
+  "head_sha": "d43a09c66a7498e412676acb49aa968317ca7bc4",
   "event": "workflow_dispatch",
-  "home": "DET",
-  "away": "PHX",
+  "home": "BOS",
+  "away": "WAS",
   "game_date": "2026-12-16",
   "trials": "1000000",
   "max_trials": "5000000",
-  "artifact_id": 16963462475
+  "artifact_id": 17037037560
 }
