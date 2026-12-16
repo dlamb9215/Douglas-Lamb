@@ -331,6 +331,23 @@ jobs:
           echo "Unable to archive player-prop forecasts after five concurrent-update retries."
           exit 1
 
+      - name: Publish projected game score and simulation results in workflow summary
+        if: always() && github.event_name == 'workflow_dispatch'
+        shell: bash
+        run: |
+          {
+            echo "## Doug's Elite NBA Simulator — Game Projection"
+            echo ""
+            if [ -s nba-simulation-results.txt ]; then
+              cat nba-simulation-results.txt
+            elif [ -s nba-simulation-results.json ]; then
+              echo "Simulation JSON exists, but the readable game report was not generated."
+              cat nba-simulation-results.json
+            else
+              echo "No game projection was produced. Check the Run matchup step and its logs."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Publish NBA player-prop report in workflow summary
         if: always() && github.event_name == 'workflow_dispatch'
         shell: bash
