@@ -63,7 +63,7 @@ on:
       run_all_games:
         description: Simulate every game on the selected NBA schedule date
         required: true
-        default: false
+        default: true
         type: boolean
       game_config_json:
         description: 'JSON config. Optional projected_lineups_json: source, projected_at (ISO-8601), teams with projected starters/rotation and minutes; estimates remain provisional. confirmed_lineups_json is separate and must be official, fresh, and confirmed to unlock eligibility. Without confirmed inputs, props are research-only.'
