@@ -121,6 +121,10 @@ jobs:
           GAME_DATE: ${{ inputs.game_date || '2026-12-16' }}
           TRIALS: ${{ inputs.trials || '1000000' }}
           MAX_TRIALS: ${{ inputs.max_trials || '5000000' }}
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+          SPORTRADAR_API_KEY: ${{ secrets.SPORTRADAR_API_KEY }}
+          SPORTSGAMEODDS_API_KEY: ${{ secrets.SPORTSGAMEODDS_API_KEY }}
+          SPORTSGAMEODDS_BOOKMAKER: draftkings
         run: |
           set -euo pipefail
           python -m nba.slate_runner --date "$GAME_DATE" --expected-games 13 \
@@ -423,8 +427,8 @@ jobs:
         env:
           ARTIFACT_ID: ${{ steps.upload_results.outputs.artifact-id }}
           EVENT_NAME: ${{ github.event_name }}
-          HOME_TEAM: ${{ inputs.home || 'CHA' }}
-          AWAY_TEAM: ${{ inputs.away || 'LAC' }}
+          HOME_TEAM: ${{ inputs.run_all_games == true && 'ALL' || inputs.home || 'CHA' }}
+          AWAY_TEAM: ${{ inputs.run_all_games == true && 'NBA' || inputs.away || 'LAC' }}
           GAME_DATE: ${{ inputs.game_date || '' }}
           TRIALS: ${{ inputs.trials || '1000000' }}
           MAX_TRIALS: ${{ inputs.max_trials || '5000000' }}
