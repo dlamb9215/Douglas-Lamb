@@ -963,5 +963,41 @@ class TestNBAPlayerProps(unittest.TestCase):
             ))
 
 
+    def test_research_projection_roster_falls_back_to_team_verified_espn(self):
+        from unittest.mock import patch
+        from nba.player_props import fetch_research_projection_roster
+        roster = [{
+            "id": str(i), "name": f"Boston Player {i}", "position": "G",
+            "active": True, "team_code": "BOS",
+            "roster_source": "ESPN team roster (team identity verified)",
+            "gamelog_provider": "ESPN",
+        } for i in range(12)]
+        with (
+            patch("nba.player_props.fetch_projection_roster",
+                  side_effect=RuntimeError("NBA Stats unavailable")),
+            patch("nba.player_props._fetch_espn_roster", return_value=roster),
+        ):
+            result = fetch_research_projection_roster("BOS", 2027)
+        self.assertEqual(len(result), 12)
+        self.assertTrue(all(p["gamelog_provider"] == "ESPN" for p in result))
+
+    def test_research_projection_roster_rejects_wrong_team_espn_fallback(self):
+        from unittest.mock import patch
+        from nba.player_props import fetch_research_projection_roster
+        roster = [{
+            "id": str(i), "name": f"Other Team Player {i}", "team_code": "NY",
+            "roster_source": "ESPN team roster (team identity verified)",
+            "gamelog_provider": "ESPN",
+        } for i in range(12)]
+        with (
+            patch("nba.player_props.fetch_projection_roster",
+                  side_effect=RuntimeError("NBA Stats unavailable")),
+            patch("nba.player_props._fetch_espn_roster", return_value=roster),
+        ):
+            with self.assertRaisesRegex(RuntimeError, "ESPN fallback failed team validation"):
+                fetch_research_projection_roster("BOS", 2027)
+
+
+
 if __name__ == "__main__":
     unittest.main()
