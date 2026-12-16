@@ -1,0 +1,40 @@
+import unittest
+from datetime import date
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+from nba.slate_runner import _game_result, run_slate
+
+
+class TestNBASlateRunner(unittest.TestCase):
+    def test_game_result_extracts_full_score_and_half_projection(self):
+        payload = {
+            "result": {
+                "home_points": 116.5, "away_points": 104.2, "total_points": 220.7,
+                "home_margin": 12.3, "trials": 1_000_000, "home_win": 77.0,
+                "away_win": 23.0, "home_cover": 54.0, "away_cover": 46.0,
+                "over": 56.0, "under": 44.0,
+                "first_half": {"home_avg": 58.0, "away_avg": 52.0,
+                               "total_avg": 110.0, "home_win": 65.0, "away_win": 35.0},
+            },
+            "spread_line": -7.5, "total_line": 219.5,
+            "data_ready": False, "availability_confirmed": False,
+            "calibration_ready": False,
+        }
+        result = _game_result("BOS", "WSH", payload)
+        self.assertEqual((result["home"], result["away"]), ("BOS", "WSH"))
+        self.assertEqual((result["home_score"], result["away_score"]), (116.5, 104.2))
+        self.assertEqual(result["first_half_total"], 110.0)
+        self.assertFalse(result["calibration_ready"])
+
+    def test_refuses_to_publish_incomplete_slate(self):
+        with TemporaryDirectory() as tmp:
+            fake_events = [{"id": str(i)} for i in range(12)]
+            with patch("nba.slate_runner.fetch_scoreboard", return_value=fake_events):
+                with self.assertRaisesRegex(RuntimeError, "expected 13"):
+                    run_slate(date(2026, 12, 16), Path(tmp), expected_games=13)
+
+
+if __name__ == "__main__":
+    unittest.main()
