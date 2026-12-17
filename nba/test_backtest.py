@@ -109,5 +109,30 @@ class TestBacktest(unittest.TestCase):
         self.assertIn("total_calibration", result)
 
 
+    def test_chronological_holdout_keeps_all_rows_for_an_event_together(self):
+        rows=[]
+        for day in range(1,11):
+            rows.append({
+                "forecast_id":f"game-{day}","event_id":f"event-{day}",
+                "projected_home":110,"projected_away":105,
+                "actual_home":112,"actual_away":104,
+                "home_win_probability":65,"spread":-3.5,"total":215.5,
+                "home_cover_probability":60,"over_probability":55,
+                "forecasted_at":f"2026-11-{day:02d}T10:00:00Z",
+                "game_start_time":f"2026-11-{day:02d}T23:00:00Z",
+            })
+        with tempfile.TemporaryDirectory() as directory:
+            path=Path(directory)/"games.csv"
+            with path.open("w",newline="",encoding="utf-8") as handle:
+                writer=csv.DictWriter(handle,fieldnames=rows[0].keys())
+                writer.writeheader(); writer.writerows(rows)
+            result=evaluate(path)
+        holdout=result["chronological_holdout"]
+        self.assertTrue(holdout["available"])
+        self.assertEqual(holdout["development_games"],7)
+        self.assertEqual(holdout["holdout_games"],3)
+        self.assertEqual(holdout["markets"]["moneyline"]["bets"],3)
+        self.assertFalse(holdout["sample_sufficient_for_review"])
+
 if __name__ == "__main__":
     unittest.main()
