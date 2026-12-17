@@ -94,6 +94,7 @@ def load_team_stats(path="nba/team_stats.json", historical_path="nba/historical_
             history_status={"status":"stale_or_not_ready","as_of":historical.get("as_of"),"age_days":age,"teams_adjusted":0}
         else:
             adjusted=0
+            venue_adjusted=0
             for code,team in list(teams.items()):
                 summary=(historical.get("teams",{}).get(code) or {}).get("last_20") or {}
                 sample=int(summary.get("advanced_metric_games") or 0)
@@ -114,6 +115,22 @@ def load_team_stats(path="nba/team_stats.json", historical_path="nba/historical_
                     if isinstance(observed,(int,float)):
                         updates[{"pace_est":"recent_pace","off_rating":"recent_off_rating",
                                  "def_rating":"recent_def_rating"}[field]]=float(observed)
+                team_history=(historical.get("teams",{}).get(code) or {})
+                venue_updates={}
+                for side, fields in (("home",("home_off_rating","home_def_rating")),
+                                     ("away",("road_off_rating","road_def_rating"))):
+                    venue_summary=team_history.get(side) or {}
+                    venue_sample=int(venue_summary.get("advanced_metric_games") or 0)
+                    if venue_sample < 5:
+                        continue
+                    venue_weight=min(.20,.20*venue_sample/15)
+                    for source_field,target_field in zip(("off_rating","def_rating"),fields):
+                        observed=venue_summary.get(source_field)
+                        if isinstance(observed,(int,float)) and 80 <= observed <= 140:
+                            venue_updates[target_field]=(1-venue_weight)*getattr(team,target_field)+venue_weight*observed
+                    if venue_updates:
+                        venue_adjusted+=1
+                updates.update(venue_updates)
                 observed_sd=summary.get("score_sd")
                 if isinstance(observed_sd,(int,float)) and 7 <= observed_sd <= 18:
                     updates["score_sd"]=.5*team.score_sd+.5*float(observed_sd)
@@ -122,8 +139,9 @@ def load_team_stats(path="nba/team_stats.json", historical_path="nba/historical_
                     adjusted+=1
             history_status={"status":"applied" if adjusted else "insufficient_sample",
                             "as_of":historical.get("as_of"),"age_days":age,
-                            "teams_adjusted":adjusted,"maximum_blend_weight":.20,
-                            "note":"Recent historical box-score features blended only when at least eight valid games exist; no home/road venue effect inferred."}
+                            "teams_adjusted":adjusted,"venue_adjusted":venue_adjusted,
+                            "maximum_blend_weight":.20,
+                            "note":"Recent box-score features require at least eight valid games; verified home/road efficiency splits require at least five completed non-neutral ESPN schedule matches."}
     except (OSError,ValueError,TypeError,json.JSONDecodeError) as exc:
         history_status={"status":"unavailable","reason":str(exc),"teams_adjusted":0}
     data["historical_features"]=history_status
