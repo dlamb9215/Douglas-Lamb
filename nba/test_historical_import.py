@@ -67,7 +67,7 @@ class HistoricalImportTests(unittest.TestCase):
             return parsed[0] if event["id"] == "game-1" else parsed[1]
         venue=_venue_rows_for_day(date(2026,12,1),events,fake_event_row)
         self.assertEqual(venue[("2026-12-01","BOS","NY")]["BOS"],"true")
-        self.assertEqual(venue[("2026-12-01","BOS","NYK")]["NYK"],"false")
+        self.assertEqual(venue[("2026-12-01","BOS","NY")]["NY"],"false")
         self.assertNotIn(("2026-12-01","GS","NO"),venue)
 
     def test_future_rows_excluded(self):
