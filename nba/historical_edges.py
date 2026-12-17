@@ -62,10 +62,18 @@ def build(team_csv="nba/data/historical_team_games.csv",
             if not n:return {"games":0,"win_pct":None,"avg_margin":None,"avg_points_for":None,"avg_points_against":None}
             wins=sum(1 for r in items if r["margin"]>0)
             shrink=n/(n+12)
-            return {"games":n,"win_pct":round((wins/n*.5+.5*(1-shrink))*100,2),
+            result = {"games":n,"win_pct":round((wins/n*.5+.5*(1-shrink))*100,2),
                     "avg_margin":round(mean(r["margin"] for r in items)*shrink,3),
                     "avg_points_for":round(mean(float(r["points_for"]) for r in items),2),
                     "avg_points_against":round(mean(float(r["points_against"]) for r in items),2)}
+            for field in ("pace_est","off_rating","def_rating","efg_pct","tov_pct","orb_pct",
+                          "ft_rate","three_pa_rate","fg3_pct","opp_efg_pct","opp_tov_pct",
+                          "opp_orb_pct","opp_ft_rate","opp_three_pa_rate","opp_fg3_pct"):
+                values=[_num(row,field) for row in items]
+                values=[value for value in values if value is not None]
+                result[field] = round(mean(values),4) if values else None
+            result["advanced_metric_games"] = sum(_num(row,"pace_est") is not None for row in items)
+            return result
         teams[code]={"all":summary(rows),"home":summary(home),"away":summary(road),
                      "last_20":summary(recent),"source_rows":len(rows)}
     by_player=defaultdict(list)
