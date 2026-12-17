@@ -35,8 +35,12 @@ class TestNBAEngine(unittest.TestCase):
             data_path.write_text(json.dumps({"teams":teams}),encoding="utf-8")
             history_path.write_text(json.dumps({
                 "status":"ready","as_of":date.today().isoformat(),
-                "teams":{"BOS":{"last_20":{"advanced_metric_games":10,"pace_est":101,
-                    "off_rating":120,"def_rating":110,"efg_pct":.64,"score_sd":14}}}
+                "teams":{"BOS":{
+                    "last_20":{"advanced_metric_games":10,"pace_est":101,
+                        "off_rating":120,"def_rating":110,"efg_pct":.64,"score_sd":14},
+                    "home":{"advanced_metric_games":10,"off_rating":125,"def_rating":105},
+                    "away":{"advanced_metric_games":10,"off_rating":108,"def_rating":118}
+                }}
             }),encoding="utf-8")
             loaded,meta=load_team_stats(data_path,history_path)
         self.assertEqual(meta["historical_features"]["status"],"applied")
@@ -44,6 +48,9 @@ class TestNBAEngine(unittest.TestCase):
         self.assertAlmostEqual(loaded["BOS"].recent_pace,101)
         self.assertAlmostEqual(loaded["BOS"].efg_pct,.55)
         self.assertAlmostEqual(loaded["BOS"].score_sd,12.75)
+        self.assertAlmostEqual(loaded["BOS"].home_off_rating,116.333333,places=5)
+        self.assertAlmostEqual(loaded["BOS"].road_def_rating,112.8,places=5)
+        self.assertEqual(meta["historical_features"]["venue_adjusted"],1)
 
     def test_projection(self):
         r=matchup_projection(team("BOS"),team("NYK"))
