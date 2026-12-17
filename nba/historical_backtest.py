@@ -103,7 +103,7 @@ def run(team_csv="nba/data/historical_team_games.csv",
         "margin_samples":len(team_margin_pairs),"rolling_margin_mae":_mae(team_margin_pairs)},
       "players":player_metrics,
       "limitations":["No historical sportsbook lines/odds: no prop line hit rates, CLV, or ROI.",
-        "Team home/away context is not evaluated when the source lacks a verified venue flag.",
+        "This backtest does not yet score home/road-specific forecast error; verified recent venue splits are applied by the live model when available.",
         "Walk-forward forecast error is not proof of a profitable betting edge.",
         "Team score forecasts use recent team scoring/allowance averages, not a fully adjusted lineup model."]}
     Path(output).parent.mkdir(parents=True,exist_ok=True)
