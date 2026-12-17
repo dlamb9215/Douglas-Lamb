@@ -455,9 +455,9 @@ class TestNBAPlayerProps(unittest.TestCase):
         from nba.player_props import select_best_two_props
         teams = {"BOS": [
             {"player": "A", "availability_confirmed": True, "projections": {
-                "points": {"line": 20.5, "over_probability": 65.0, "under_probability": 35.0,
+                "points": {"line": 20.5, "over_probability": 90.0, "under_probability": 10.0,
                            "market": {"over_odds": -110, "under_odds": -110, "book": "ESPN BET"}},
-                "rebounds": {"line": 8.5, "over_probability": 55.0, "under_probability": 45.0,
+                "rebounds": {"line": 8.5, "over_probability": 85.0, "under_probability": 15.0,
                              "market": {"over_odds": -110, "under_odds": -110, "book": "ESPN BET"}},
                 "assists": {"line": None, "over_probability": None, "under_probability": None},
             }},
@@ -472,6 +472,7 @@ class TestNBAPlayerProps(unittest.TestCase):
         self.assertEqual(result[0]["stat"], "POINTS")
         self.assertGreater(result[0]["edge_percentage_points"], 0)
         self.assertIsNotNone(result[0]["ev_per_100"])
+        self.assertTrue(all(item["model_probability"] >= 85 for item in result))
 
 
     def test_provisional_watchlist_includes_research_candidates_but_never_eligible(self):
