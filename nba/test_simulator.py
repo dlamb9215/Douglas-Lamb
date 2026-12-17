@@ -37,7 +37,8 @@ class TestNBAEngine(unittest.TestCase):
                 "status":"ready","as_of":date.today().isoformat(),
                 "teams":{"BOS":{
                     "last_20":{"advanced_metric_games":10,"pace_est":101,
-                        "off_rating":120,"def_rating":110,"efg_pct":.64,"score_sd":14},
+                        "off_rating":120,"def_rating":110,"efg_pct":.64,"score_sd":14,
+                        "three_pa_rate":.48,"fg3_pct":.37,"opp_three_pa_rate":.42,"opp_fg3_pct":.35},
                     "home":{"advanced_metric_games":10,"off_rating":125,"def_rating":105},
                     "away":{"advanced_metric_games":10,"off_rating":108,"def_rating":118}
                 }}
@@ -47,6 +48,8 @@ class TestNBAEngine(unittest.TestCase):
         self.assertEqual(meta["historical_features"]["teams_adjusted"],1)
         self.assertAlmostEqual(loaded["BOS"].recent_pace,101)
         self.assertAlmostEqual(loaded["BOS"].efg_pct,.55)
+        self.assertAlmostEqual(loaded["BOS"].three_pa_rate,.48)
+        self.assertAlmostEqual(loaded["BOS"].fg3_pct,.37)
         self.assertAlmostEqual(loaded["BOS"].score_sd,12.75)
         self.assertAlmostEqual(loaded["BOS"].home_off_rating,116.333333,places=5)
         self.assertAlmostEqual(loaded["BOS"].road_def_rating,112.8,places=5)
