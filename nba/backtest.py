@@ -50,7 +50,15 @@ def evaluate(path):
                and str(row.get("actual_away", "")).strip()]
     pending = len(raw) - len(settled)
     if not settled:
-        raise ValueError("No settled forecast rows found; settle completed games before backtesting")
+        return {
+            "status": "no_settled_rows",
+            "games": 0,
+            "pending_rows_excluded": len(raw),
+            "postgame_forecasts_excluded": 0,
+            "calibration_ready": False,
+            "calibration_note": "No settled pregame forecasts are available yet; no accuracy or profitability claim can be made.",
+            "chronological_holdout": {"available": False, "holdout_games": 0, "sample_sufficient_for_review": False},
+        }
 
     ids = [row.get("forecast_id") for row in settled if row.get("forecast_id")]
     if len(ids) != len(set(ids)):
@@ -157,6 +165,7 @@ def evaluate(path):
     }
 
     result = {
+        "status": "ready_for_review",
         "games": len(rows), "pending_rows_excluded": pending,
         "chronological_holdout": chronological_holdout,
         "postgame_forecasts_excluded": postgame_excluded,
