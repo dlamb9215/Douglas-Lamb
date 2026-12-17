@@ -165,6 +165,7 @@ def build_context(home: str, away: str, game_date: date, lookback_days: int = 10
         "home_travel_miles": None,
         "away_travel_miles": None,
         "source": "ESPN public NBA scoreboard",
+        "travel_distance_source": "Bookies.com NBA arena coordinate table; Haversine great-circle calculation",
         "retrieved_at": datetime.now(timezone.utc).isoformat(),
         "warnings": [
             "ESPN scoreboard does not provide official injury/inactive status in this context.",
