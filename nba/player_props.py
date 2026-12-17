@@ -466,7 +466,8 @@ def parse_gamelog(payload: dict[str, Any], player: dict[str, Any], cutoff: date 
     index = {label: i for i, label in enumerate(labels)}
     # ESPN's game log uses labels such as MIN, REB, AST and PTS.
     required = {"MIN": "minutes", "REB": "rebounds", "AST": "assists", "PTS": "points"}
-    optional = {"3PT": "threes", "3P": "threes", "STL": "steals", "BLK": "blocks"}
+    optional = {"3PT": "threes", "3P": "threes", "STL": "steals", "BLK": "blocks",
+                "FGA": "fga", "FTA": "fta", "TO": "turnovers", "3PA": "three_pa"}
     if any(label not in index for label in required):
         raise ValueError(f"Player game log missing one of {', '.join(required)}")
     event_meta = payload.get("events", {})
@@ -547,7 +548,8 @@ def parse_nba_stats_gamelog(payload: dict[str, Any], cutoff: date | None = None,
     if not isinstance(headers, list) or not isinstance(rows, list):
         raise ValueError("NBA Stats PlayerGameLog response is malformed")
     required = {"GAME_DATE", "MIN", "PTS", "REB", "AST"}
-    optional = {"FG3M": "threes", "STL": "steals", "BLK": "blocks"}
+    optional = {"FG3M": "threes", "STL": "steals", "BLK": "blocks",
+                "FGA": "fga", "FTA": "fta", "TOV": "turnovers", "FG3A": "three_pa"}
     if not required.issubset(set(headers)):
         raise ValueError("NBA Stats PlayerGameLog missing required columns")
     requested_team = ALIASES.get(str(team_code or "").upper(), str(team_code or "").upper())
@@ -661,6 +663,17 @@ def project_player(player: dict[str, Any], games: list[dict[str, Any]], injury_s
     recent_minutes = float(np.mean([g["minutes"] for g in last5]))
     recent5_minutes_sd = float(np.std([g["minutes"] for g in last5]))
     recent10_minutes = float(np.mean([g["minutes"] for g in recent]))
+    usage_rows = [g for g in games if all(isinstance(g.get(key),(int,float)) for key in ("fga","fta","turnovers"))]
+    def usage_proxy_per36(rows):
+        total_minutes=sum(float(row["minutes"]) for row in rows)
+        if not rows or total_minutes <= 0:
+            return None
+        used=sum(float(row["fga"])+.44*float(row["fta"])+float(row["turnovers"]) for row in rows)
+        return used/total_minutes*36
+    usage_proxy = usage_proxy_per36(usage_rows)
+    recent5_usage_rows = [row for row in last5 if all(isinstance(row.get(key),(int,float)) for key in ("fga","fta","turnovers"))]
+    recent5_usage_proxy = usage_proxy_per36(recent5_usage_rows)
+    usage_change_pct = ((recent5_usage_proxy/usage_proxy)-1)*100 if usage_proxy and recent5_usage_proxy is not None else None
     projected_minutes = 0.65 * season_minutes + 0.35 * recent_minutes
     if confirmed_minutes is not None:
         if confirmed_minutes_sd is None or not 8 <= confirmed_minutes <= 48 or not 0 <= confirmed_minutes_sd <= 8:
@@ -752,6 +765,10 @@ def project_player(player: dict[str, Any], games: list[dict[str, Any]], injury_s
         "season_minutes_avg": season_minutes, "recent5_minutes_avg": recent_minutes,
         "recent5_minutes_sd": recent5_minutes_sd, "recent10_minutes_avg": recent10_minutes,
         "projected_minutes": projected_minutes,
+        "usage_proxy_per36": usage_proxy,
+        "recent5_usage_proxy_per36": recent5_usage_proxy,
+        "usage_proxy_change_pct": usage_change_pct,
+        "usage_proxy_note": "FGA + 0.44*FTA + turnovers per 36 minutes; descriptive role-volume proxy, not official NBA usage percentage. Unavailable when source logs omit these fields.",
         "minutes_source": ("confirmed game-specific input" if confirmed_minutes is not None
                            else "projected rotation input" if projected_rotation_minutes_sd is not None
                            else "unconfirmed historical baseline"),
