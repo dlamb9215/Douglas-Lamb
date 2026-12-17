@@ -28,11 +28,13 @@ jobs:
         run: python -m unittest -v nba.test_prediction_ledger nba.test_settle_ledger nba.test_backtest
       - name: Settle completed games
         run: python -m nba.settle_ledger --ledger nba/ledger/predictions.csv
-      - name: Commit settled results
+      - name: Backtest settled game forecasts
+        run: python -m nba.backtest --csv nba/ledger/predictions.csv --output nba/ledger/backtest-report.json
+      - name: Commit settled results and backtest report
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add nba/ledger/predictions.csv
+          git add nba/ledger/predictions.csv nba/ledger/backtest-report.json
           if git diff --cached --quiet; then
             echo "No completed forecasts to settle."
           else
