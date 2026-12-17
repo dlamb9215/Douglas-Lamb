@@ -71,6 +71,7 @@ def _game_result(home: str, away: str, payload: dict[str, Any]) -> dict[str, Any
         "data_ready": payload.get("data_ready"),
         "availability_confirmed": payload.get("availability_confirmed"),
         "calibration_ready": payload.get("calibration_ready"),
+        "historical_context": payload.get("historical_context"),
     }
 
 
@@ -249,6 +250,7 @@ def run_slate(game_date: date, output_dir: Path, trials: int = 1_000_000,
                 f"- First half: {row.get('home')} {row.get('first_half_home')} — {row.get('away')} {row.get('first_half_away')} (total {row.get('first_half_total')})",
                 f"- First-half win probability: {row.get('home')} {row.get('first_half_home_win_pct')}% | {row.get('away')} {row.get('first_half_away_win_pct')}%",
                 f"- Readiness: {row.get('readiness')} | player props: {row.get('player_props_status')} | bet eligible: no",
+                f"- Historical features: {(row.get('historical_context') or {}).get('status', 'unavailable')} | teams adjusted: {((row.get('historical_context') or {}).get('applied_features') or {}).get('teams_adjusted', 0)} | venue adjusted: {((row.get('historical_context') or {}).get('applied_features') or {}).get('venue_adjusted', 0)}",
                 f"- Player report: `{row.get('props_file')}`",
                 f"- Full simulation: `{row.get('result_file')}`",
             ])
