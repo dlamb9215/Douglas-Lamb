@@ -41,7 +41,7 @@ class HistoricalImportTests(unittest.TestCase):
           "2026-01-01,Player A,1,BOS,NYK,PG,2025-26,29,10,6,30,10,20,4,10,5,2,8,3",
           "2026-01-01,Player B,2,NYK,BOS,PG,2025-26,25,10,4,30,9,20,3,8,4,3,7,2",
         ]
-        csv_text="\\n".join(rows)+"\\n"
+        csv_text="\n".join(rows)+"\n"
         def fake_get(url):
             if url.endswith("/NBA/README.md"): return readme.encode()
             return csv_text.encode()
