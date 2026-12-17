@@ -1,7 +1,7 @@
 import csv, json, tempfile, unittest
 from pathlib import Path
 from unittest.mock import patch
-from nba.historical_import import import_logs
+from nba.historical_import import import_logs, _fetch_venue_map
 
 class HistoricalImportTests(unittest.TestCase):
     def test_import_normalizes_player_and_team_games_without_home_guess(self):
@@ -55,6 +55,22 @@ class HistoricalImportTests(unittest.TestCase):
         self.assertAlmostEqual(float(bos["off_rating"]),125.0,places=1)
         self.assertAlmostEqual(float(bos["efg_pct"]),.6,places=2)
         self.assertAlmostEqual(float(bos["orb_pct"]),2/9,places=2)
+
+    def test_venue_map_requires_completed_non_neutral_espn_event(self):
+        from datetime import date
+        from unittest.mock import patch
+        events=[{"id":"game-1"},{"id":"game-2"}]
+        parsed=[
+          {"completed":True,"neutral_site":False,"home":{"abbreviation":"BOS"},"away":{"abbreviation":"NYK"}},
+          {"completed":True,"neutral_site":True,"home":{"abbreviation":"GS"},"away":{"abbreviation":"NO"}},
+        ]
+        with patch("nba.schedule.fetch_scoreboard",return_value=events), \
+             patch("nba.schedule._event_row",side_effect=parsed):
+            venue,metadata=_fetch_venue_map([{"game_date":"2026-12-01"}],date(2026,12,02))
+        self.assertEqual(venue[("2026-12-01","BOS","NYK")]["BOS"],"true")
+        self.assertEqual(venue[("2026-12-01","BOS","NYK")]["NYK"],"false")
+        self.assertNotIn(("2026-12-01","GS","NO"),venue)
+        self.assertEqual(metadata["verified_events"],1)
 
     def test_future_rows_excluded(self):
         readme="[NBA game log](csv/NBA_players_game_log_2025-26_as_of_2026-12-15.csv)"
