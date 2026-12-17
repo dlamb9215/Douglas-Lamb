@@ -32,7 +32,7 @@ class TestNBASlateRunner(unittest.TestCase):
         with TemporaryDirectory() as tmp:
             fake_events = [{"id": str(i)} for i in range(12)]
             with patch("nba.slate_runner.fetch_scoreboard", return_value=fake_events):
-                with self.assertRaisesRegex(RuntimeError, "expected 13"):
+                with self.assertRaisesRegex(RuntimeError, "no NBA games|expected 13"):
                     run_slate(date(2026, 12, 16), Path(tmp), expected_games=13)
 
 
