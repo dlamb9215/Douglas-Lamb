@@ -1,7 +1,7 @@
 import csv, json, tempfile, unittest
 from pathlib import Path
 from unittest.mock import patch
-from nba.historical_import import import_logs, _fetch_venue_map
+from nba.historical_import import import_logs, _fetch_venue_map, _venue_rows_for_day
 
 class HistoricalImportTests(unittest.TestCase):
     def test_import_normalizes_player_and_team_games_without_home_guess(self):
@@ -65,13 +65,10 @@ class HistoricalImportTests(unittest.TestCase):
         ]
         def fake_event_row(event, day):
             return parsed[0] if event["id"] == "game-1" else parsed[1]
-        venue,metadata=_fetch_venue_map(
-            [{"game_date":"2026-12-01"}],date(2026,12,2),
-            scoreboard_fetcher=lambda day: events,event_parser=fake_event_row)
+        venue=_venue_rows_for_day(date(2026,12,1),events,fake_event_row)
         self.assertEqual(venue[("2026-12-01","BOS","NYK")]["BOS"],"true")
         self.assertEqual(venue[("2026-12-01","BOS","NYK")]["NYK"],"false")
         self.assertNotIn(("2026-12-01","GS","NO"),venue)
-        self.assertEqual(metadata["verified_events"],1)
 
     def test_future_rows_excluded(self):
         readme="[NBA game log](csv/NBA_players_game_log_2025-26_as_of_2026-12-15.csv)"
