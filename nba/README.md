@@ -87,6 +87,9 @@ python -m nba.player_props_backtest --csv nba/player_prop_history.csv
 ```
 This reports projection MAE, Brier score, log loss, hit rate and probability calibration by stat. When forecast and game-start timestamps are present, it also reports a chronological event-level 70/30 development/holdout split, keeping every player from the same game on one side of the split. Rows without timing remain descriptive only and cannot establish out-of-sample calibration. Pushes are excluded from binary over/under scoring. A holdout below 200 bets per stat is not sample-sufficient for review; even a larger holdout is not an automatic betting approval. Never tune and evaluate on the same games.
 
+### Historical box-score feature integration
+The free historical importer now retains FGM/FGA/3PM/3PA/FTA/offensive rebounds/defensive rebounds/turnovers when present in the source and derives estimated possessions (FGA - offensive rebounds + turnovers + 0.44 × FTA), pace, offensive/defensive rating and Four Factors. The rolling historical feature builder summarizes the most recent 20 team games and estimates team scoring variance when at least five scores are available. The simulator consumes this context only when the historical file is ready, no more than 14 days old, and has at least eight valid advanced-metric games for that team. Four Factors and shot-profile inputs receive a maximum 20% blend; recent pace/efficiency are then blended through the simulator's documented recent-form weight, and scoring variance is partially blended with the neutral fallback. This does not create home/road splits, sportsbook-line hit rates or proof of profitability. The upstream game-log export is third-party and must be reviewed for its terms and accuracy.
+
 ## Historical validation
 Build a CSV of archived pregame predictions and final scores with the columns described in `nba/backtest.py`. Run:
 ```bash
