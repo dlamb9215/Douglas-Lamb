@@ -9,7 +9,8 @@ does not provide a verified venue flag.
 from __future__ import annotations
 import argparse, csv, io, json, re, urllib.request
 from collections import defaultdict
-from datetime import date
+from datetime import date, timedelta
+import time
 from pathlib import Path
 
 RAW = "https://raw.githubusercontent.com/xtheredshirtx/fanduel-player-data/main/"
@@ -41,7 +42,40 @@ def discover_files():
     if not chosen: raise RuntimeError("No NBA player game-log CSV exports were found in the public README.")
     return [{"season":s,"as_of":v[0],"url":v[1]} for s,v in sorted(chosen.items())]
 
-def import_logs(output_dir="nba/data", as_of=None, min_player_games=1000, min_team_games=100):
+def _fetch_venue_map(team_games, cutoff, lookback_days=120):
+    """Use completed ESPN scoreboard events to verify recent home/away sides.
+
+    Missing dates, neutral-site games and unmatched team pairs remain unknown.
+    The venue lookup is optional because ESPN's scoreboard is an undocumented feed.
+    """
+    from nba.schedule import fetch_scoreboard, _event_row
+    lower = cutoff - timedelta(days=lookback_days)
+    days = sorted({date.fromisoformat(row["game_date"]) for row in team_games
+                   if lower <= date.fromisoformat(row["game_date"]) < cutoff})
+    venue = {}
+    failed = []
+    for index, day in enumerate(days):
+        try:
+            events = fetch_scoreboard(day)
+            for event in events:
+                item = _event_row(event, day)
+                if not item or not item.get("completed") or item.get("neutral_site"):
+                    continue
+                home = normalize_team(item["home"]["abbreviation"])
+                away = normalize_team(item["away"]["abbreviation"])
+                venue[(day.isoformat(), home, away)] = {home: "true", away: "false"}
+        except (RuntimeError, OSError, ValueError) as exc:
+            failed.append({"date": day.isoformat(), "error": str(exc)[:300]})
+        if index + 1 < len(days):
+            time.sleep(.20)
+    return venue, {"status": "available" if venue else "unavailable",
+                   "lookback_days": lookback_days, "dates_requested": len(days),
+                   "dates_failed": failed, "verified_events": len(venue),
+                   "source": "ESPN public NBA scoreboard",
+                   "note": "Neutral-site, incomplete, failed and unmatched events are left without a venue label."}
+
+
+def import_logs(output_dir="nba/data", as_of=None, min_player_games=1000, min_team_games=100, venue_splits=False):
     cutoff=date.fromisoformat(as_of) if as_of else date.today()
     out=Path(output_dir); out.mkdir(parents=True,exist_ok=True)
     player_path=out/"historical_player_games.csv"
@@ -153,6 +187,13 @@ def import_logs(output_dir="nba/data", as_of=None, min_player_games=1000, min_te
                                "opp_three_pa_rate","opp_fg3_pct")})
         team_games.append({"game_date":gd,"team":team,"opponent":opp,"is_home":"",
             "points_for":points_for,"points_against":points_against,**advanced_metrics})
+    venue_map, venue_metadata = ({}, {"status":"disabled","verified_events":0})
+    if venue_splits:
+        venue_map, venue_metadata = _fetch_venue_map(team_games, cutoff)
+        for row in team_games:
+            key=(row["game_date"],row["team"],row["opponent"])
+            reverse=(row["game_date"],row["opponent"],row["team"])
+            row["is_home"] = (venue_map.get(key) or venue_map.get(reverse) or {}).get(row["team"], "")
     if len(player_rows)<min_player_games or len(team_games)<min_team_games:
         raise RuntimeError(f"Historical import failed quality floor: {len(player_rows)} player-games, {len(team_games)} team-games.")
     def write_csv(path,fields,rows):
@@ -169,7 +210,8 @@ def import_logs(output_dir="nba/data", as_of=None, min_player_games=1000, min_te
       "source_url":"https://github.com/xtheredshirtx/fanduel-player-data/tree/main/NBA/csv",
       "source_files":source_files,"imported_at":date.today().isoformat(),"as_of_exclusive":cutoff.isoformat(),
       "player_games":len(player_rows),"team_games":len(team_games),
-      "home_away_splits":"unavailable: source export does not include a verified home/away field",
+      "home_away_splits":venue_metadata,
+      "verified_venue_team_games":sum(bool(row.get("is_home")) for row in team_games),
       "advanced_box_score_metrics":"derived where the source supplies FGM/FGA/3PM/3PA/FTA/offensive rebounds/defensive rebounds/turnovers; possessions use FGA-ORB+TOV+0.44*FTA",
       "limitations":["Third-party public dataset; not an official NBA endpoint.",
         "Source is provided for personal research; review upstream terms before redistribution or commercial use.",
@@ -180,8 +222,8 @@ def import_logs(output_dir="nba/data", as_of=None, min_player_games=1000, min_te
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--output-dir",default="nba/data");p.add_argument("--as-of",default="")
+    p.add_argument("--output-dir",default="nba/data");p.add_argument("--as-of",default="");p.add_argument("--venue-splits",action="store_true",help="Verify recent home/away sides using completed ESPN scoreboard events")
     args=p.parse_args()
-    result=import_logs(args.output_dir,args.as_of or None)
+    result=import_logs(args.output_dir,args.as_of or None,venue_splits=args.venue_splits)
     print(json.dumps(result,indent=2))
 if __name__=="__main__": main()
