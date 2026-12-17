@@ -49,6 +49,23 @@ class TestPlayerPropBacktest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"Duplicate forecast_id"):
                 evaluate(path)
 
+    def test_skips_unsettled_ledger_rows_and_accepts_all_prop_types(self):
+        rows=[
+            {"forecast_id":"settled","player":"A","stat":"threes","projection":3,"actual":4,
+             "line":2.5,"over_probability":60},
+            {"forecast_id":"pending","player":"B","stat":"blocks_steals","projection":2,"actual":"",
+             "line":1.5,"over_probability":55},
+        ]
+        with tempfile.TemporaryDirectory() as folder:
+            path=Path(folder)/"ledger.csv"
+            with path.open("w",newline="",encoding="utf-8") as handle:
+                writer=csv.DictWriter(handle,fieldnames=rows[0].keys())
+                writer.writeheader(); writer.writerows(rows)
+            report=evaluate(path)
+        self.assertEqual(report["pending_rows_excluded"],1)
+        self.assertEqual(report["total_rows"],1)
+        self.assertIn("threes",report["by_stat"])
+
     def test_rejects_bad_probability(self):
         rows=[{"player":"A","stat":"points","projection":24,"actual":27,"line":24.5,"over_probability":120}]
         with tempfile.TemporaryDirectory() as folder:
