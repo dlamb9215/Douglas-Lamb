@@ -85,7 +85,7 @@ Archive player-prop rows with `player,stat,projection,actual,line,over_probabili
 ```bash
 python -m nba.player_props_backtest --csv nba/player_prop_history.csv
 ```
-This reports projection MAE, Brier score, log loss, hit rate and probability calibration by points/rebounds/assists/PRA. Pushes are excluded from binary over/under scoring; keep all non-push wins and losses. Never tune and evaluate on the same games.
+This reports projection MAE, Brier score, log loss, hit rate and probability calibration by stat. When forecast and game-start timestamps are present, it also reports a chronological event-level 70/30 development/holdout split, keeping every player from the same game on one side of the split. Rows without timing remain descriptive only and cannot establish out-of-sample calibration. Pushes are excluded from binary over/under scoring. A holdout below 200 bets per stat is not sample-sufficient for review; even a larger holdout is not an automatic betting approval. Never tune and evaluate on the same games.
 
 ## Historical validation
 Build a CSV of archived pregame predictions and final scores with the columns described in `nba/backtest.py`. Run:
