@@ -3,7 +3,7 @@ import json
 import tempfile
 from datetime import date
 from pathlib import Path
-from nba.simulator import TeamStats, matchup_projection, simulate, implied_probability, no_vig_probabilities, expected_value_per_100, _decision, quarantine_untrusted_injury_rows, _optional_matchup_odds
+from nba.simulator import TeamStats, matchup_projection, simulate, implied_probability, no_vig_probabilities, expected_value_per_100, _decision, quarantine_untrusted_injury_rows, _optional_matchup_odds, team_comparison
 
 def team(code, **updates):
     d={"name":code,"games_played":10,"pace":99,"off_rating":115,"def_rating":112,
@@ -51,6 +51,14 @@ class TestNBAEngine(unittest.TestCase):
         self.assertAlmostEqual(loaded["BOS"].home_off_rating,116.333333,places=5)
         self.assertAlmostEqual(loaded["BOS"].road_def_rating,112.8,places=5)
         self.assertEqual(meta["historical_features"]["venue_adjusted"],1)
+
+    def test_team_comparison_reports_source_backed_metrics_and_units(self):
+        comparison=team_comparison(team("BOS",efg_pct=.56),team("NYK",efg_pct=.52))
+        self.assertEqual(comparison["home"]["abbreviation"],"BOS")
+        self.assertAlmostEqual(comparison["home"]["efg_pct"],56.0)
+        self.assertAlmostEqual(comparison["away"]["efg_pct"],52.0)
+        self.assertEqual(comparison["units"]["ratings"],"points per 100 possessions")
+        self.assertIn("not a ranking",comparison["note"])
 
     def test_projection(self):
         r=matchup_projection(team("BOS"),team("NYK"))
