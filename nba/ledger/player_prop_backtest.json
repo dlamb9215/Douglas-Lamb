@@ -1,0 +1,9 @@
+{
+  "total_rows": 0,
+  "postgame_rows_excluded": 0,
+  "pending_rows_excluded": 3251,
+  "by_stat": {},
+  "calibration_ready": false,
+  "status": "no_settled_nonpush_rows",
+  "calibration_note": "Sample counts alone do not authorize betting; require chronological holdout, market comparison, independent review and documented approval."
+}
