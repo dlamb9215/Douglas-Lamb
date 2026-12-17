@@ -42,6 +42,19 @@ def discover_files():
     if not chosen: raise RuntimeError("No NBA player game-log CSV exports were found in the public README.")
     return [{"season":s,"as_of":v[0],"url":v[1]} for s,v in sorted(chosen.items())]
 
+def _venue_rows_for_day(day, events, event_parser):
+    """Convert parsed completed, non-neutral events into team-side labels."""
+    venue = {}
+    for event in events:
+        item = event_parser(event, day)
+        if not item or not item.get("completed") or item.get("neutral_site"):
+            continue
+        home = normalize_team(item["home"]["abbreviation"])
+        away = normalize_team(item["away"]["abbreviation"])
+        venue[(day.isoformat(), home, away)] = {home: "true", away: "false"}
+    return venue
+
+
 def _fetch_venue_map(team_games, cutoff, lookback_days=120, scoreboard_fetcher=None, event_parser=None):
     """Use completed ESPN scoreboard events to verify recent home/away sides.
 
@@ -59,13 +72,7 @@ def _fetch_venue_map(team_games, cutoff, lookback_days=120, scoreboard_fetcher=N
     for index, day in enumerate(days):
         try:
             events = scoreboard_fetcher(day)
-            for event in events:
-                item = event_parser(event, day)
-                if not item or not item.get("completed") or item.get("neutral_site"):
-                    continue
-                home = normalize_team(item["home"]["abbreviation"])
-                away = normalize_team(item["away"]["abbreviation"])
-                venue[(day.isoformat(), home, away)] = {home: "true", away: "false"}
+            venue.update(_venue_rows_for_day(day, events, event_parser))
         except (RuntimeError, OSError, ValueError) as exc:
             failed.append({"date": day.isoformat(), "error": str(exc)[:300]})
         if index + 1 < len(days):
