@@ -24,6 +24,22 @@ class HistoricalBacktestTests(unittest.TestCase):
             self.assertEqual(result["players"]["points"]["samples"],3)
             self.assertEqual(result["as_of_exclusive"],"2026-01-09")
             self.assertTrue(out.exists())
+    def test_verified_home_road_split_backtest_uses_only_prior_venue_games(self):
+        with tempfile.TemporaryDirectory() as d:
+            team=Path(d)/"team.csv"; player=Path(d)/"player.csv"
+            with team.open("w",newline="") as f:
+                w=csv.DictWriter(f,fieldnames=["game_date","team","opponent","is_home","points_for","points_against"])
+                w.writeheader()
+                for i in range(1,9):
+                    day=f"2026-02-{i:02d}"
+                    w.writerow({"game_date":day,"team":"BOS","opponent":"NYK","is_home":"true","points_for":120,"points_against":100})
+                    w.writerow({"game_date":day,"team":"NYK","opponent":"BOS","is_home":"false","points_for":100,"points_against":120})
+            player.write_text("game_date,player,team,minutes,points,rebounds,assists\n",encoding="utf-8")
+            result=run(team,player,Path(d)/"out.json","2026-02-09",min_history=3)
+        self.assertEqual(result["venue_split"]["verified_samples"],10)
+        self.assertEqual(result["venue_split"]["venue_blended_score_mae"],0.0)
+        self.assertEqual(result["venue_split"]["all_games_score_mae_on_same_sample"],0.0)
+
     def test_future_only_rows_do_not_leak(self):
         with tempfile.TemporaryDirectory() as d:
             team=Path(d)/"team.csv"; player=Path(d)/"player.csv"
