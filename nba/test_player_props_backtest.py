@@ -58,4 +58,28 @@ class TestPlayerPropBacktest(unittest.TestCase):
                 writer.writeheader(); writer.writerows(rows)
             with self.assertRaises(ValueError): evaluate(path)
 
+    def test_chronological_holdout_keeps_events_out_of_sample(self):
+        rows=[]
+        for day in range(1,11):
+            for player in ("A","B"):
+                rows.append({
+                    "forecast_id":f"{day}-{player}","event_id":f"game-{day}",
+                    "player":player,"stat":"points","projection":20,"actual":22,
+                    "line":21.5,"over_probability":60,
+                    "forecasted_at":f"2026-11-{day:02d}T10:00:00Z",
+                    "game_start_time":f"2026-11-{day:02d}T23:00:00Z"
+                })
+        with tempfile.TemporaryDirectory() as folder:
+            path=Path(folder)/"props.csv"
+            with path.open("w",newline="",encoding="utf-8") as handle:
+                writer=csv.DictWriter(handle,fieldnames=rows[0].keys())
+                writer.writeheader(); writer.writerows(rows)
+            report=evaluate(path)
+        holdout=report["by_stat"]["points"]["chronological_holdout"]
+        self.assertTrue(holdout["available"])
+        self.assertEqual(holdout["development_events"],7)
+        self.assertEqual(holdout["holdout_events"],3)
+        self.assertEqual(holdout["bets"],6)
+        self.assertFalse(holdout["sample_sufficient_for_review"])
+
 if __name__=="__main__": unittest.main()
