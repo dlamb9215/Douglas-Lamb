@@ -6,7 +6,7 @@ No player-prop projections.
 from __future__ import annotations
 import argparse, json, sys
 from datetime import datetime, timezone, timedelta
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 import numpy as np
@@ -75,7 +75,7 @@ class TeamStats:
         if gp<0: raise ValueError("games_played cannot be negative")
         return cls(code.upper(),str(raw.get("name",code.upper())),gp,**v,**optional)
 
-def load_team_stats(path="nba/team_stats.json"):
+def load_team_stats(path="nba/team_stats.json", historical_path="nba/historical_edges.json"):
     p=Path(path)
     if not p.exists(): raise FileNotFoundError(f"{p} missing. Run Update NBA Statistics first.")
     data=json.loads(p.read_text(encoding="utf-8")); raw=data.get("teams",{})
@@ -84,12 +84,49 @@ def load_team_stats(path="nba/team_stats.json"):
     for standard,provider in TEAM_CODE_ALIASES.items():
         if provider in teams:
             source=teams[provider]
-            teams[standard]=TeamStats(standard,source.name,source.games_played,source.pace,
-                source.off_rating,source.def_rating,source.efg_pct,source.tov_pct,source.orb_pct,
-                source.ft_rate,source.opp_efg_pct,source.opp_tov_pct,source.opp_orb_pct,
-                source.opp_ft_rate,source.recent_pace,source.recent_off_rating,source.recent_def_rating,
-                source.home_off_rating,source.home_def_rating,source.road_off_rating,source.road_def_rating,
-                source.score_sd,source.three_pa_rate,source.fg3_pct,source.opp_three_pa_rate,source.opp_fg3_pct)
+            teams[standard]=replace(source,abbreviation=standard)
+    history_status={"status":"unavailable","reason":"historical feature file missing","teams_adjusted":0}
+    try:
+        historical=json.loads(Path(historical_path).read_text(encoding="utf-8"))
+        as_of=datetime.fromisoformat(str(historical.get("as_of",""))).date()
+        age=(datetime.now(timezone.utc).date()-as_of).days
+        if historical.get("status") != "ready" or age < 0 or age > 14:
+            history_status={"status":"stale_or_not_ready","as_of":historical.get("as_of"),"age_days":age,"teams_adjusted":0}
+        else:
+            adjusted=0
+            for code,team in list(teams.items()):
+                summary=(historical.get("teams",{}).get(code) or {}).get("last_20") or {}
+                sample=int(summary.get("advanced_metric_games") or 0)
+                if sample < 8:
+                    continue
+                # Historical current-form features have a capped 20% blend.
+                # They are descriptive rolling box-score rates, not a claimed edge.
+                weight=min(.20, .20*sample/20)
+                updates={}
+                for field in ("efg_pct","tov_pct","orb_pct","ft_rate","opp_efg_pct","opp_tov_pct",
+                              "opp_orb_pct","opp_ft_rate","three_pa_rate","fg3_pct",
+                              "opp_three_pa_rate","opp_fg3_pct"):
+                    observed=summary.get(field)
+                    if isinstance(observed,(int,float)) and 0 <= observed <= 1:
+                        updates[field]=(1-weight)*getattr(team,field)+weight*observed
+                for field in ("pace_est","off_rating","def_rating"):
+                    observed=summary.get(field)
+                    if isinstance(observed,(int,float)):
+                        updates[{"pace_est":"recent_pace","off_rating":"recent_off_rating",
+                                 "def_rating":"recent_def_rating"}[field]]=float(observed)
+                observed_sd=summary.get("score_sd")
+                if isinstance(observed_sd,(int,float)) and 7 <= observed_sd <= 18:
+                    updates["score_sd"]=.5*team.score_sd+.5*float(observed_sd)
+                if updates:
+                    teams[code]=replace(team,**updates)
+                    adjusted+=1
+            history_status={"status":"applied" if adjusted else "insufficient_sample",
+                            "as_of":historical.get("as_of"),"age_days":age,
+                            "teams_adjusted":adjusted,"maximum_blend_weight":.20,
+                            "note":"Recent historical box-score features blended only when at least eight valid games exist; no home/road venue effect inferred."}
+    except (OSError,ValueError,TypeError,json.JSONDecodeError) as exc:
+        history_status={"status":"unavailable","reason":str(exc),"teams_adjusted":0}
+    data["historical_features"]=history_status
     return teams,data
 
 def _shot_profile_adjustment(t,o):
