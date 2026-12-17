@@ -1548,7 +1548,7 @@ def render_prop_summary(result: dict[str, Any]) -> str:
                 )
         candidates = watchlists.get(team) or confirmed.get(team) or []
         if candidates:
-            lines.append(f"{team} — TOP 4 MODEL PROP CANDIDATES (RESEARCH ONLY)")
+            lines.append(f"{team} — TOP 4 MODEL PROP CANDIDATES (85–95%, RESEARCH ONLY)")
             for item in candidates:
                 odds = item.get("odds")
                 odds_text = f"{odds:+g}" if isinstance(odds, (int, float)) else "odds unavailable"
