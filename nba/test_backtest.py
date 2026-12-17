@@ -53,6 +53,19 @@ class TestBacktest(unittest.TestCase):
         self.assertEqual(result["postgame_forecasts_excluded"], 1)
         self.assertFalse(result["calibration_ready"])
 
+    def test_pending_only_ledger_returns_not_ready_report(self):
+        rows=[{"forecast_id":"pending","projected_home":110,"projected_away":105,
+               "actual_home":"","actual_away":"","home_win_probability":60}]
+        with tempfile.TemporaryDirectory() as directory:
+            path=Path(directory)/"pending.csv"
+            with path.open("w",newline="",encoding="utf-8") as handle:
+                writer=csv.DictWriter(handle,fieldnames=rows[0].keys())
+                writer.writeheader();writer.writerows(rows)
+            result=evaluate(path)
+        self.assertEqual(result["status"],"no_settled_rows")
+        self.assertEqual(result["pending_rows_excluded"],1)
+        self.assertFalse(result["calibration_ready"])
+
     def test_rejects_duplicate_forecast_ids(self):
         row = {
             "forecast_id": "same", "projected_home": 110, "projected_away": 105,
