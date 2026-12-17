@@ -459,11 +459,15 @@ class TestNBAPlayerProps(unittest.TestCase):
                            "market": {"over_odds": -110, "under_odds": -110, "book": "ESPN BET"}},
                 "rebounds": {"line": 8.5, "over_probability": 85.0, "under_probability": 15.0,
                              "market": {"over_odds": -110, "under_odds": -110, "book": "ESPN BET"}},
+                "threes": {"line": 2.5, "over_probability": 88.0, "under_probability": 12.0,
+                           "market": {"over_odds": -110, "under_odds": -110, "book": "ESPN BET"}},
                 "assists": {"line": None, "over_probability": None, "under_probability": None},
             }},
             {"player": "B", "availability_confirmed": True, "projections": {
                 "pra": {"line": 30.5, "over_probability": 62.0, "under_probability": 38.0,
                         "market": {"over_odds": -110, "under_odds": -110, "book": "ESPN BET"}},
+                "assists": {"line": 4.5, "over_probability": 87.0, "under_probability": 13.0,
+                            "market": {"over_odds": -110, "under_odds": -110, "book": "ESPN BET"}},
             }},
         ]}
         result = select_best_two_props(teams)["BOS"]
@@ -473,6 +477,7 @@ class TestNBAPlayerProps(unittest.TestCase):
         self.assertGreater(result[0]["edge_percentage_points"], 0)
         self.assertIsNotNone(result[0]["ev_per_100"])
         self.assertTrue(all(item["model_probability"] >= 85 for item in result))
+        self.assertEqual(len(select_best_two_props(teams, limit_per_team=4)["BOS"]), 4)
 
 
     def test_provisional_watchlist_includes_research_candidates_but_never_eligible(self):
