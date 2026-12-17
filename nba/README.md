@@ -100,10 +100,16 @@ python -m nba.backtest --csv nba/historical_predictions.csv
 ```
 Do not call the model calibrated until it has enough chronologically separated out-of-sample games and its calibration, Brier score, log loss, MAE and closing-line value have been reviewed. The backtest script evaluates data supplied to it; it does not fabricate historical predictions or results.
 
+For imported historical game logs, run:
+```bash
+python -m nba.historical_backtest --as-of 2026-12-17
+```
+This walk-forward report includes player/team rolling-score baselines and a separate verified home/road scoring baseline. The venue baseline uses only prior same-venue games and compares against an all-venue baseline on the same sample; it is not the full live model and does not establish a betting edge.
+
 ## Known limitations
 - Team-level injury point adjustments are manual. No official inactive/lineup feed is currently integrated.
-- Rest days and neutral-site status can be fetched from ESPN's public scoreboard when a game date is supplied. Travel miles are not auto-computed. ESPN's feed is undocumented and may change; schedule lookup failure blocks the requested auto-context run.
-- Official NBA injury designations are ingested, but the system does not automatically verify starting lineups or player rotations. Player props require a fresh, user-supplied confirmed lineup and game-specific minutes file; missing, stale or uncertain entries are withheld. Player-level impact estimates and a calibrated player-prop probability model are not implemented. The separate manual player-prop simulator also requires verified user-supplied inputs. Travel distance is now estimated between verified arena locations using great-circle distance and the arena-coordinate table published by [Bookies.com](https://bookies.com/news/nba-schedule-2025-26-teams-to-travel-more-than-1-2-million-miles); it is an approximate arena-to-arena measure, not an actual flight itinerary. Play-by-play possession simulation is not implemented. Live featured odds require the user to add an Odds API key and enable the workflow input.
+- Rest days, neutral-site status and approximate arena-to-arena travel distances can be fetched from ESPN's public scoreboard when a game date is supplied. Travel uses great-circle distance, not actual flight routes. ESPN's feed is undocumented and may change; schedule lookup failure blocks the requested auto-context run.
+- Official NBA injury designations are ingested, but the system does not automatically verify starting lineups or player rotations. Player props require a fresh, user-supplied confirmed lineup and game-specific minutes file; missing, stale or uncertain entries are withheld. Player-level injury impact estimates and a calibrated player-prop probability model are not implemented. The separate manual player-prop simulator also requires verified user-supplied inputs. Play-by-play possession simulation is not implemented. Live featured odds require the user to add an Odds API key and enable the workflow input.
 - The score distribution is a transparent approximation pending fitting against historical game residuals. One million trials reduce Monte Carlo sampling noise; they do not correct bad inputs or model misspecification.
 - Probabilities are estimates, not guaranteed outcomes or proof of a profitable betting edge.
 
