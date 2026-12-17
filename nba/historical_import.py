@@ -3,8 +3,8 @@
 Source: xtheredshirtx/fanduel-player-data NBA CSV exports. The source states
 that box-score stats are derived from public league box scores and is provided
 for personal research. It is third-party data, not an official NBA feed.
-No API key is used. Home/away is intentionally left unknown because the source
-does not provide a verified venue flag.
+No API key is used. The source has no venue flag; recent home/away is attached
+only when independently verified against completed, non-neutral ESPN scoreboard events.
 """
 from __future__ import annotations
 import argparse, csv, io, json, re, urllib.request
