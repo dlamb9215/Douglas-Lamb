@@ -70,12 +70,13 @@ def evaluate(path):
                     "game_start_time": game_start_time if forecasted_at and game_start_time else "",
                     "event_id": (row.get("event_id") or "").strip()}
             groups[stat].append(item)
-    if not groups:
-        raise ValueError("No non-push player prop rows found")
     report = {"total_rows": sum(map(len, groups.values())), "postgame_rows_excluded": postgame_excluded,
               "pending_rows_excluded": pending_excluded,
               "by_stat": {}, "calibration_ready": False,
+              "status": "ready_for_review" if groups else "no_settled_nonpush_rows",
               "calibration_note": "Sample counts alone do not authorize betting; require chronological holdout, market comparison, independent review and documented approval."}
+    if not groups:
+        return report
     for stat, items in sorted(groups.items()):
         probs = [min(.999999, max(.000001, x["probability"])) for x in items]
         outcomes = [x["over"] for x in items]
