@@ -83,6 +83,8 @@ def evaluate(path):
             "projected_home": ph, "projected_away": pa, "actual_home": ah, "actual_away": aa,
             "predicted_total": ph + pa, "actual_total": ah + aa,
             "predicted_margin": ph - pa, "actual_margin": ah - aa,
+            "forecasted_at": forecasted_at, "game_start_time": game_start,
+            "event_id": (source.get("event_id") or "").strip(),
         }
         for key in ("home_win_probability", "spread", "total", "home_cover_probability",
                     "over_probability", "closing_spread", "closing_total"):
@@ -108,8 +110,55 @@ def evaluate(path):
     if not rows:
         raise ValueError("No valid pregame settled forecasts remain after timestamp checks")
 
+    # Split by event date, never by individual team/player row. This keeps
+    # all records for one matchup on the same side of the chronological holdout.
+    timed = all(row.get("game_start_time") for row in rows)
+    event_keys = sorted({
+        (row["game_start_time"], row["event_id"] or row["game_start_time"])
+        for row in rows
+    }) if timed else []
+    development, holdout = [], []
+    if len(event_keys) >= 2:
+        split_at = min(len(event_keys) - 1, max(1, int(len(event_keys) * 0.70)))
+        development_keys = set(event_keys[:split_at])
+        for row in rows:
+            key = (row["game_start_time"], row["event_id"] or row["game_start_time"])
+            (development if key in development_keys else holdout).append(row)
+
+    def holdout_market_metrics(sample, key, outcome):
+        eligible = [row for row in sample if row.get(key) is not None and row.get(outcome) is not None]
+        if not eligible:
+            return {"bets": 0, "brier": None, "log_loss": None, "hit_rate_pct": None}
+        probs = [min(.999999, max(.000001, row[key] / 100)) for row in eligible]
+        actual = [row[outcome] for row in eligible]
+        return {
+            "bets": len(eligible),
+            "brier": mean([(p-y)**2 for p, y in zip(probs, actual)]),
+            "log_loss": mean([-(y*math.log(p)+(1-y)*math.log(1-p)) for p, y in zip(probs, actual)]),
+            "hit_rate_pct": mean(actual) * 100,
+        }
+
+    chronological_holdout = {
+        "available": bool(holdout),
+        "method": "chronological event-level 70/30 split; newest games held out",
+        "development_games": len(development),
+        "holdout_games": len(holdout),
+        "minimum_sample_for_review": 200,
+        "sample_sufficient_for_review": len(holdout) >= 200,
+        "home_points_mae": mean([abs(x["projected_home"]-x["actual_home"]) for x in holdout]) if holdout else None,
+        "away_points_mae": mean([abs(x["projected_away"]-x["actual_away"]) for x in holdout]) if holdout else None,
+        "total_points_mae": mean([abs(x["predicted_total"]-x["actual_total"]) for x in holdout]) if holdout else None,
+        "margin_mae": mean([abs(x["predicted_margin"]-x["actual_margin"]) for x in holdout]) if holdout else None,
+        "markets": {
+            "moneyline": holdout_market_metrics(holdout, "home_win_probability", "home_win"),
+            "spread": holdout_market_metrics(holdout, "home_cover_probability", "home_cover"),
+            "total": holdout_market_metrics(holdout, "over_probability", "over"),
+        },
+    }
+
     result = {
         "games": len(rows), "pending_rows_excluded": pending,
+        "chronological_holdout": chronological_holdout,
         "postgame_forecasts_excluded": postgame_excluded,
         "home_points_mae": mean([abs(x["projected_home"] - x["actual_home"]) for x in rows]),
         "away_points_mae": mean([abs(x["projected_away"] - x["actual_away"]) for x in rows]),
