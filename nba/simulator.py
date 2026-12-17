@@ -562,6 +562,11 @@ def main():
     if a.spread is not None: print(f"First-half spread cover: home {f['home_cover']:.2f}% | away {f['away_cover']:.2f}% | push {f['spread_push']:.2f}%")
     if a.total is not None: print(f"First-half total: over {f['over']:.2f}% | under {f['under']:.2f}% | push {f['total_push']:.2f}%")
     print(f"\nDATA: {meta.get('season','unknown')} | updated {meta.get('updated_at','unknown')}")
+    historical_status=meta.get("historical_features",{})
+    if historical_status.get("status") == "applied":
+        print(f"HISTORICAL FEATURES: applied to {historical_status.get('teams_adjusted',0)} teams | as of {historical_status.get('as_of')} | max blend {historical_status.get('maximum_blend_weight',0)*100:.0f}%")
+    else:
+        print(f"HISTORICAL FEATURES: {historical_status.get('status','unavailable')} — {historical_status.get('reason','insufficient recent validated sample')}")
     print("Injury adjustment is manual unless an independently verified report is supplied.")
     print("Model status: estimates require out-of-sample backtesting before being treated as betting edges.")
     if a.json_output:
