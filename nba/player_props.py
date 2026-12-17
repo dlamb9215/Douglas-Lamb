@@ -1513,6 +1513,13 @@ def render_prop_summary(result: dict[str, Any]) -> str:
                 f"PTS {mean('points')} | REB {mean('rebounds')} | AST {mean('assists')} | "                f"3PM {mean('threes')} | STL {mean('steals')} | BLK {mean('blocks')} | "
                 f"BLK+STL {mean('blocks_steals')} | PRA {mean('pra')}"
             )
+            usage_proxy=player.get("usage_proxy_per36")
+            recent_usage_proxy=player.get("recent5_usage_proxy_per36")
+            usage_change=player.get("usage_proxy_change_pct")
+            if isinstance(usage_proxy,(int,float)):
+                recent_text=f"{recent_usage_proxy:.1f}" if isinstance(recent_usage_proxy,(int,float)) else "n/a"
+                change_text=f"{usage_change:+.1f}%" if isinstance(usage_change,(int,float)) else "n/a"
+                lines.append(f"    Usage-volume proxy: season {usage_proxy:.1f}/36 | recent 5 {recent_text}/36 | change {change_text} (not official usage%)")
             for stat in ("points", "rebounds", "assists", "threes", "steals", "blocks", "blocks_steals", "pra"):
                 projection = stats.get(stat) or {}
                 probability_line = projection.get("probability_line")
