@@ -152,6 +152,8 @@ def run_slate(game_date: date, output_dir: Path, trials: int = 1_000_000,
             prop_watchlists = (
                 prop_payload.get("top_provisional_props_by_team")
                 or prop_payload.get("provisional_prop_watchlist_by_team")
+                or prop_payload.get("best_four_props_by_team")
+                or prop_payload.get("best_two_props_by_team")
                 or {}
             )
             minimum_prop_probability = 85.0
