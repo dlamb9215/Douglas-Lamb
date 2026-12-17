@@ -837,6 +837,8 @@ def select_best_two_props(teams):
                     continue
                 market = projection.get("market") or {}
                 for side, probability, odds_key in (("OVER", over_p, "over_odds"), ("UNDER", under_p, "under_odds")):
+                    if not 85.0 <= float(probability) <= 95.0:
+                        continue
                     odds = market.get(odds_key)
                     edge = _prop_edge(probability, odds, market.get("over_odds"), market.get("under_odds"))
                     shared = evaluate_two_way_market(
@@ -970,7 +972,7 @@ def select_provisional_prop_watchlist(teams, limit_per_team=4, allow_model_refer
                     continue
                 if line <= 0 or not (0 < over_p < 100 and 0 < under_p < 100):
                     continue
-                if max(over_p, under_p) > 95.0:
+                if not 85.0 <= max(over_p, under_p) <= 95.0:
                     continue
                 for side, probability, odds_key in (
                     ("OVER", over_p, "over_odds"), ("UNDER", under_p, "under_odds")
