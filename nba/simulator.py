@@ -127,7 +127,8 @@ def load_team_stats(path="nba/team_stats.json", historical_path="nba/historical_
                     for source_field,target_field in zip(("off_rating","def_rating"),fields):
                         observed=venue_summary.get(source_field)
                         if isinstance(observed,(int,float)) and 80 <= observed <= 140:
-                            venue_updates[target_field]=(1-venue_weight)*getattr(team,target_field)+venue_weight*observed
+                            baseline=getattr(team,target_field) or getattr(team,source_field)
+                            venue_updates[target_field]=(1-venue_weight)*baseline+venue_weight*observed
                     if venue_updates:
                         venue_adjusted+=1
                 updates.update(venue_updates)
