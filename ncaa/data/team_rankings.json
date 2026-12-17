@@ -458,7 +458,7 @@
     "classification_completed_games": 775,
     "fbs_completed_games": 775,
     "teams_with_box_scores": 138,
-    "retrieved_at": "2026-12-16T19:58:06.717716+00:00",
+    "retrieved_at": "2026-12-17T16:43:19.309204+00:00",
     "note": "Ranks are among teams returned with usable game box scores; incomplete-season ranks change weekly.",
     "provider_warnings": []
   },
@@ -598,7 +598,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 44,
       "scoring_defense_rank": 36,
       "passing_offense_rank": 137,
@@ -613,7 +613,7 @@
       "rushing_offense_rank": 1,
       "total_offense_rank": 33,
       "total_defense_rank": 17,
-      "yards_per_play_rank": 70,
+      "yards_per_play_rank": 69,
       "yards_allowed_per_play_rank": 59,
       "turnover_margin_rank": 1
     },
@@ -752,7 +752,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 133,
       "scoring_defense_rank": 124,
       "passing_offense_rank": 95,
@@ -906,7 +906,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 19,
       "scoring_defense_rank": 21,
       "passing_offense_rank": 34,
@@ -1060,7 +1060,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 102,
       "scoring_defense_rank": 56,
       "passing_offense_rank": 42,
@@ -1214,7 +1214,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 15,
       "scoring_defense_rank": 48,
       "passing_offense_rank": 4,
@@ -1368,7 +1368,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 86,
       "scoring_defense_rank": 95,
       "passing_offense_rank": 43,
@@ -1383,7 +1383,7 @@
       "rushing_offense_rank": 100,
       "total_offense_rank": 68,
       "total_defense_rank": 44,
-      "yards_per_play_rank": 77,
+      "yards_per_play_rank": 76,
       "yards_allowed_per_play_rank": 61,
       "turnover_margin_rank": 6
     },
@@ -1522,7 +1522,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 127,
       "scoring_defense_rank": 84,
       "passing_offense_rank": 67,
@@ -1538,7 +1538,7 @@
       "total_offense_rank": 106,
       "total_defense_rank": 105,
       "yards_per_play_rank": 103,
-      "yards_allowed_per_play_rank": 126,
+      "yards_allowed_per_play_rank": 127,
       "turnover_margin_rank": 7
     },
     "Arkansas State": {
@@ -1676,7 +1676,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 97,
       "scoring_defense_rank": 90,
       "passing_offense_rank": 41,
@@ -1691,8 +1691,8 @@
       "rushing_offense_rank": 119,
       "total_offense_rank": 87,
       "total_defense_rank": 80,
-      "yards_per_play_rank": 81,
-      "yards_allowed_per_play_rank": 89,
+      "yards_per_play_rank": 80,
+      "yards_allowed_per_play_rank": 90,
       "turnover_margin_rank": 8
     },
     "Army": {
@@ -1830,7 +1830,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 56,
       "scoring_defense_rank": 63,
       "passing_offense_rank": 138,
@@ -1845,8 +1845,8 @@
       "rushing_offense_rank": 2,
       "total_offense_rank": 89,
       "total_defense_rank": 98,
-      "yards_per_play_rank": 83,
-      "yards_allowed_per_play_rank": 124,
+      "yards_per_play_rank": 82,
+      "yards_allowed_per_play_rank": 125,
       "turnover_margin_rank": 9
     },
     "Auburn": {
@@ -1984,7 +1984,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 60,
       "scoring_defense_rank": 57,
       "passing_offense_rank": 88,
@@ -1999,7 +1999,7 @@
       "rushing_offense_rank": 57,
       "total_offense_rank": 72,
       "total_defense_rank": 91,
-      "yards_per_play_rank": 74,
+      "yards_per_play_rank": 73,
       "yards_allowed_per_play_rank": 48,
       "turnover_margin_rank": 10
     },
@@ -2138,7 +2138,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 45,
       "scoring_defense_rank": 19,
       "passing_offense_rank": 62,
@@ -2153,7 +2153,7 @@
       "rushing_offense_rank": 48,
       "total_offense_rank": 50,
       "total_defense_rank": 21,
-      "yards_per_play_rank": 44,
+      "yards_per_play_rank": 43,
       "yards_allowed_per_play_rank": 11,
       "turnover_margin_rank": 11
     },
@@ -2292,7 +2292,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 121,
       "scoring_defense_rank": 127,
       "passing_offense_rank": 110,
@@ -2308,7 +2308,7 @@
       "total_offense_rank": 117,
       "total_defense_rank": 118,
       "yards_per_play_rank": 108,
-      "yards_allowed_per_play_rank": 116,
+      "yards_allowed_per_play_rank": 118,
       "turnover_margin_rank": 12
     },
     "Baylor": {
@@ -2446,7 +2446,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 65,
       "scoring_defense_rank": 24,
       "passing_offense_rank": 24,
@@ -2600,7 +2600,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 7,
       "scoring_defense_rank": 71,
       "passing_offense_rank": 23,
@@ -2616,7 +2616,7 @@
       "total_offense_rank": 7,
       "total_defense_rank": 97,
       "yards_per_play_rank": 27,
-      "yards_allowed_per_play_rank": 108,
+      "yards_allowed_per_play_rank": 109,
       "turnover_margin_rank": 14
     },
     "Boston College": {
@@ -2754,7 +2754,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 112,
       "scoring_defense_rank": 97,
       "passing_offense_rank": 126,
@@ -2908,7 +2908,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 129,
       "scoring_defense_rank": 78,
       "passing_offense_rank": 124,
@@ -3062,7 +3062,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 81,
       "scoring_defense_rank": 38,
       "passing_offense_rank": 125,
@@ -3216,7 +3216,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 107,
       "scoring_defense_rank": 126,
       "passing_offense_rank": 33,
@@ -3232,7 +3232,7 @@
       "total_offense_rank": 110,
       "total_defense_rank": 111,
       "yards_per_play_rank": 127,
-      "yards_allowed_per_play_rank": 125,
+      "yards_allowed_per_play_rank": 126,
       "turnover_margin_rank": 18
     },
     "Central Michigan": {
@@ -3370,7 +3370,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 103,
       "scoring_defense_rank": 49,
       "passing_offense_rank": 133,
@@ -3385,8 +3385,8 @@
       "rushing_offense_rank": 22,
       "total_offense_rank": 108,
       "total_defense_rank": 32,
-      "yards_per_play_rank": 86,
-      "yards_allowed_per_play_rank": 98,
+      "yards_per_play_rank": 85,
+      "yards_allowed_per_play_rank": 99,
       "turnover_margin_rank": 19
     },
     "Charlotte": {
@@ -3524,7 +3524,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 130,
       "scoring_defense_rank": 131,
       "passing_offense_rank": 104,
@@ -3540,7 +3540,7 @@
       "total_offense_rank": 130,
       "total_defense_rank": 129,
       "yards_per_play_rank": 117,
-      "yards_allowed_per_play_rank": 104,
+      "yards_allowed_per_play_rank": 105,
       "turnover_margin_rank": 20
     },
     "Cincinnati": {
@@ -3678,7 +3678,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 59,
       "scoring_defense_rank": 122,
       "passing_offense_rank": 96,
@@ -3832,7 +3832,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 117,
       "scoring_defense_rank": 30,
       "passing_offense_rank": 112,
@@ -3986,7 +3986,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 98,
       "scoring_defense_rank": 113,
       "passing_offense_rank": 45,
@@ -4002,7 +4002,7 @@
       "total_offense_rank": 101,
       "total_defense_rank": 120,
       "yards_per_play_rank": 107,
-      "yards_allowed_per_play_rank": 87,
+      "yards_allowed_per_play_rank": 88,
       "turnover_margin_rank": 23
     },
     "Colorado": {
@@ -4140,7 +4140,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 93,
       "scoring_defense_rank": 99,
       "passing_offense_rank": 50,
@@ -4294,7 +4294,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 26,
       "scoring_defense_rank": 138,
       "passing_offense_rank": 17,
@@ -4448,7 +4448,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 49,
       "scoring_defense_rank": 100,
       "passing_offense_rank": 9,
@@ -4463,8 +4463,8 @@
       "rushing_offense_rank": 121,
       "total_offense_rank": 40,
       "total_defense_rank": 122,
-      "yards_per_play_rank": 40,
-      "yards_allowed_per_play_rank": 112,
+      "yards_per_play_rank": 39,
+      "yards_allowed_per_play_rank": 114,
       "turnover_margin_rank": 26
     },
     "Duke": {
@@ -4602,7 +4602,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 73,
       "scoring_defense_rank": 11,
       "passing_offense_rank": 86,
@@ -4756,7 +4756,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 120,
       "scoring_defense_rank": 52,
       "passing_offense_rank": 115,
@@ -4910,7 +4910,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 118,
       "scoring_defense_rank": 85,
       "passing_offense_rank": 109,
@@ -4926,7 +4926,7 @@
       "total_offense_rank": 129,
       "total_defense_rank": 87,
       "yards_per_play_rank": 136,
-      "yards_allowed_per_play_rank": 103,
+      "yards_allowed_per_play_rank": 104,
       "turnover_margin_rank": 29
     },
     "Florida": {
@@ -5064,7 +5064,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 40,
       "scoring_defense_rank": 76,
       "passing_offense_rank": 81,
@@ -5079,7 +5079,7 @@
       "rushing_offense_rank": 47,
       "total_offense_rank": 56,
       "total_defense_rank": 50,
-      "yards_per_play_rank": 51,
+      "yards_per_play_rank": 50,
       "yards_allowed_per_play_rank": 68,
       "turnover_margin_rank": 30
     },
@@ -5218,7 +5218,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 13,
       "scoring_defense_rank": 125,
       "passing_offense_rank": 3,
@@ -5372,7 +5372,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 110,
       "scoring_defense_rank": 46,
       "passing_offense_rank": 37,
@@ -5526,7 +5526,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 72,
       "scoring_defense_rank": 88,
       "passing_offense_rank": 60,
@@ -5541,7 +5541,7 @@
       "rushing_offense_rank": 73,
       "total_offense_rank": 58,
       "total_defense_rank": 110,
-      "yards_per_play_rank": 82,
+      "yards_per_play_rank": 81,
       "yards_allowed_per_play_rank": 82,
       "turnover_margin_rank": 33
     },
@@ -5563,124 +5563,124 @@
       "completions_per_game": 18.17,
       "rushing_attempts_per_game": 32.5,
       "first_downs_per_game": 19.0,
-      "yards_per_play": 6.122,
-      "yards_allowed_per_play": 6.512,
+      "yards_per_play": 5.659,
+      "yards_allowed_per_play": 6.169,
       "total_yards_per_game": 355.08,
       "total_yards_allowed_per_game": 410.25,
       "turnovers_per_game": 0.833,
       "takeaways_per_game": 1.0,
-      "success_rate": 0.40086,
+      "success_rate": 0.40637,
       "explosiveness": 0.12,
-      "elo": 1522.0,
+      "elo": 1596.0,
       "offense_advanced": {
-        "plays": 696,
-        "drives": 126,
-        "ppa": 0.1310963605473559,
-        "totalPPA": 91.24306694095971,
-        "successRate": 0.40086206896551724,
-        "explosiveness": 1.3676181456354972,
-        "powerSuccess": 0.6111111111111112,
-        "stuffRate": 0.2514792899408284,
-        "lineYards": 2.535798816568047,
-        "lineYardsTotal": 857,
-        "secondLevelYards": 0.9171597633136095,
-        "secondLevelYardsTotal": 310,
-        "openFieldYards": 1.3609467455621302,
-        "openFieldYardsTotal": 460,
-        "totalOpportunies": 70,
-        "pointsPerOpportunity": 3.8857142857142857,
+        "plays": 753,
+        "drives": 135,
+        "ppa": 0.14861513252336317,
+        "totalPPA": 111.90719479009248,
+        "successRate": 0.4063745019920319,
+        "explosiveness": 1.3597590159019546,
+        "powerSuccess": 0.6216216216216216,
+        "stuffRate": 0.24468085106382978,
+        "lineYards": 2.5726063829787233,
+        "lineYardsTotal": 967,
+        "secondLevelYards": 0.9148936170212766,
+        "secondLevelYardsTotal": 344,
+        "openFieldYards": 1.305851063829787,
+        "openFieldYardsTotal": 491,
+        "totalOpportunies": 77,
+        "pointsPerOpportunity": 4.025974025974026,
         "fieldPosition": {
-          "averageStart": 68.7,
-          "averagePredictedPoints": 1.499
+          "averageStart": 68.6,
+          "averagePredictedPoints": 1.518
         },
         "havoc": {
-          "total": 0.143,
-          "frontSeven": 0.112,
+          "total": 0.142,
+          "frontSeven": 0.111,
           "db": 0.03
         },
         "standardDowns": {
-          "rate": 0.6623563218390804,
-          "ppa": 0.01166288351701581,
-          "successRate": 0.4164859002169197,
-          "explosiveness": 1.0784855959778723
+          "rate": 0.6679946879150066,
+          "ppa": 0.024627360261300045,
+          "successRate": 0.42147117296222664,
+          "explosiveness": 1.070531822422443
         },
         "passingDowns": {
-          "rate": 0.33764367816091956,
-          "ppa": 0.36538926655155496,
-          "successRate": 0.3702127659574468,
-          "explosiveness": 2.005703772466118
+          "rate": 0.33200531208499334,
+          "ppa": 0.3980785303146342,
+          "successRate": 0.376,
+          "explosiveness": 2.012058643749364
         },
         "rushingPlays": {
-          "rate": 0.48563218390804597,
-          "ppa": -0.054239288558107696,
-          "totalPPA": -18.3328795326404,
-          "successRate": 0.3698224852071006,
-          "explosiveness": 0.9791400459834947
+          "rate": 0.49933598937583,
+          "ppa": -0.024924230606319937,
+          "totalPPA": -9.371510707976297,
+          "successRate": 0.375,
+          "explosiveness": 1.0025902285481214
         },
         "passingPlays": {
-          "rate": 0.4870689655172414,
-          "ppa": 0.37097361670954115,
-          "totalPPA": 125.76005606453445,
-          "successRate": 0.44837758112094395,
-          "explosiveness": 1.6837656087449506
+          "rate": 0.47410358565737054,
+          "ppa": 0.3826658755436774,
+          "totalPPA": 136.61171756909286,
+          "successRate": 0.453781512605042,
+          "explosiveness": 1.6705515726275824
         }
       },
       "defense_advanced": {
-        "plays": 756,
-        "drives": 127,
-        "ppa": 0.12903021365235934,
-        "totalPPA": 97.54684152118365,
-        "successRate": 0.45105820105820105,
-        "explosiveness": 1.1908735872080423,
-        "powerSuccess": 0.7358490566037735,
-        "stuffRate": 0.18037135278514588,
-        "lineYards": 3.056763925729443,
-        "lineYardsTotal": 1152,
-        "secondLevelYards": 1,
-        "secondLevelYardsTotal": 377,
-        "openFieldYards": 1.2758620689655171,
+        "plays": 798,
+        "drives": 136,
+        "ppa": 0.10840503180700689,
+        "totalPPA": 86.5072153819915,
+        "successRate": 0.44110275689223055,
+        "explosiveness": 1.2198831685642773,
+        "powerSuccess": 0.6896551724137931,
+        "stuffRate": 0.18112244897959184,
+        "lineYards": 2.940816326530612,
+        "lineYardsTotal": 1153,
+        "secondLevelYards": 0.9821428571428571,
+        "secondLevelYardsTotal": 385,
+        "openFieldYards": 1.2448979591836735,
         "openFieldYardsTotal": 0,
-        "totalOpportunies": 74,
-        "pointsPerOpportunity": 3.27027027027027,
+        "totalOpportunies": 78,
+        "pointsPerOpportunity": 3.1025641025641026,
         "fieldPosition": {
-          "averageStart": 75,
-          "averagePredictedPoints": -1.062
+          "averageStart": 74.9,
+          "averagePredictedPoints": -1.067
         },
         "havoc": {
-          "total": 0.145,
-          "frontSeven": 0.091,
-          "db": 0.054
+          "total": 0.153,
+          "frontSeven": 0.092,
+          "db": 0.061
         },
         "standardDowns": {
-          "rate": 0.7076719576719577,
-          "ppa": 0.1056165298830543,
-          "successRate": 0.5065420560747663,
-          "explosiveness": 0.9714492826356387
+          "rate": 0.7042606516290727,
+          "ppa": 0.06415747409232313,
+          "successRate": 0.4928825622775801,
+          "explosiveness": 0.9737658869748955
         },
         "passingDowns": {
-          "rate": 0.2923280423280423,
-          "ppa": 0.18571039834275835,
-          "totalPPA": 85.25578919241029,
-          "successRate": 0.3167420814479638,
-          "explosiveness": 2.0403591091954905
+          "rate": 0.2957393483709273,
+          "ppa": 0.21377421585638096,
+          "totalPPA": 88.85853634173188,
+          "successRate": 0.3177966101694915,
+          "explosiveness": 2.128876328567727
         },
         "rushingPlays": {
-          "rate": 0.49867724867724866,
-          "ppa": 0.06120979952246354,
-          "totalPPA": 23.076094419968754,
-          "successRate": 0.47480106100795755,
-          "explosiveness": 0.8548572596938756
+          "rate": 0.49122807017543857,
+          "ppa": 0.02557380131553869,
+          "totalPPA": 10.024930115691166,
+          "successRate": 0.461734693877551,
+          "explosiveness": 0.859912522162368
         },
         "passingPlays": {
-          "rate": 0.4828042328042328,
-          "ppa": 0.23357750463674054,
-          "totalPPA": 85.25578919241029,
-          "successRate": 0.4328767123287671,
-          "explosiveness": 1.5649471278532354
+          "rate": 0.4899749373433584,
+          "ppa": 0.2272596837384447,
+          "totalPPA": 88.85853634173188,
+          "successRate": 0.42710997442455245,
+          "explosiveness": 1.6044785106066435
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 52,
       "scoring_defense_rank": 64,
       "passing_offense_rank": 65,
@@ -5695,8 +5695,8 @@
       "rushing_offense_rank": 90,
       "total_offense_rank": 78,
       "total_defense_rank": 109,
-      "yards_per_play_rank": 34,
-      "yards_allowed_per_play_rank": 127,
+      "yards_per_play_rank": 57,
+      "yards_allowed_per_play_rank": 113,
       "turnover_margin_rank": 34
     },
     "Georgia": {
@@ -5834,7 +5834,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 1,
       "scoring_defense_rank": 3,
       "passing_offense_rank": 35,
@@ -5988,7 +5988,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 28,
       "scoring_defense_rank": 16,
       "passing_offense_rank": 15,
@@ -6142,7 +6142,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 30,
       "scoring_defense_rank": 98,
       "passing_offense_rank": 69,
@@ -6157,8 +6157,8 @@
       "rushing_offense_rank": 21,
       "total_offense_rank": 30,
       "total_defense_rank": 70,
-      "yards_per_play_rank": 41,
-      "yards_allowed_per_play_rank": 97,
+      "yards_per_play_rank": 40,
+      "yards_allowed_per_play_rank": 98,
       "turnover_margin_rank": 37
     },
     "Georgia Tech": {
@@ -6296,7 +6296,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 113,
       "scoring_defense_rank": 133,
       "passing_offense_rank": 97,
@@ -6311,8 +6311,8 @@
       "rushing_offense_rank": 76,
       "total_offense_rank": 95,
       "total_defense_rank": 131,
-      "yards_per_play_rank": 46,
-      "yards_allowed_per_play_rank": 121,
+      "yards_per_play_rank": 45,
+      "yards_allowed_per_play_rank": 122,
       "turnover_margin_rank": 38
     },
     "Hawai'i": {
@@ -6450,7 +6450,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 124,
       "scoring_defense_rank": 35,
       "passing_offense_rank": 22,
@@ -6604,7 +6604,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 29,
       "scoring_defense_rank": 72,
       "passing_offense_rank": 18,
@@ -6620,7 +6620,7 @@
       "total_offense_rank": 5,
       "total_defense_rank": 108,
       "yards_per_play_rank": 25,
-      "yards_allowed_per_play_rank": 107,
+      "yards_allowed_per_play_rank": 108,
       "turnover_margin_rank": 40
     },
     "Illinois": {
@@ -6758,7 +6758,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 89,
       "scoring_defense_rank": 69,
       "passing_offense_rank": 59,
@@ -6773,7 +6773,7 @@
       "rushing_offense_rank": 92,
       "total_offense_rank": 75,
       "total_defense_rank": 81,
-      "yards_per_play_rank": 85,
+      "yards_per_play_rank": 84,
       "yards_allowed_per_play_rank": 58,
       "turnover_margin_rank": 41
     },
@@ -6912,7 +6912,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 32,
       "scoring_defense_rank": 7,
       "passing_offense_rank": 46,
@@ -7066,7 +7066,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 62,
       "scoring_defense_rank": 1,
       "passing_offense_rank": 103,
@@ -7220,7 +7220,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 41,
       "scoring_defense_rank": 102,
       "passing_offense_rank": 93,
@@ -7236,7 +7236,7 @@
       "total_offense_rank": 32,
       "total_defense_rank": 115,
       "yards_per_play_rank": 22,
-      "yards_allowed_per_play_rank": 122,
+      "yards_allowed_per_play_rank": 123,
       "turnover_margin_rank": 44
     },
     "Jacksonville State": {
@@ -7374,7 +7374,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 68,
       "scoring_defense_rank": 28,
       "passing_offense_rank": 74,
@@ -7389,7 +7389,7 @@
       "rushing_offense_rank": 61,
       "total_offense_rank": 66,
       "total_defense_rank": 27,
-      "yards_per_play_rank": 52,
+      "yards_per_play_rank": 51,
       "yards_allowed_per_play_rank": 19,
       "turnover_margin_rank": 45
     },
@@ -7528,7 +7528,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 9,
       "scoring_defense_rank": 39,
       "passing_offense_rank": 31,
@@ -7682,7 +7682,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 34,
       "scoring_defense_rank": 87,
       "passing_offense_rank": 73,
@@ -7697,7 +7697,7 @@
       "rushing_offense_rank": 9,
       "total_offense_rank": 22,
       "total_defense_rank": 71,
-      "yards_per_play_rank": 55,
+      "yards_per_play_rank": 54,
       "yards_allowed_per_play_rank": 70,
       "turnover_margin_rank": 47
     },
@@ -7836,7 +7836,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 78,
       "scoring_defense_rank": 103,
       "passing_offense_rank": 85,
@@ -7851,8 +7851,8 @@
       "rushing_offense_rank": 36,
       "total_offense_rank": 52,
       "total_defense_rank": 89,
-      "yards_per_play_rank": 45,
-      "yards_allowed_per_play_rank": 113,
+      "yards_per_play_rank": 44,
+      "yards_allowed_per_play_rank": 115,
       "turnover_margin_rank": 48
     },
     "Kennesaw State": {
@@ -7990,7 +7990,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 75,
       "scoring_defense_rank": 81,
       "passing_offense_rank": 49,
@@ -8144,7 +8144,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 137,
       "scoring_defense_rank": 101,
       "passing_offense_rank": 98,
@@ -8160,7 +8160,7 @@
       "total_offense_rank": 133,
       "total_defense_rank": 59,
       "yards_per_play_rank": 134,
-      "yards_allowed_per_play_rank": 91,
+      "yards_allowed_per_play_rank": 92,
       "turnover_margin_rank": 50
     },
     "Kentucky": {
@@ -8298,7 +8298,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 74,
       "scoring_defense_rank": 74,
       "passing_offense_rank": 87,
@@ -8452,7 +8452,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 33,
       "scoring_defense_rank": 17,
       "passing_offense_rank": 7,
@@ -8606,7 +8606,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 18,
       "scoring_defense_rank": 6,
       "passing_offense_rank": 80,
@@ -8760,7 +8760,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 24,
       "scoring_defense_rank": 60,
       "passing_offense_rank": 119,
@@ -8914,7 +8914,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 37,
       "scoring_defense_rank": 58,
       "passing_offense_rank": 30,
@@ -8930,7 +8930,7 @@
       "total_offense_rank": 54,
       "total_defense_rank": 54,
       "yards_per_play_rank": 17,
-      "yards_allowed_per_play_rank": 119,
+      "yards_allowed_per_play_rank": 120,
       "turnover_margin_rank": 55
     },
     "Louisville": {
@@ -9068,7 +9068,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 16,
       "scoring_defense_rank": 54,
       "passing_offense_rank": 51,
@@ -9222,7 +9222,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 101,
       "scoring_defense_rank": 91,
       "passing_offense_rank": 107,
@@ -9238,7 +9238,7 @@
       "total_offense_rank": 67,
       "total_defense_rank": 106,
       "yards_per_play_rank": 105,
-      "yards_allowed_per_play_rank": 100,
+      "yards_allowed_per_play_rank": 101,
       "turnover_margin_rank": 57
     },
     "Maryland": {
@@ -9376,7 +9376,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 87,
       "scoring_defense_rank": 120,
       "passing_offense_rank": 52,
@@ -9391,7 +9391,7 @@
       "rushing_offense_rank": 126,
       "total_offense_rank": 102,
       "total_defense_rank": 96,
-      "yards_per_play_rank": 80,
+      "yards_per_play_rank": 79,
       "yards_allowed_per_play_rank": 80,
       "turnover_margin_rank": 58
     },
@@ -9530,7 +9530,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 95,
       "scoring_defense_rank": 59,
       "passing_offense_rank": 114,
@@ -9684,7 +9684,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 8,
       "scoring_defense_rank": 82,
       "passing_offense_rank": 10,
@@ -9838,7 +9838,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 5,
       "scoring_defense_rank": 32,
       "passing_offense_rank": 5,
@@ -9992,7 +9992,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 69,
       "scoring_defense_rank": 65,
       "passing_offense_rank": 99,
@@ -10007,7 +10007,7 @@
       "rushing_offense_rank": 45,
       "total_offense_rank": 74,
       "total_defense_rank": 77,
-      "yards_per_play_rank": 53,
+      "yards_per_play_rank": 52,
       "yards_allowed_per_play_rank": 72,
       "turnover_margin_rank": 62
     },
@@ -10146,7 +10146,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 132,
       "scoring_defense_rank": 20,
       "passing_offense_rank": 129,
@@ -10300,7 +10300,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 125,
       "scoring_defense_rank": 61,
       "passing_offense_rank": 106,
@@ -10454,7 +10454,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 53,
       "scoring_defense_rank": 118,
       "passing_offense_rank": 70,
@@ -10469,8 +10469,8 @@
       "rushing_offense_rank": 62,
       "total_offense_rank": 62,
       "total_defense_rank": 117,
-      "yards_per_play_rank": 73,
-      "yards_allowed_per_play_rank": 110,
+      "yards_per_play_rank": 72,
+      "yards_allowed_per_play_rank": 111,
       "turnover_margin_rank": 65
     },
     "Minnesota": {
@@ -10608,7 +10608,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 123,
       "scoring_defense_rank": 67,
       "passing_offense_rank": 108,
@@ -10624,7 +10624,7 @@
       "total_offense_rank": 135,
       "total_defense_rank": 49,
       "yards_per_play_rank": 131,
-      "yards_allowed_per_play_rank": 95,
+      "yards_allowed_per_play_rank": 96,
       "turnover_margin_rank": 66
     },
     "Mississippi State": {
@@ -10762,7 +10762,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 84,
       "scoring_defense_rank": 104,
       "passing_offense_rank": 40,
@@ -10777,7 +10777,7 @@
       "rushing_offense_rank": 87,
       "total_offense_rank": 55,
       "total_defense_rank": 60,
-      "yards_per_play_rank": 35,
+      "yards_per_play_rank": 34,
       "yards_allowed_per_play_rank": 56,
       "turnover_margin_rank": 67
     },
@@ -10916,7 +10916,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 57,
       "scoring_defense_rank": 51,
       "passing_offense_rank": 26,
@@ -11070,7 +11070,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 94,
       "scoring_defense_rank": 117,
       "passing_offense_rank": 72,
@@ -11224,7 +11224,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 90,
       "scoring_defense_rank": 96,
       "passing_offense_rank": 54,
@@ -11239,8 +11239,8 @@
       "rushing_offense_rank": 108,
       "total_offense_rank": 81,
       "total_defense_rank": 104,
-      "yards_per_play_rank": 78,
-      "yards_allowed_per_play_rank": 109,
+      "yards_per_play_rank": 77,
+      "yards_allowed_per_play_rank": 110,
       "turnover_margin_rank": 70
     },
     "Navy": {
@@ -11378,7 +11378,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 50,
       "scoring_defense_rank": 115,
       "passing_offense_rank": 134,
@@ -11394,7 +11394,7 @@
       "total_offense_rank": 39,
       "total_defense_rank": 83,
       "yards_per_play_rank": 65,
-      "yards_allowed_per_play_rank": 86,
+      "yards_allowed_per_play_rank": 87,
       "turnover_margin_rank": 71
     },
     "Nebraska": {
@@ -11532,7 +11532,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 54,
       "scoring_defense_rank": 15,
       "passing_offense_rank": 58,
@@ -11547,7 +11547,7 @@
       "rushing_offense_rank": 38,
       "total_offense_rank": 38,
       "total_defense_rank": 9,
-      "yards_per_play_rank": 71,
+      "yards_per_play_rank": 70,
       "yards_allowed_per_play_rank": 16,
       "turnover_margin_rank": 72
     },
@@ -11686,7 +11686,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 100,
       "scoring_defense_rank": 37,
       "passing_offense_rank": 131,
@@ -11840,7 +11840,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 36,
       "scoring_defense_rank": 5,
       "passing_offense_rank": 123,
@@ -11994,7 +11994,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 111,
       "scoring_defense_rank": 106,
       "passing_offense_rank": 90,
@@ -12148,7 +12148,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 70,
       "scoring_defense_rank": 53,
       "passing_offense_rank": 29,
@@ -12302,7 +12302,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 55,
       "scoring_defense_rank": 10,
       "passing_offense_rank": 100,
@@ -12456,7 +12456,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 10,
       "scoring_defense_rank": 114,
       "passing_offense_rank": 13,
@@ -12610,7 +12610,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 131,
       "scoring_defense_rank": 130,
       "passing_offense_rank": 71,
@@ -12625,8 +12625,8 @@
       "rushing_offense_rank": 104,
       "total_offense_rank": 100,
       "total_defense_rank": 124,
-      "yards_per_play_rank": 76,
-      "yards_allowed_per_play_rank": 123,
+      "yards_per_play_rank": 75,
+      "yards_allowed_per_play_rank": 124,
       "turnover_margin_rank": 79
     },
     "Northwestern": {
@@ -12764,7 +12764,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 48,
       "scoring_defense_rank": 23,
       "passing_offense_rank": 79,
@@ -12779,7 +12779,7 @@
       "rushing_offense_rank": 35,
       "total_offense_rank": 47,
       "total_defense_rank": 47,
-      "yards_per_play_rank": 54,
+      "yards_per_play_rank": 53,
       "yards_allowed_per_play_rank": 41,
       "turnover_margin_rank": 80
     },
@@ -12918,7 +12918,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 4,
       "scoring_defense_rank": 2,
       "passing_offense_rank": 19,
@@ -13072,7 +13072,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 47,
       "scoring_defense_rank": 70,
       "passing_offense_rank": 101,
@@ -13087,8 +13087,8 @@
       "rushing_offense_rank": 39,
       "total_offense_rank": 70,
       "total_defense_rank": 78,
-      "yards_per_play_rank": 57,
-      "yards_allowed_per_play_rank": 83,
+      "yards_per_play_rank": 56,
+      "yards_allowed_per_play_rank": 84,
       "turnover_margin_rank": 82
     },
     "Ohio State": {
@@ -13226,7 +13226,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 17,
       "scoring_defense_rank": 12,
       "passing_offense_rank": 6,
@@ -13380,7 +13380,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 85,
       "scoring_defense_rank": 18,
       "passing_offense_rank": 63,
@@ -13395,7 +13395,7 @@
       "rushing_offense_rank": 101,
       "total_offense_rank": 88,
       "total_defense_rank": 11,
-      "yards_per_play_rank": 72,
+      "yards_per_play_rank": 71,
       "yards_allowed_per_play_rank": 55,
       "turnover_margin_rank": 84
     },
@@ -13534,7 +13534,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 2,
       "scoring_defense_rank": 123,
       "passing_offense_rank": 2,
@@ -13550,7 +13550,7 @@
       "total_offense_rank": 2,
       "total_defense_rank": 123,
       "yards_per_play_rank": 10,
-      "yards_allowed_per_play_rank": 106,
+      "yards_allowed_per_play_rank": 107,
       "turnover_margin_rank": 85
     },
     "Old Dominion": {
@@ -13688,7 +13688,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 134,
       "scoring_defense_rank": 79,
       "passing_offense_rank": 84,
@@ -13842,7 +13842,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 20,
       "scoring_defense_rank": 62,
       "passing_offense_rank": 28,
@@ -13857,8 +13857,8 @@
       "rushing_offense_rank": 72,
       "total_offense_rank": 37,
       "total_defense_rank": 79,
-      "yards_per_play_rank": 36,
-      "yards_allowed_per_play_rank": 114,
+      "yards_per_play_rank": 35,
+      "yards_allowed_per_play_rank": 116,
       "turnover_margin_rank": 87
     },
     "Oregon": {
@@ -13996,7 +13996,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 35,
       "scoring_defense_rank": 40,
       "passing_offense_rank": 20,
@@ -14150,7 +14150,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 12,
       "scoring_defense_rank": 83,
       "passing_offense_rank": 1,
@@ -14166,7 +14166,7 @@
       "total_offense_rank": 8,
       "total_defense_rank": 94,
       "yards_per_play_rank": 8,
-      "yards_allowed_per_play_rank": 101,
+      "yards_allowed_per_play_rank": 102,
       "turnover_margin_rank": 89
     },
     "Penn State": {
@@ -14304,7 +14304,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 38,
       "scoring_defense_rank": 22,
       "passing_offense_rank": 55,
@@ -14458,7 +14458,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 80,
       "scoring_defense_rank": 66,
       "passing_offense_rank": 75,
@@ -14612,7 +14612,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 91,
       "scoring_defense_rank": 128,
       "passing_offense_rank": 53,
@@ -14766,7 +14766,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 106,
       "scoring_defense_rank": 129,
       "passing_offense_rank": 136,
@@ -14782,7 +14782,7 @@
       "total_offense_rank": 90,
       "total_defense_rank": 103,
       "yards_per_play_rank": 94,
-      "yards_allowed_per_play_rank": 92,
+      "yards_allowed_per_play_rank": 93,
       "turnover_margin_rank": 93
     },
     "Rutgers": {
@@ -14920,7 +14920,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 114,
       "scoring_defense_rank": 121,
       "passing_offense_rank": 102,
@@ -15074,7 +15074,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 42,
       "scoring_defense_rank": 80,
       "passing_offense_rank": 8,
@@ -15090,7 +15090,7 @@
       "total_offense_rank": 18,
       "total_defense_rank": 72,
       "yards_per_play_rank": 15,
-      "yards_allowed_per_play_rank": 85,
+      "yards_allowed_per_play_rank": 86,
       "turnover_margin_rank": 95
     },
     "Sacramento State": {
@@ -15228,7 +15228,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 136,
       "scoring_defense_rank": 108,
       "passing_offense_rank": 118,
@@ -15244,7 +15244,7 @@
       "total_offense_rank": 137,
       "total_defense_rank": 82,
       "yards_per_play_rank": 121,
-      "yards_allowed_per_play_rank": 115,
+      "yards_allowed_per_play_rank": 117,
       "turnover_margin_rank": 96
     },
     "Sam Houston": {
@@ -15382,7 +15382,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 135,
       "scoring_defense_rank": 105,
       "passing_offense_rank": 89,
@@ -15536,7 +15536,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 92,
       "scoring_defense_rank": 112,
       "passing_offense_rank": 121,
@@ -15690,7 +15690,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 115,
       "scoring_defense_rank": 50,
       "passing_offense_rank": 57,
@@ -15727,124 +15727,124 @@
       "completions_per_game": 14.91,
       "rushing_attempts_per_game": 42.27,
       "first_downs_per_game": 20.55,
-      "yards_per_play": 5.559,
-      "yards_allowed_per_play": 6.24,
+      "yards_per_play": 5.288,
+      "yards_allowed_per_play": 5.79,
       "total_yards_per_game": 413.91,
       "total_yards_allowed_per_game": 415.27,
       "turnovers_per_game": 0.818,
       "takeaways_per_game": 1.0,
-      "success_rate": 0.41514,
+      "success_rate": 0.40767,
       "explosiveness": 0.12,
-      "elo": 1353.0,
+      "elo": 1279.0,
       "offense_advanced": {
-        "plays": 819,
-        "drives": 134,
-        "ppa": 0.18308933252174353,
-        "totalPPA": 149.95016333530793,
-        "successRate": 0.41514041514041516,
-        "explosiveness": 1.3638039468161147,
-        "powerSuccess": 0.7301587301587301,
-        "stuffRate": 0.1720647773279352,
-        "lineYards": 3.061740890688259,
+        "plays": 861,
+        "drives": 143,
+        "ppa": 0.16133628013486156,
+        "totalPPA": 138.9105371961158,
+        "successRate": 0.4076655052264808,
+        "explosiveness": 1.3874767065930544,
+        "powerSuccess": 0.6911764705882353,
+        "stuffRate": 0.17288801571709234,
+        "lineYards": 2.9722986247544205,
         "lineYardsTotal": 1513,
-        "secondLevelYards": 1.0890688259109311,
-        "secondLevelYardsTotal": 538,
-        "openFieldYards": 1.188259109311741,
-        "openFieldYardsTotal": 587,
-        "totalOpportunies": 78,
-        "pointsPerOpportunity": 3.9743589743589745,
+        "secondLevelYards": 1.0726915520628684,
+        "secondLevelYardsTotal": 546,
+        "openFieldYards": 1.1669941060903732,
+        "openFieldYardsTotal": 594,
+        "totalOpportunies": 82,
+        "pointsPerOpportunity": 3.7804878048780486,
         "fieldPosition": {
-          "averageStart": 70.6,
-          "averagePredictedPoints": 1.357
+          "averageStart": 70.8,
+          "averagePredictedPoints": 1.338
         },
         "havoc": {
-          "total": 0.152,
+          "total": 0.159,
           "frontSeven": 0.098,
-          "db": 0.054
+          "db": 0.06
         },
         "standardDowns": {
-          "rate": 0.6788766788766789,
-          "ppa": 0.126305095466208,
-          "successRate": 0.46402877697841727,
-          "explosiveness": 1.1725165612475026
+          "rate": 0.6771196283391405,
+          "ppa": 0.08538128650371044,
+          "successRate": 0.4528301886792453,
+          "explosiveness": 1.1703775299228925
         },
         "passingDowns": {
-          "rate": 0.32112332112332115,
-          "ppa": 0.3031350960307844,
-          "successRate": 0.311787072243346,
-          "explosiveness": 1.9656593794588209
+          "rate": 0.3228803716608595,
+          "ppa": 0.32062319123903815,
+          "successRate": 0.3129496402877698,
+          "explosiveness": 2.046260415109408
         },
         "rushingPlays": {
-          "rate": 0.6031746031746031,
-          "ppa": 0.1722022534535858,
-          "totalPPA": 85.06791320607138,
-          "successRate": 0.4190283400809717,
-          "explosiveness": 1.1073697075659241
+          "rate": 0.5911730545876888,
+          "ppa": 0.14148673654576385,
+          "totalPPA": 72.01674890179379,
+          "successRate": 0.4106090373280943,
+          "explosiveness": 1.1093313229298143
         },
         "passingPlays": {
-          "rate": 0.37362637362637363,
-          "ppa": 0.2823647014007154,
-          "totalPPA": 86.40359862861891,
-          "successRate": 0.42483660130718953,
-          "explosiveness": 1.772643943459085
+          "rate": 0.38559814169570267,
+          "ppa": 0.271103451138375,
+          "totalPPA": 90.0063457779405,
+          "successRate": 0.4186746987951807,
+          "explosiveness": 1.8066904871955347
         }
       },
       "defense_advanced": {
-        "plays": 732,
-        "drives": 135,
-        "ppa": 0.20100569948358,
-        "totalPPA": 147.13617202198054,
-        "successRate": 0.46994535519125685,
-        "explosiveness": 1.311474418318573,
-        "powerSuccess": 0.5932203389830508,
-        "stuffRate": 0.18,
-        "lineYards": 3.116285714285714,
-        "lineYardsTotal": 1091,
-        "secondLevelYards": 1.157142857142857,
-        "secondLevelYardsTotal": 405,
-        "openFieldYards": 1.9142857142857144,
+        "plays": 789,
+        "drives": 144,
+        "ppa": 0.21267465129418672,
+        "totalPPA": 167.8002998711133,
+        "successRate": 0.47021546261089986,
+        "explosiveness": 1.3090781566988774,
+        "powerSuccess": 0.6,
+        "stuffRate": 0.18041237113402062,
+        "lineYards": 3.0951030927835053,
+        "lineYardsTotal": 1201,
+        "secondLevelYards": 1.1314432989690721,
+        "secondLevelYardsTotal": 439,
+        "openFieldYards": 1.806701030927835,
         "openFieldYardsTotal": 0,
-        "totalOpportunies": 77,
-        "pointsPerOpportunity": 3.8051948051948052,
+        "totalOpportunies": 84,
+        "pointsPerOpportunity": 3.9404761904761907,
         "fieldPosition": {
-          "averageStart": 70.4,
-          "averagePredictedPoints": -1.36
+          "averageStart": 70,
+          "averagePredictedPoints": -1.39
         },
         "havoc": {
-          "total": 0.144,
-          "frontSeven": 0.083,
-          "db": 0.061
+          "total": 0.143,
+          "frontSeven": 0.084,
+          "db": 0.059
         },
         "standardDowns": {
-          "rate": 0.7008196721311475,
-          "ppa": 0.1351188520215524,
-          "successRate": 0.5165692007797271,
-          "explosiveness": 1.1015419825700874
+          "rate": 0.7034220532319392,
+          "ppa": 0.13752602522008292,
+          "successRate": 0.5135135135135135,
+          "explosiveness": 1.0940074993223843
         },
         "passingDowns": {
-          "rate": 0.29918032786885246,
-          "ppa": 0.35534338326449394,
-          "totalPPA": 101.98562306188799,
-          "successRate": 0.3607305936073059,
-          "explosiveness": 2.015678158487544
+          "rate": 0.2965779467680608,
+          "ppa": 0.39091177723917647,
+          "totalPPA": 112.83728456644639,
+          "successRate": 0.36752136752136755,
+          "explosiveness": 2.0218123119581852
         },
         "rushingPlays": {
-          "rate": 0.4781420765027322,
-          "ppa": 0.1662420636104335,
-          "totalPPA": 58.18472226365172,
-          "successRate": 0.48,
-          "explosiveness": 1.061243098689281
+          "rate": 0.4917617237008872,
+          "ppa": 0.1730569357946284,
+          "totalPPA": 67.14609108831583,
+          "successRate": 0.4742268041237113,
+          "explosiveness": 1.07207367965841
         },
         "passingPlays": {
-          "rate": 0.4972677595628415,
-          "ppa": 0.2801802831370549,
-          "totalPPA": 101.98562306188799,
-          "successRate": 0.4642857142857143,
-          "explosiveness": 1.567497330970324
+          "rate": 0.4841571609632446,
+          "ppa": 0.295385561692268,
+          "totalPPA": 112.83728456644639,
+          "successRate": 0.468586387434555,
+          "explosiveness": 1.5620336936895005
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 27,
       "scoring_defense_rank": 110,
       "passing_offense_rank": 83,
@@ -15859,8 +15859,8 @@
       "rushing_offense_rank": 13,
       "total_offense_rank": 29,
       "total_defense_rank": 112,
-      "yards_per_play_rank": 68,
-      "yards_allowed_per_play_rank": 118,
+      "yards_per_play_rank": 87,
+      "yards_allowed_per_play_rank": 83,
       "turnover_margin_rank": 100
     },
     "South Carolina": {
@@ -15998,7 +15998,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 58,
       "scoring_defense_rank": 75,
       "passing_offense_rank": 44,
@@ -16013,7 +16013,7 @@
       "rushing_offense_rank": 42,
       "total_offense_rank": 35,
       "total_defense_rank": 69,
-      "yards_per_play_rank": 42,
+      "yards_per_play_rank": 41,
       "yards_allowed_per_play_rank": 52,
       "turnover_margin_rank": 101
     },
@@ -16152,7 +16152,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 83,
       "scoring_defense_rank": 27,
       "passing_offense_rank": 105,
@@ -16306,7 +16306,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 71,
       "scoring_defense_rank": 135,
       "passing_offense_rank": 36,
@@ -16321,8 +16321,8 @@
       "rushing_offense_rank": 89,
       "total_offense_rank": 53,
       "total_defense_rank": 134,
-      "yards_per_play_rank": 47,
-      "yards_allowed_per_play_rank": 117,
+      "yards_per_play_rank": 46,
+      "yards_allowed_per_play_rank": 119,
       "turnover_margin_rank": 103
     },
     "Stanford": {
@@ -16460,7 +16460,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 79,
       "scoring_defense_rank": 136,
       "passing_offense_rank": 32,
@@ -16475,7 +16475,7 @@
       "rushing_offense_rank": 109,
       "total_offense_rank": 64,
       "total_defense_rank": 132,
-      "yards_per_play_rank": 38,
+      "yards_per_play_rank": 37,
       "yards_allowed_per_play_rank": 133,
       "turnover_margin_rank": 104
     },
@@ -16614,7 +16614,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 82,
       "scoring_defense_rank": 107,
       "passing_offense_rank": 12,
@@ -16630,7 +16630,7 @@
       "total_offense_rank": 25,
       "total_defense_rank": 93,
       "yards_per_play_rank": 92,
-      "yards_allowed_per_play_rank": 120,
+      "yards_allowed_per_play_rank": 121,
       "turnover_margin_rank": 105
     },
     "TCU": {
@@ -16768,7 +16768,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 116,
       "scoring_defense_rank": 29,
       "passing_offense_rank": 47,
@@ -16922,7 +16922,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 88,
       "scoring_defense_rank": 111,
       "passing_offense_rank": 122,
@@ -16937,7 +16937,7 @@
       "rushing_offense_rank": 30,
       "total_offense_rank": 85,
       "total_defense_rank": 127,
-      "yards_per_play_rank": 56,
+      "yards_per_play_rank": 55,
       "yards_allowed_per_play_rank": 77,
       "turnover_margin_rank": 107
     },
@@ -17076,7 +17076,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 51,
       "scoring_defense_rank": 4,
       "passing_offense_rank": 130,
@@ -17230,7 +17230,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 39,
       "scoring_defense_rank": 9,
       "passing_offense_rank": 61,
@@ -17384,7 +17384,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 119,
       "scoring_defense_rank": 31,
       "passing_offense_rank": 111,
@@ -17538,7 +17538,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 14,
       "scoring_defense_rank": 116,
       "passing_offense_rank": 27,
@@ -17692,7 +17692,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 6,
       "scoring_defense_rank": 68,
       "passing_offense_rank": 48,
@@ -17708,7 +17708,7 @@
       "total_offense_rank": 21,
       "total_defense_rank": 125,
       "yards_per_play_rank": 24,
-      "yards_allowed_per_play_rank": 88,
+      "yards_allowed_per_play_rank": 89,
       "turnover_margin_rank": 112
     },
     "Toledo": {
@@ -17846,7 +17846,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 43,
       "scoring_defense_rank": 33,
       "passing_offense_rank": 39,
@@ -17861,7 +17861,7 @@
       "rushing_offense_rank": 31,
       "total_offense_rank": 23,
       "total_defense_rank": 20,
-      "yards_per_play_rank": 39,
+      "yards_per_play_rank": 38,
       "yards_allowed_per_play_rank": 7,
       "turnover_margin_rank": 113
     },
@@ -18000,7 +18000,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 128,
       "scoring_defense_rank": 89,
       "passing_offense_rank": 117,
@@ -18154,7 +18154,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 96,
       "scoring_defense_rank": 86,
       "passing_offense_rank": 92,
@@ -18169,8 +18169,8 @@
       "rushing_offense_rank": 85,
       "total_offense_rank": 96,
       "total_defense_rank": 114,
-      "yards_per_play_rank": 43,
-      "yards_allowed_per_play_rank": 94,
+      "yards_per_play_rank": 42,
+      "yards_allowed_per_play_rank": 95,
       "turnover_margin_rank": 115
     },
     "Tulsa": {
@@ -18308,7 +18308,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 21,
       "scoring_defense_rank": 55,
       "passing_offense_rank": 38,
@@ -18323,7 +18323,7 @@
       "rushing_offense_rank": 68,
       "total_offense_rank": 41,
       "total_defense_rank": 99,
-      "yards_per_play_rank": 87,
+      "yards_per_play_rank": 86,
       "yards_allowed_per_play_rank": 18,
       "turnover_margin_rank": 116
     },
@@ -18462,7 +18462,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 108,
       "scoring_defense_rank": 44,
       "passing_offense_rank": 127,
@@ -18616,7 +18616,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 66,
       "scoring_defense_rank": 94,
       "passing_offense_rank": 66,
@@ -18631,7 +18631,7 @@
       "rushing_offense_rank": 107,
       "total_offense_rank": 99,
       "total_defense_rank": 100,
-      "yards_per_play_rank": 69,
+      "yards_per_play_rank": 68,
       "yards_allowed_per_play_rank": 66,
       "turnover_margin_rank": 118
     },
@@ -18770,7 +18770,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 46,
       "scoring_defense_rank": 13,
       "passing_offense_rank": 78,
@@ -18924,7 +18924,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 31,
       "scoring_defense_rank": 73,
       "passing_offense_rank": 56,
@@ -19078,7 +19078,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 126,
       "scoring_defense_rank": 119,
       "passing_offense_rank": 116,
@@ -19094,7 +19094,7 @@
       "total_offense_rank": 122,
       "total_defense_rank": 116,
       "yards_per_play_rank": 126,
-      "yards_allowed_per_play_rank": 105,
+      "yards_allowed_per_play_rank": 106,
       "turnover_margin_rank": 121
     },
     "UNLV": {
@@ -19232,7 +19232,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 64,
       "scoring_defense_rank": 47,
       "passing_offense_rank": 91,
@@ -19247,8 +19247,8 @@
       "rushing_offense_rank": 41,
       "total_offense_rank": 59,
       "total_defense_rank": 74,
-      "yards_per_play_rank": 48,
-      "yards_allowed_per_play_rank": 84,
+      "yards_per_play_rank": 47,
+      "yards_allowed_per_play_rank": 85,
       "turnover_margin_rank": 122
     },
     "USC": {
@@ -19386,7 +19386,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 23,
       "scoring_defense_rank": 45,
       "passing_offense_rank": 11,
@@ -19402,7 +19402,7 @@
       "total_offense_rank": 27,
       "total_defense_rank": 37,
       "yards_per_play_rank": 14,
-      "yards_allowed_per_play_rank": 111,
+      "yards_allowed_per_play_rank": 112,
       "turnover_margin_rank": 123
     },
     "UTEP": {
@@ -19540,7 +19540,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 138,
       "scoring_defense_rank": 134,
       "passing_offense_rank": 135,
@@ -19694,7 +19694,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 25,
       "scoring_defense_rank": 92,
       "passing_offense_rank": 68,
@@ -19709,7 +19709,7 @@
       "rushing_offense_rank": 40,
       "total_offense_rank": 48,
       "total_defense_rank": 57,
-      "yards_per_play_rank": 79,
+      "yards_per_play_rank": 78,
       "yards_allowed_per_play_rank": 35,
       "turnover_margin_rank": 125
     },
@@ -19848,7 +19848,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 11,
       "scoring_defense_rank": 26,
       "passing_offense_rank": 14,
@@ -19864,7 +19864,7 @@
       "total_offense_rank": 9,
       "total_defense_rank": 45,
       "yards_per_play_rank": 5,
-      "yards_allowed_per_play_rank": 99,
+      "yards_allowed_per_play_rank": 100,
       "turnover_margin_rank": 126
     },
     "Utah State": {
@@ -20002,7 +20002,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 122,
       "scoring_defense_rank": 42,
       "passing_offense_rank": 94,
@@ -20156,7 +20156,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 109,
       "scoring_defense_rank": 109,
       "passing_offense_rank": 64,
@@ -20310,7 +20310,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 63,
       "scoring_defense_rank": 43,
       "passing_offense_rank": 82,
@@ -20325,8 +20325,8 @@
       "rushing_offense_rank": 64,
       "total_offense_rank": 71,
       "total_defense_rank": 52,
-      "yards_per_play_rank": 50,
-      "yards_allowed_per_play_rank": 96,
+      "yards_per_play_rank": 49,
+      "yards_allowed_per_play_rank": 97,
       "turnover_margin_rank": 129
     },
     "Virginia Tech": {
@@ -20464,7 +20464,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 61,
       "scoring_defense_rank": 93,
       "passing_offense_rank": 21,
@@ -20479,8 +20479,8 @@
       "rushing_offense_rank": 122,
       "total_offense_rank": 61,
       "total_defense_rank": 73,
-      "yards_per_play_rank": 84,
-      "yards_allowed_per_play_rank": 93,
+      "yards_per_play_rank": 83,
+      "yards_allowed_per_play_rank": 94,
       "turnover_margin_rank": 130
     },
     "Wake Forest": {
@@ -20618,7 +20618,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 3,
       "scoring_defense_rank": 14,
       "passing_offense_rank": 16,
@@ -20634,7 +20634,7 @@
       "total_offense_rank": 10,
       "total_defense_rank": 25,
       "yards_per_play_rank": 2,
-      "yards_allowed_per_play_rank": 102,
+      "yards_allowed_per_play_rank": 103,
       "turnover_margin_rank": 131
     },
     "Washington": {
@@ -20772,7 +20772,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 77,
       "scoring_defense_rank": 41,
       "passing_offense_rank": 25,
@@ -20926,7 +20926,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 104,
       "scoring_defense_rank": 77,
       "passing_offense_rank": 120,
@@ -20942,7 +20942,7 @@
       "total_offense_rank": 114,
       "total_defense_rank": 67,
       "yards_per_play_rank": 113,
-      "yards_allowed_per_play_rank": 90,
+      "yards_allowed_per_play_rank": 91,
       "turnover_margin_rank": 133
     },
     "West Virginia": {
@@ -21080,7 +21080,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 22,
       "scoring_defense_rank": 137,
       "passing_offense_rank": 77,
@@ -21095,7 +21095,7 @@
       "rushing_offense_rank": 6,
       "total_offense_rank": 13,
       "total_defense_rank": 137,
-      "yards_per_play_rank": 37,
+      "yards_per_play_rank": 36,
       "yards_allowed_per_play_rank": 135,
       "turnover_margin_rank": 134
     },
@@ -21234,7 +21234,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 99,
       "scoring_defense_rank": 132,
       "passing_offense_rank": 76,
@@ -21388,7 +21388,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 67,
       "scoring_defense_rank": 25,
       "passing_offense_rank": 132,
@@ -21403,7 +21403,7 @@
       "rushing_offense_rank": 15,
       "total_offense_rank": 86,
       "total_defense_rank": 36,
-      "yards_per_play_rank": 75,
+      "yards_per_play_rank": 74,
       "yards_allowed_per_play_rank": 30,
       "turnover_margin_rank": 136
     },
@@ -21542,7 +21542,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 76,
       "scoring_defense_rank": 8,
       "passing_offense_rank": 113,
@@ -21557,7 +21557,7 @@
       "rushing_offense_rank": 51,
       "total_offense_rank": 103,
       "total_defense_rank": 2,
-      "yards_per_play_rank": 49,
+      "yards_per_play_rank": 48,
       "yards_allowed_per_play_rank": 1,
       "turnover_margin_rank": 137
     },
@@ -21696,7 +21696,7 @@
         }
       },
       "source": "CollegeFootballData API",
-      "as_of": "2026-12-16",
+      "as_of": "2026-12-17",
       "scoring_offense_rank": 105,
       "scoring_defense_rank": 34,
       "passing_offense_rank": 128,

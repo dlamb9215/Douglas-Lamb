@@ -4,7 +4,7 @@
     "year": 2026,
     "season_type": "regular",
     "classification": "fbs",
-    "retrieved_at": "2026-12-16T19:58:22.817721+00:00",
+    "retrieved_at": "2026-12-17T16:43:30.674923+00:00",
     "stats_available": true,
     "usage_available": true,
     "roster_available": true,
@@ -1833064,14 +1833064,14 @@
       "team": "South Alabama",
       "conference": "SBC",
       "usage": {
-        "overall": 0.504,
+        "overall": 0.53,
         "pass": 1,
-        "rush": 0.195,
-        "firstDown": 0.403,
-        "secondDown": 0.481,
-        "thirdDown": 0.685,
-        "standardDowns": 0.448,
-        "passingDowns": 0.607
+        "rush": 0.211,
+        "firstDown": 0.432,
+        "secondDown": 0.5,
+        "thirdDown": 0.707,
+        "standardDowns": 0.475,
+        "passingDowns": 0.631
       }
     },
     {
@@ -1833082,14 +1833082,14 @@
       "team": "South Alabama",
       "conference": "SBC",
       "usage": {
-        "overall": 0.086,
-        "pass": 0.23,
+        "overall": 0.088,
+        "pass": 0.227,
         "rush": 0,
-        "firstDown": 0.094,
+        "firstDown": 0.096,
         "secondDown": 0.068,
-        "thirdDown": 0.091,
-        "standardDowns": 0.082,
-        "passingDowns": 0.095
+        "thirdDown": 0.098,
+        "standardDowns": 0.084,
+        "passingDowns": 0.098
       }
     },
     {
@@ -1833100,14 +1833100,14 @@
       "team": "South Alabama",
       "conference": "SBC",
       "usage": {
-        "overall": 0.128,
-        "pass": 0.036,
-        "rush": 0.19,
-        "firstDown": 0.16,
-        "secondDown": 0.133,
-        "thirdDown": 0.077,
-        "standardDowns": 0.138,
-        "passingDowns": 0.106
+        "overall": 0.123,
+        "pass": 0.033,
+        "rush": 0.187,
+        "firstDown": 0.153,
+        "secondDown": 0.13,
+        "thirdDown": 0.073,
+        "standardDowns": 0.134,
+        "passingDowns": 0.101
       }
     },
     {
@@ -1833118,14 +1833118,14 @@
       "team": "South Alabama",
       "conference": "SBC",
       "usage": {
-        "overall": 0.221,
-        "pass": 0.052,
-        "rush": 0.334,
-        "firstDown": 0.246,
-        "secondDown": 0.235,
-        "thirdDown": 0.178,
-        "standardDowns": 0.25,
-        "passingDowns": 0.16
+        "overall": 0.214,
+        "pass": 0.048,
+        "rush": 0.33,
+        "firstDown": 0.241,
+        "secondDown": 0.227,
+        "thirdDown": 0.168,
+        "standardDowns": 0.242,
+        "passingDowns": 0.155
       }
     },
     {
@@ -1833191,12 +1833191,12 @@
       "conference": "SBC",
       "usage": {
         "overall": 0.1,
-        "pass": 0.268,
+        "pass": 0.259,
         "rush": 0,
         "firstDown": 0.077,
-        "secondDown": 0.102,
-        "thirdDown": 0.13,
-        "standardDowns": 0.085,
+        "secondDown": 0.105,
+        "thirdDown": 0.128,
+        "standardDowns": 0.084,
         "passingDowns": 0.133
       }
     },
@@ -1833227,13 +1833227,13 @@
       "conference": "SBC",
       "usage": {
         "overall": 0.037,
-        "pass": 0.092,
+        "pass": 0.09,
         "rush": 0.003,
-        "firstDown": 0.022,
-        "secondDown": 0.025,
-        "thirdDown": 0.064,
-        "standardDowns": 0.028,
-        "passingDowns": 0.054
+        "firstDown": 0.024,
+        "secondDown": 0.028,
+        "thirdDown": 0.059,
+        "standardDowns": 0.029,
+        "passingDowns": 0.055
       }
     },
     {
@@ -1833244,14 +1833244,32 @@
       "team": "South Alabama",
       "conference": "SBC",
       "usage": {
-        "overall": 0.046,
-        "pass": 0.12,
+        "overall": 0.056,
+        "pass": 0.138,
         "rush": 0,
-        "firstDown": 0.034,
-        "secondDown": 0.047,
-        "thirdDown": 0.078,
-        "standardDowns": 0.031,
-        "passingDowns": 0.075
+        "firstDown": 0.045,
+        "secondDown": 0.049,
+        "thirdDown": 0.088,
+        "standardDowns": 0.04,
+        "passingDowns": 0.086
+      }
+    },
+    {
+      "season": 2026,
+      "id": "5274293",
+      "name": "Julius Mathis",
+      "position": "TE",
+      "team": "South Alabama",
+      "conference": "SBC",
+      "usage": {
+        "overall": 0.024,
+        "pass": 0.038,
+        "rush": 0,
+        "firstDown": 0,
+        "secondDown": 0.077,
+        "thirdDown": 0,
+        "standardDowns": 0,
+        "passingDowns": 0.067
       }
     },
     {
@@ -1833299,13 +1833317,13 @@
       "conference": "SBC",
       "usage": {
         "overall": 0.178,
-        "pass": 0.049,
+        "pass": 0.054,
         "rush": 0.265,
         "firstDown": 0.195,
-        "secondDown": 0.186,
-        "thirdDown": 0.154,
-        "standardDowns": 0.185,
-        "passingDowns": 0.163
+        "secondDown": 0.188,
+        "thirdDown": 0.151,
+        "standardDowns": 0.184,
+        "passingDowns": 0.165
       }
     },
     {
@@ -1868002,14 +1868020,14 @@
       "team": "Fresno State",
       "conference": "PAC",
       "usage": {
-        "overall": 0.191,
-        "pass": 0.106,
-        "rush": 0.281,
-        "firstDown": 0.229,
-        "secondDown": 0.201,
-        "thirdDown": 0.111,
-        "standardDowns": 0.222,
-        "passingDowns": 0.128
+        "overall": 0.198,
+        "pass": 0.109,
+        "rush": 0.287,
+        "firstDown": 0.238,
+        "secondDown": 0.214,
+        "thirdDown": 0.107,
+        "standardDowns": 0.228,
+        "passingDowns": 0.137
       }
     },
     {
@@ -1868038,14 +1868056,14 @@
       "team": "Fresno State",
       "conference": "PAC",
       "usage": {
-        "overall": 0.045,
-        "pass": 0.096,
+        "overall": 0.043,
+        "pass": 0.094,
         "rush": 0,
-        "firstDown": 0.029,
+        "firstDown": 0.026,
         "secondDown": 0.049,
-        "thirdDown": 0.072,
-        "standardDowns": 0.033,
-        "passingDowns": 0.069
+        "thirdDown": 0.064,
+        "standardDowns": 0.032,
+        "passingDowns": 0.064
       }
     },
     {
@@ -1868092,14 +1868110,14 @@
       "team": "Fresno State",
       "conference": "PAC",
       "usage": {
-        "overall": 0.148,
-        "pass": 0.292,
-        "rush": 0.012,
-        "firstDown": 0.071,
-        "secondDown": 0.204,
-        "thirdDown": 0.22,
-        "standardDowns": 0.091,
-        "passingDowns": 0.26
+        "overall": 0.147,
+        "pass": 0.3,
+        "rush": 0.011,
+        "firstDown": 0.069,
+        "secondDown": 0.192,
+        "thirdDown": 0.239,
+        "standardDowns": 0.093,
+        "passingDowns": 0.256
       }
     },
     {
@@ -1868111,13 +1868129,13 @@
       "conference": "PAC",
       "usage": {
         "overall": 0.019,
-        "pass": 0.029,
-        "rush": 0.009,
-        "firstDown": 0.028,
-        "secondDown": 0.012,
-        "thirdDown": 0.018,
-        "standardDowns": 0.025,
-        "passingDowns": 0.01
+        "pass": 0.032,
+        "rush": 0.006,
+        "firstDown": 0.023,
+        "secondDown": 0.019,
+        "thirdDown": 0.014,
+        "standardDowns": 0.02,
+        "passingDowns": 0.017
       }
     },
     {
@@ -1868164,14 +1868182,14 @@
       "team": "Fresno State",
       "conference": "PAC",
       "usage": {
-        "overall": 0.053,
-        "pass": 0.092,
-        "rush": 0.017,
-        "firstDown": 0.049,
-        "secondDown": 0.041,
-        "thirdDown": 0.095,
-        "standardDowns": 0.061,
-        "passingDowns": 0.031
+        "overall": 0.17,
+        "pass": 0.289,
+        "rush": 0.082,
+        "firstDown": 0.107,
+        "secondDown": 0.159,
+        "thirdDown": 0.343,
+        "standardDowns": 0.156,
+        "passingDowns": 0.213
       }
     },
     {
@@ -1868182,14 +1868200,14 @@
       "team": "Fresno State",
       "conference": "PAC",
       "usage": {
-        "overall": 0.194,
-        "pass": 0.047,
-        "rush": 0.352,
-        "firstDown": 0.26,
-        "secondDown": 0.166,
-        "thirdDown": 0.099,
-        "standardDowns": 0.254,
-        "passingDowns": 0.077
+        "overall": 0.205,
+        "pass": 0.05,
+        "rush": 0.362,
+        "firstDown": 0.269,
+        "secondDown": 0.176,
+        "thirdDown": 0.116,
+        "standardDowns": 0.262,
+        "passingDowns": 0.088
       }
     },
     {
@@ -1868200,14 +1868218,14 @@
       "team": "Fresno State",
       "conference": "PAC",
       "usage": {
-        "overall": 0.023,
-        "pass": 0.041,
+        "overall": 0.027,
+        "pass": 0.054,
         "rush": 0,
-        "firstDown": 0.02,
-        "secondDown": 0.022,
-        "thirdDown": 0.034,
-        "standardDowns": 0.027,
-        "passingDowns": 0.018
+        "firstDown": 0.041,
+        "secondDown": 0.015,
+        "thirdDown": 0.023,
+        "standardDowns": 0.034,
+        "passingDowns": 0.014
       }
     },
     {
