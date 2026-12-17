@@ -424,6 +424,8 @@ def main():
         schedule_context=build_context(a.home,a.away,date.fromisoformat(a.game_date))
         if schedule_context["home_rest_days"] is not None: kwargs["home_rest"]=schedule_context["home_rest_days"]
         if schedule_context["away_rest_days"] is not None: kwargs["away_rest"]=schedule_context["away_rest_days"]
+        if schedule_context.get("home_travel_miles") is not None: kwargs["home_travel"]=schedule_context["home_travel_miles"]
+        if schedule_context.get("away_travel_miles") is not None: kwargs["away_travel"]=schedule_context["away_travel_miles"]
         kwargs["neutral_site"]=schedule_context["event"]["neutral_site"]
     if a.espn_bet_odds:
         from nba.espn_odds import fetch_espn_bet_odds
