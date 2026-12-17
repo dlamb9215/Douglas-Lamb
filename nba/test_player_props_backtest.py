@@ -66,6 +66,18 @@ class TestPlayerPropBacktest(unittest.TestCase):
         self.assertEqual(report["total_rows"],1)
         self.assertIn("threes",report["by_stat"])
 
+    def test_pending_only_ledger_returns_clear_not_ready_report(self):
+        row={"player":"A","stat":"points","projection":20,"actual":"","line":19.5,"over_probability":60}
+        with tempfile.TemporaryDirectory() as folder:
+            path=Path(folder)/"pending.csv"
+            with path.open("w",newline="",encoding="utf-8") as handle:
+                writer=csv.DictWriter(handle,fieldnames=row.keys())
+                writer.writeheader(); writer.writerow(row)
+            report=evaluate(path)
+        self.assertEqual(report["status"],"no_settled_nonpush_rows")
+        self.assertEqual(report["pending_rows_excluded"],1)
+        self.assertFalse(report["calibration_ready"])
+
     def test_rejects_bad_probability(self):
         rows=[{"player":"A","stat":"points","projection":24,"actual":27,"line":24.5,"over_probability":120}]
         with tempfile.TemporaryDirectory() as folder:
