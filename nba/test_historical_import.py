@@ -66,7 +66,7 @@ class HistoricalImportTests(unittest.TestCase):
         ]
         with patch("nba.schedule.fetch_scoreboard",return_value=events), \
              patch("nba.schedule._event_row",side_effect=parsed):
-            venue,metadata=_fetch_venue_map([{"game_date":"2026-12-01"}],date(2026,12,02))
+            venue,metadata=_fetch_venue_map([{"game_date":"2026-12-01"}],date(2026,12,2))
         self.assertEqual(venue[("2026-12-01","BOS","NYK")]["BOS"],"true")
         self.assertEqual(venue[("2026-12-01","BOS","NYK")]["NYK"],"false")
         self.assertNotIn(("2026-12-01","GS","NO"),venue)
