@@ -1,4 +1,8 @@
 import unittest
+import json
+import tempfile
+from datetime import date
+from pathlib import Path
 from nba.simulator import TeamStats, matchup_projection, simulate, implied_probability, no_vig_probabilities, expected_value_per_100, _decision, quarantine_untrusted_injury_rows, _optional_matchup_odds
 
 def team(code, **updates):
@@ -16,6 +20,30 @@ class TestNBAEngine(unittest.TestCase):
         self.assertEqual(result["status"], "unavailable")
         self.assertIn("event not posted", result["error"])
         self.assertIn("simulation-only", result["warning"])
+
+    def test_recent_historical_features_are_blended_only_with_minimum_sample(self):
+        from nba.simulator import load_team_stats
+        with tempfile.TemporaryDirectory() as folder:
+            base={"name":"Team","games_played":20,"pace":99,"off_rating":115,"def_rating":112,
+                  "efg_pct":.54,"tov_pct":.135,"orb_pct":.265,"ft_rate":.25,
+                  "opp_efg_pct":.54,"opp_tov_pct":.135,"opp_orb_pct":.265,"opp_ft_rate":.25}
+            teams={"BOS":dict(base)}
+            for i in range(29):
+                teams[f"X{i:02d}"]=dict(base)
+            data_path=Path(folder)/"team_stats.json"
+            history_path=Path(folder)/"historical_edges.json"
+            data_path.write_text(json.dumps({"teams":teams}),encoding="utf-8")
+            history_path.write_text(json.dumps({
+                "status":"ready","as_of":date.today().isoformat(),
+                "teams":{"BOS":{"last_20":{"advanced_metric_games":10,"pace_est":101,
+                    "off_rating":120,"def_rating":110,"efg_pct":.64,"score_sd":14}}}
+            }),encoding="utf-8")
+            loaded,meta=load_team_stats(data_path,history_path)
+        self.assertEqual(meta["historical_features"]["status"],"applied")
+        self.assertEqual(meta["historical_features"]["teams_adjusted"],1)
+        self.assertAlmostEqual(loaded["BOS"].recent_pace,101)
+        self.assertAlmostEqual(loaded["BOS"].efg_pct,.55)
+        self.assertAlmostEqual(loaded["BOS"].score_sd,12.75)
 
     def test_projection(self):
         r=matchup_projection(team("BOS"),team("NYK"))
