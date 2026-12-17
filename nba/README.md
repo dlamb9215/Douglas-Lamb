@@ -6,9 +6,9 @@ A team-level NBA forecasting and betting-analysis engine. It is separate from th
 - Matchup pace estimate and offensive rating versus opposing defensive rating.
 - NBA Four Factors: effective field-goal percentage, turnover rate, offensive rebounding rate and free-throw rate, plus opponent-side factors.
 - Full-season statistics blended with the prior season using an eight-game prior weight.
-- Recent-form features are supported by the engine but currently unavailable from the connected data provider, so they are not applied.
-- Home/road splits are supported by the engine but currently unavailable from the connected data provider; overall ratings are used instead.
-- Team scoring variance currently uses a fixed fallback because the connected team-stat provider does not supply team game-log residuals.
+- Recent-form features are supplied by the free historical box-score import when the file is fresh and each team has at least eight valid advanced-metric games; otherwise neutral/current-season baselines remain in use.
+- Home/road splits remain unavailable from the current historical source because it does not provide a verified venue flag; overall ratings are used instead.
+- Team scoring variance uses a recent historical score standard deviation when enough valid games exist; otherwise it uses the documented fallback.
 - Schedule adjustments for rest, back-to-backs and travel distance. When `--game-date` is supplied, the simulator checks ESPN's public scoreboard for the matchup, derives each team's days of rest from the prior 10 calendar days, and removes home-court advantage for a neutral-site event. Travel distance remains unset unless verified itinerary/venue coordinates are available.
 - Optional official NBA injury-report PDF ingestion by game date, including player status rows and team-submission warnings. It reports Out/Questionable/Doubtful/Probable/Available designations but does not invent player-minute or team-point impacts; those still require player-level modeling.
 - Correlated full-game and first-half Monte Carlo score distributions. Regulation ties are resolved with stochastic five-minute overtime periods so NBA moneyline probabilities do not split regulation ties as half-wins.
