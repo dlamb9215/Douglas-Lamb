@@ -563,6 +563,8 @@ def main():
         print(f"ESPN BET opening lines: home spread {odds_context.get('opening_home_spread')} | total {odds_context.get('opening_total')} | home ML {odds_context.get('opening_home_ml_odds')} | away ML {odds_context.get('opening_away_ml_odds')}")
         print(f"ESPN BET current lines: home spread {odds_context.get('home_spread')} | total {odds_context.get('total')} | home ML {odds_context.get('home_ml_odds')} | away ML {odds_context.get('away_ml_odds')}")
         print(f"Automatic rest: home {schedule_context['home_rest_days']} days | away {schedule_context['away_rest_days']} days")
+        if schedule_context.get("home_travel_miles") is not None or schedule_context.get("away_travel_miles") is not None:
+            print(f"Approximate arena travel: home {schedule_context.get('home_travel_miles', 'n/a')} miles | away {schedule_context.get('away_travel_miles', 'n/a')} miles")
         for warning in schedule_context["warnings"]: print(f"DATA WARNING: {warning}")
     if injury_context and injury_context.get("report_url"):
         print(f"Official NBA injury report: {injury_context['report_url']}")
