@@ -71,7 +71,7 @@ def _fetch_venue_map(team_games, cutoff, lookback_days=120, scoreboard_fetcher=N
     failed = []
     for index, day in enumerate(days):
         try:
-            events = scoreboard_fetcher(day)
+            events = scoreboard_fetcher(day, retries=1, timeout=8)
             venue.update(_venue_rows_for_day(day, events, event_parser))
         except (RuntimeError, OSError, ValueError) as exc:
             failed.append({"date": day.isoformat(), "error": str(exc)[:300]})
