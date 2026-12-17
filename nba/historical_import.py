@@ -16,6 +16,7 @@ RAW = "https://raw.githubusercontent.com/xtheredshirtx/fanduel-player-data/main/
 README = RAW + "NBA/README.md"
 PATTERN = re.compile(r"NBA_players_game_log_(\d{4}-\d{2})_as_of_(\d{4}-\d{2}-\d{2})\.csv")
 REQUIRED = {"Date","Player","Team","Opp","Points","Rebounds","Assists","Minutes"}
+OPTIONAL_BOX = {"FGM":"fgm","FGA":"fga","3PM":"three_pm","3PA":"three_pa","FTA":"fta","Off Reb":"off_reb","Def Reb":"def_reb","Turnovers":"turnovers"}
 ALIASES = {"GSW":"GS","NOP":"NO","NYK":"NY","SAS":"SA","UTA":"UTAH","WAS":"WSH"}
 
 def normalize_team(value):
@@ -70,6 +71,12 @@ def import_logs(output_dir="nba/data", as_of=None, min_player_games=1000, min_te
             record={"game_date":game_date.isoformat(),"player":name,"team":team,
                     "minutes":values["Minutes"],"points":values["Points"],
                     "rebounds":values["Rebounds"],"assists":values["Assists"]}
+            for source_column, target_column in OPTIONAL_BOX.items():
+                if source_column in (reader.fieldnames or []):
+                    try:
+                        record[target_column] = float(row[source_column])
+                    except (TypeError, ValueError):
+                        record[target_column] = None
             if identity in seen:
                 if seen[identity]!=record:
                     raise ValueError(f"Conflicting duplicate player-game row: {identity}")
@@ -95,21 +102,60 @@ def import_logs(output_dir="nba/data", as_of=None, min_player_games=1000, min_te
     for (gd,team),rows in sorted(grouped.items()):
         opp=opponents.get((gd,team))
         if not opp or (gd,opp) not in grouped: continue
+        opponent_rows = grouped[(gd,opp)]
+        points_for = round(sum(r["points"] for r in rows),2)
+        points_against = round(sum(r["points"] for r in opponent_rows),2)
+        def box_totals(items):
+            return {key: sum(float(row.get(key) or 0) for row in items)
+                    for key in OPTIONAL_BOX.values()}
+        own_box, opp_box = box_totals(rows), box_totals(opponent_rows)
+        def safe_div(numerator, denominator):
+            return numerator / denominator if denominator and denominator > 0 else None
+        def advanced(box, opponent_box, pf, pa):
+            fga, fta = box["fga"], box["fta"]
+            possessions = fga - box["off_reb"] + box["turnovers"] + .44 * fta
+            opp_possessions = (opponent_box["fga"] - opponent_box["off_reb"]
+                               + opponent_box["turnovers"] + .44 * opponent_box["fta"])
+            return {
+                "possessions_est": possessions,
+                "opp_possessions_est": opp_possessions,
+                "pace_est": (possessions + opp_possessions) / 2 if possessions > 0 and opp_possessions > 0 else None,
+                "off_rating": safe_div(pf * 100, possessions),
+                "def_rating": safe_div(pa * 100, opp_possessions),
+                "efg_pct": safe_div(box["fgm"] + .5 * box["three_pm"], fga),
+                "tov_pct": safe_div(box["turnovers"], fga + .44 * fta + box["turnovers"]),
+                "orb_pct": safe_div(box["off_reb"], box["off_reb"] + opponent_box["def_reb"]),
+                "ft_rate": safe_div(fta, fga),
+                "three_pa_rate": safe_div(box["three_pa"], fga),
+                "fg3_pct": safe_div(box["three_pm"], box["three_pa"]),
+                "opp_efg_pct": safe_div(opponent_box["fgm"] + .5 * opponent_box["three_pm"], opponent_box["fga"]),
+                "opp_tov_pct": safe_div(opponent_box["turnovers"], opponent_box["fga"] + .44 * opponent_box["fta"] + opponent_box["turnovers"]),
+                "opp_orb_pct": safe_div(opponent_box["off_reb"], opponent_box["off_reb"] + box["def_reb"]),
+                "opp_ft_rate": safe_div(opponent_box["fta"], opponent_box["fga"]),
+                "opp_three_pa_rate": safe_div(opponent_box["three_pa"], opponent_box["fga"]),
+                "opp_fg3_pct": safe_div(opponent_box["three_pm"], opponent_box["three_pa"]),
+            }
+        advanced_metrics = advanced(own_box, opp_box, points_for, points_against)
         team_games.append({"game_date":gd,"team":team,"opponent":opp,"is_home":"",
-            "points_for":round(sum(r["points"] for r in rows),2),
-            "points_against":round(sum(r["points"] for r in grouped[(gd,opp)]),2)})
+            "points_for":points_for,"points_against":points_against,**advanced_metrics})
     if len(player_rows)<min_player_games or len(team_games)<min_team_games:
         raise RuntimeError(f"Historical import failed quality floor: {len(player_rows)} player-games, {len(team_games)} team-games.")
     def write_csv(path,fields,rows):
         with path.open("w",newline="",encoding="utf-8") as f:
             writer=csv.DictWriter(f,fieldnames=fields);writer.writeheader();writer.writerows(rows)
-    write_csv(player_path,["game_date","player","team","minutes","points","rebounds","assists"],player_rows)
-    write_csv(team_path,["game_date","team","opponent","is_home","points_for","points_against"],team_games)
+    player_fields=["game_date","player","team","minutes","points","rebounds","assists",*OPTIONAL_BOX.values()]
+    team_fields=["game_date","team","opponent","is_home","points_for","points_against",
+      "possessions_est","opp_possessions_est","pace_est","off_rating","def_rating","efg_pct","tov_pct",
+      "orb_pct","ft_rate","three_pa_rate","fg3_pct","opp_efg_pct","opp_tov_pct","opp_orb_pct",
+      "opp_ft_rate","opp_three_pa_rate","opp_fg3_pct"]
+    write_csv(player_path,player_fields,player_rows)
+    write_csv(team_path,team_fields,team_games)
     manifest={"status":"ready","source":"xtheredshirtx/fanduel-player-data NBA game-log CSV exports",
       "source_url":"https://github.com/xtheredshirtx/fanduel-player-data/tree/main/NBA/csv",
       "source_files":source_files,"imported_at":date.today().isoformat(),"as_of_exclusive":cutoff.isoformat(),
       "player_games":len(player_rows),"team_games":len(team_games),
       "home_away_splits":"unavailable: source export does not include a verified home/away field",
+      "advanced_box_score_metrics":"derived where the source supplies FGM/FGA/3PM/3PA/FTA/offensive rebounds/defensive rebounds/turnovers; possessions use FGA-ORB+TOV+0.44*FTA",
       "limitations":["Third-party public dataset; not an official NBA endpoint.",
         "Source is provided for personal research; review upstream terms before redistribution or commercial use.",
         "No sportsbook lines or odds are included; this cannot calculate historical line-hit rate, CLV, or ROI.",
