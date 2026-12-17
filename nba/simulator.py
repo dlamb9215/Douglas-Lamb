@@ -412,11 +412,12 @@ def main():
             "team_games":historical_payload.get("team_games",0),
             "home_team":team_edges.get(a.home.upper(),{}),
             "away_team":team_edges.get(a.away.upper(),{}),
-            "model_adjustment_applied":False,
-            "note":"Historical context is displayed for review only; no unvalidated historical adjustment changes Monte Carlo probabilities."
+            "model_adjustment_applied":meta.get("historical_features",{}).get("status") == "applied",
+            "applied_features":meta.get("historical_features",{}),
+            "note":"When at least eight valid recent box-score games exist, rolling Four Factors, pace, efficiency and score variance are blended with a maximum 20% weight; no venue effect is inferred."
         }
     except (OSError,ValueError,json.JSONDecodeError) as exc:
-        historical_context={"status":"unavailable","reason":str(exc),"model_adjustment_applied":False}
+        historical_context={"status":"unavailable","reason":str(exc),"model_adjustment_applied":False,"applied_features":meta.get("historical_features",{})}
     close=abs(r["home_margin"]+(a.spread or 0))<=3
     if a.spread is not None: close=close or 47<=r["home_cover"]<=53
     if a.total is not None: close=close or 47<=r["over"]<=53
