@@ -1444,7 +1444,7 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
         ),
         "protected_props_by_team": select_protected_prop_watchlist(teams),
         "protected_props_note": "Protected props are a conservative research-only shortlist requiring stable recent starts or minutes, a sportsbook line, and 62–85% model probability. They are not guarantees and remain NOT BET ELIGIBLE until all official lineup, injury, and market checks pass.",
-        "prop_ranking_note": "top_provisional_props_by_team contains the four highest-probability research-only prop sides per team, using a verified sportsbook line when supplied or an explicitly labeled model-reference line otherwise; never betting eligible.",
+        "prop_ranking_note": "top_provisional_props_by_team contains up to four research-only prop sides per team with 85–95% model probability, using a verified two-sided sportsbook line when supplied or an explicitly labeled model-reference line otherwise; never betting eligible.",
         "warnings": warnings,
         "limitations": [
             "Not a confirmed active-player list or confirmed lineup; every projection remains bet_eligible=false.",
