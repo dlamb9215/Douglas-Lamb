@@ -77,6 +77,11 @@ def import_logs(output_dir="nba/data", as_of=None, min_player_games=1000, min_te
                         record[target_column] = float(row[source_column])
                     except (TypeError, ValueError):
                         record[target_column] = None
+                    if record[target_column] is not None and record[target_column] < 0:
+                        raise ValueError(f"{source['url']}:{line}: negative box-score value for {source_column}")
+            if all(record.get(key) is not None for key in ("fgm","fga","three_pm","three_pa")):
+                if record["fgm"] > record["fga"] or record["three_pm"] > record["three_pa"] or record["three_pa"] > record["fga"]:
+                    raise ValueError(f"{source['url']}:{line}: inconsistent field-goal box-score totals")
             if identity in seen:
                 if seen[identity]!=record:
                     raise ValueError(f"Conflicting duplicate player-game row: {identity}")
@@ -109,6 +114,11 @@ def import_logs(output_dir="nba/data", as_of=None, min_player_games=1000, min_te
             return {key: sum(float(row.get(key) or 0) for row in items)
                     for key in OPTIONAL_BOX.values()}
         own_box, opp_box = box_totals(rows), box_totals(opponent_rows)
+        required_box_fields = tuple(OPTIONAL_BOX.values())
+        box_complete = all(
+            all(isinstance(row.get(field),(int,float)) for field in required_box_fields)
+            for row in rows + opponent_rows
+        )
         def safe_div(numerator, denominator):
             return numerator / denominator if denominator and denominator > 0 else None
         def advanced(box, opponent_box, pf, pa):
@@ -135,7 +145,12 @@ def import_logs(output_dir="nba/data", as_of=None, min_player_games=1000, min_te
                 "opp_three_pa_rate": safe_div(opponent_box["three_pa"], opponent_box["fga"]),
                 "opp_fg3_pct": safe_div(opponent_box["three_pm"], opponent_box["three_pa"]),
             }
-        advanced_metrics = advanced(own_box, opp_box, points_for, points_against)
+        advanced_metrics = (advanced(own_box, opp_box, points_for, points_against)
+                           if box_complete else {key: None for key in (
+                               "possessions_est","opp_possessions_est","pace_est","off_rating","def_rating",
+                               "efg_pct","tov_pct","orb_pct","ft_rate","three_pa_rate","fg3_pct",
+                               "opp_efg_pct","opp_tov_pct","opp_orb_pct","opp_ft_rate",
+                               "opp_three_pa_rate","opp_fg3_pct")})
         team_games.append({"game_date":gd,"team":team,"opponent":opp,"is_home":"",
             "points_for":points_for,"points_against":points_against,**advanced_metrics})
     if len(player_rows)<min_player_games or len(team_games)<min_team_games:
