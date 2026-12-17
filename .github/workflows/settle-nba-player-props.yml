@@ -30,7 +30,12 @@ jobs:
             exit 0
           fi
           python -m nba.settle_player_prop_ledger --ledger nba/ledger/player_props.csv | tee player-prop-settlement.json
-      - name: Commit settled player-prop results
+      - name: Validate player-prop backtest
+        run: python -m unittest -v nba.test_player_props_backtest
+      - name: Backtest settled player props
+        if: hashFiles('nba/ledger/player_props.csv') != ''
+        run: python -m nba.player_props_backtest --csv nba/ledger/player_props.csv --output nba/ledger/player_prop_backtest.json
+      - name: Commit settled player-prop results and backtest report
         env:
           GITHUB_RUN_ID: ${{ github.run_id }}
         run: |
@@ -38,6 +43,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if [ -f nba/ledger/player_props.csv ]; then git add nba/ledger/player_props.csv; fi
+          if [ -f nba/ledger/player_prop_backtest.json ]; then git add nba/ledger/player_prop_backtest.json; fi
           if git diff --cached --quiet; then
             echo "No verified player-prop settlements to commit."
           else
