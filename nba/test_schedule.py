@@ -2,7 +2,7 @@ import unittest
 from datetime import date
 from unittest.mock import patch
 
-from nba.schedule import normalize_team, _event_row, build_context
+from nba.schedule import normalize_team, _event_row, build_context, _haversine_miles, ARENA_COORDS
 
 class TestNBASchedule(unittest.TestCase):
     def test_standard_abbreviation_aliases(self):
@@ -30,7 +30,7 @@ class TestNBASchedule(unittest.TestCase):
         self.assertEqual(row["home"]["score"], 110.0)
         self.assertEqual(row["venue_city"], "Boston")
 
-    def test_context_calculates_rest_and_does_not_invent_travel(self):
+    def test_context_calculates_rest_and_approximate_arena_travel(self):
         def row(day, home, away, completed=True):
             return {
                 "event_id": day + home, "date": day, "start_time": day + "T23:00:00+00:00",
@@ -50,8 +50,15 @@ class TestNBASchedule(unittest.TestCase):
                     result = build_context("BOS", "NYK", date(2026, 11, 8), lookback_days=3)
         self.assertEqual(result["home_rest_days"], 2)
         self.assertEqual(result["away_rest_days"], 1)
-        self.assertIsNone(result["home_travel_miles"])
+        self.assertEqual(result["home_travel_miles"],0.0)
+        self.assertGreater(result["away_travel_miles"],150)
+        self.assertLess(result["away_travel_miles"],250)
         self.assertTrue(result["warnings"])
+
+    def test_haversine_arena_distance_is_in_miles(self):
+        distance=_haversine_miles(ARENA_COORDS["NY"],ARENA_COORDS["BKN"])
+        self.assertGreater(distance,4)
+        self.assertLess(distance,6)
 
     def test_rejects_missing_or_ambiguous_matchup(self):
         with patch("nba.schedule.fetch_scoreboard", return_value=[]):
