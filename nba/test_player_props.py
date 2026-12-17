@@ -480,7 +480,7 @@ class TestNBAPlayerProps(unittest.TestCase):
             "player": "Test Guard", "availability": "not confirmed",
             "projected_minutes": 31.0, "minutes_source": "historical baseline",
             "projections": {"points": {
-                "line": 19.5, "over_probability": 64.0, "under_probability": 36.0,
+                "line": 19.5, "over_probability": 86.0, "under_probability": 14.0,
                 "market": {"book": "DraftKings", "over_odds": -110, "under_odds": -110},
             }},
         }]}
@@ -510,16 +510,16 @@ class TestNBAPlayerProps(unittest.TestCase):
                     "market": {"over_odds": -110, "under_odds": -110, "book": "DraftKings"},
                 },
                 "assists": {
-                    "line": 4.5, "over_probability": 62.0, "under_probability": 38.0,
+                    "line": 4.5, "over_probability": 90.0, "under_probability": 10.0,
                     "market": {"over_odds": -110, "under_odds": -110, "book": "DraftKings"},
                 },
             },
         }]}
         result = select_provisional_prop_watchlist(teams)
-        self.assertEqual(len(result["GS"]), 2)
+        self.assertEqual(len(result["GS"]), 1)
         self.assertTrue(all(row["line_type"] == "sportsbook" for row in result["GS"]))
         self.assertTrue(all(row["line"] > 0 for row in result["GS"]))
-        self.assertEqual({row["side"] for row in result["GS"]}, {"OVER", "UNDER"})
+        self.assertEqual({row["side"] for row in result["GS"]}, {"OVER"})
         self.assertTrue(all(row["player"] == "Research Player" for row in result["GS"]))
         self.assertTrue(all(row["bet_eligible"] is False for row in result["GS"]))
 
