@@ -977,6 +977,8 @@ def select_provisional_prop_watchlist(teams, limit_per_team=4, allow_model_refer
                 for side, probability, odds_key in (
                     ("OVER", over_p, "over_odds"), ("UNDER", under_p, "under_odds")
                 ):
+                    if not 85.0 <= probability <= 95.0:
+                        continue
                     candidates.append({
                         "team": team, "player": player.get("player"),
                         "stat": stat.upper(), "side": side, "line": line,
