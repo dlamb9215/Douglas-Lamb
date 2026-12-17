@@ -76,12 +76,12 @@ def _get_json(url: str, retries: int = 3, timeout: int = 20) -> dict[str, Any]:
 _SCOREBOARD_CACHE: dict[str, list[dict[str, Any]]] = {}
 
 
-def fetch_scoreboard(day: date) -> list[dict[str, Any]]:
+def fetch_scoreboard(day: date, retries: int = 3, timeout: int = 20) -> list[dict[str, Any]]:
     """Fetch a scoreboard once per process/date; the full-slate runner reuses dates."""
     key = day.isoformat()
     if key not in _SCOREBOARD_CACHE:
         url = f"{BASE}?dates={day:%Y%m%d}"
-        _SCOREBOARD_CACHE[key] = _get_json(url)["events"]
+        _SCOREBOARD_CACHE[key] = _get_json(url, retries=retries, timeout=timeout)["events"]
     return list(_SCOREBOARD_CACHE[key])
 
 def _event_row(event: dict[str, Any], scoreboard_day: date | None = None) -> dict[str, Any] | None:
