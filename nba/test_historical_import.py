@@ -64,8 +64,10 @@ class HistoricalImportTests(unittest.TestCase):
           {"completed":True,"neutral_site":False,"home":{"abbreviation":"BOS"},"away":{"abbreviation":"NYK"}},
           {"completed":True,"neutral_site":True,"home":{"abbreviation":"GS"},"away":{"abbreviation":"NO"}},
         ]
+        def fake_event_row(event, day):
+            return parsed[0] if event["id"] == "game-1" else parsed[1]
         with patch("nba.schedule.fetch_scoreboard",return_value=events), \
-             patch("nba.schedule._event_row",side_effect=parsed):
+             patch("nba.schedule._event_row",side_effect=fake_event_row):
             venue,metadata=_fetch_venue_map([{"game_date":"2026-12-01"}],date(2026,12,2))
         self.assertEqual(venue[("2026-12-01","BOS","NYK")]["BOS"],"true")
         self.assertEqual(venue[("2026-12-01","BOS","NYK")]["NYK"],"false")
