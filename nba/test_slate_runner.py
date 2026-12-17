@@ -21,12 +21,14 @@ class TestNBASlateRunner(unittest.TestCase):
             "spread_line": -7.5, "total_line": 219.5,
             "data_ready": False, "availability_confirmed": False,
             "calibration_ready": False,
+            "historical_context": {"status":"applied","applied_features":{"teams_adjusted":28,"venue_adjusted":20}},
         }
         result = _game_result("BOS", "WSH", payload)
         self.assertEqual((result["home"], result["away"]), ("BOS", "WSH"))
         self.assertEqual((result["home_score"], result["away_score"]), (116.5, 104.2))
         self.assertEqual(result["first_half_total"], 110.0)
         self.assertFalse(result["calibration_ready"])
+        self.assertEqual(result["historical_context"]["status"],"applied")
 
     def test_refuses_to_publish_incomplete_slate(self):
         with TemporaryDirectory() as tmp:
