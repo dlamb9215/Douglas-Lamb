@@ -73,6 +73,8 @@ def _game_result(home: str, away: str, payload: dict[str, Any]) -> dict[str, Any
         "calibration_ready": payload.get("calibration_ready"),
         "historical_context": payload.get("historical_context"),
         "team_comparison": payload.get("team_comparison"),
+        "home_travel_miles": payload.get("home_travel_miles"),
+        "away_travel_miles": payload.get("away_travel_miles"),
     }
 
 
@@ -256,6 +258,7 @@ def run_slate(game_date: date, output_dir: Path, trials: int = 1_000_000,
                 f"- Historical features: {(row.get('historical_context') or {}).get('status', 'unavailable')} | teams adjusted: {((row.get('historical_context') or {}).get('applied_features') or {}).get('teams_adjusted', 0)} | venue adjusted: {((row.get('historical_context') or {}).get('applied_features') or {}).get('venue_adjusted', 0)}",
                 f"- Team comparison: home pace/off/def {((row.get('team_comparison') or {}).get('home') or {}).get('pace', 'n/a')}/{((row.get('team_comparison') or {}).get('home') or {}).get('off_rating', 'n/a')}/{((row.get('team_comparison') or {}).get('home') or {}).get('def_rating', 'n/a')} | away {((row.get('team_comparison') or {}).get('away') or {}).get('pace', 'n/a')}/{((row.get('team_comparison') or {}).get('away') or {}).get('off_rating', 'n/a')}/{((row.get('team_comparison') or {}).get('away') or {}).get('def_rating', 'n/a')}",
                 f"- Four Factors (eFG/TOV/ORB/FT rate): home {((row.get('team_comparison') or {}).get('home') or {}).get('efg_pct', 'n/a')}/{((row.get('team_comparison') or {}).get('home') or {}).get('tov_pct', 'n/a')}/{((row.get('team_comparison') or {}).get('home') or {}).get('orb_pct', 'n/a')}/{((row.get('team_comparison') or {}).get('home') or {}).get('ft_rate', 'n/a')} | away {((row.get('team_comparison') or {}).get('away') or {}).get('efg_pct', 'n/a')}/{((row.get('team_comparison') or {}).get('away') or {}).get('tov_pct', 'n/a')}/{((row.get('team_comparison') or {}).get('away') or {}).get('orb_pct', 'n/a')}/{((row.get('team_comparison') or {}).get('away') or {}).get('ft_rate', 'n/a')}",
+                f"- Approximate travel: home {row.get('home_travel_miles', 'n/a')} mi | away {row.get('away_travel_miles', 'n/a')} mi",
                 f"- Player report: `{row.get('props_file')}`",
                 f"- Full simulation: `{row.get('result_file')}`",
             ])
