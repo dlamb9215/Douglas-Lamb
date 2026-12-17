@@ -20,6 +20,7 @@ def evaluate(path):
     groups = defaultdict(list)
     forecast_ids = set()
     postgame_excluded = 0
+    pending_excluded = 0
     with open(path, newline="", encoding="utf-8") as handle:
         rows = csv.DictReader(handle)
         required = {"player", "stat", "projection", "actual", "line", "over_probability"}
@@ -46,6 +47,9 @@ def evaluate(path):
                 if forecast_time >= start_time:
                     postgame_excluded += 1
                     continue
+            if not str(row.get("actual", "")).strip():
+                pending_excluded += 1
+                continue
             try:
                 stat = row["stat"].strip().lower()
                 projection = float(row["projection"])
@@ -54,7 +58,7 @@ def evaluate(path):
                 probability = float(row["over_probability"])
             except (TypeError, ValueError) as exc:
                 raise ValueError(f"Invalid values on CSV row {row_number}: {exc}") from exc
-            if stat not in {"points", "rebounds", "assists", "pra"}:
+            if stat not in {"points", "rebounds", "assists", "threes", "steals", "blocks", "blocks_steals", "pra"}:
                 raise ValueError(f"Unsupported stat on CSV row {row_number}: {stat}")
             if not 0 <= probability <= 100:
                 raise ValueError(f"Probability outside 0-100 on CSV row {row_number}")
@@ -69,6 +73,7 @@ def evaluate(path):
     if not groups:
         raise ValueError("No non-push player prop rows found")
     report = {"total_rows": sum(map(len, groups.values())), "postgame_rows_excluded": postgame_excluded,
+              "pending_rows_excluded": pending_excluded,
               "by_stat": {}, "calibration_ready": False,
               "calibration_note": "Sample counts alone do not authorize betting; require chronological holdout, market comparison, independent review and documented approval."}
     for stat, items in sorted(groups.items()):
