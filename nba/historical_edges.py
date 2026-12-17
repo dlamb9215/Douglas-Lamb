@@ -10,7 +10,7 @@ import argparse, csv, json, re
 from collections import defaultdict
 from datetime import date
 from pathlib import Path
-from statistics import mean
+from statistics import mean, stdev
 
 TEAM_FIELDS={"game_date","team","opponent","is_home","points_for","points_against"}
 PLAYER_FIELDS={"game_date","player","team","minutes","points","rebounds","assists"}
@@ -73,6 +73,9 @@ def build(team_csv="nba/data/historical_team_games.csv",
                 values=[value for value in values if value is not None]
                 result[field] = round(mean(values),4) if values else None
             result["advanced_metric_games"] = sum(_num(row,"pace_est") is not None for row in items)
+            scores=[_num(row,"points_for") for row in items]
+            scores=[value for value in scores if value is not None]
+            result["score_sd"] = round(stdev(scores),3) if len(scores) >= 5 else None
             return result
         teams[code]={"all":summary(rows),"home":summary(home),"away":summary(road),
                      "last_20":summary(recent),"source_rows":len(rows)}
