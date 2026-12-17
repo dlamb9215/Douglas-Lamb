@@ -300,7 +300,8 @@ class TestNBAPlayerProps(unittest.TestCase):
         games = [
             {"minutes": 30 + (i % 3), "points": 18 + i, "rebounds": 4 + (i % 2),
              "assists": 5 + (i % 3), "threes": 2 + (i % 2),
-             "steals": 1 + (i % 2), "blocks": i % 2}
+             "steals": 1 + (i % 2), "blocks": i % 2,
+             "fga": 15 + (i % 2), "fta": 4, "turnovers": 2, "three_pa": 6}
             for i in range(10)
         ]
         result = project_player(player, games, "Available", trials=5000, seed=10,
@@ -316,6 +317,9 @@ class TestNBAPlayerProps(unittest.TestCase):
         self.assertIsNotNone(result["projections"]["threes"]["over_probability"])
         self.assertIsNotNone(result["projections"]["points"]["over_probability"])
         self.assertGreater(result["projected_minutes"], 0)
+        self.assertGreater(result["usage_proxy_per36"], 0)
+        self.assertIsNotNone(result["recent5_usage_proxy_per36"])
+        self.assertIn("not official NBA usage percentage",result["usage_proxy_note"])
 
     def test_confirmed_lineup_gate(self):
         self.assertEqual(confirmed_minutes({"confirmed": True, "status": "available", "minutes": 34, "minutes_sd": 2}),
