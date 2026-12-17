@@ -38,6 +38,8 @@ def run(team_csv="nba/data/historical_team_games.csv",
     by_date=defaultdict(list)
     for r in team_rows: by_date[r["date"]].append(r)
     history=defaultdict(list)
+    venue_history=defaultdict(lambda: {"home":[],"away":[]})
+    venue_pairs=[]; venue_baseline_pairs=[]
     team_score_pairs=[]; team_margin_pairs=[]; baseline_score_pairs=[]
     league_scores=[]
     for day in sorted(by_date):
@@ -60,11 +62,31 @@ def run(team_csv="nba/data/historical_team_games.csv",
                 team_score_pairs.extend([(ra["points_for"],pred_a),(rb["points_for"],pred_b)])
                 baseline_score_pairs.extend([(ra["points_for"],baseline),(rb["points_for"],baseline)])
                 team_margin_pairs.append((ra["margin"],pred_a-pred_b))
+        # Evaluate venue-specific scoring only from verified venue labels and
+        # prior games; no same-day game may enter its own baseline.
+        for r in day_rows:
+            side_value=str(r.get("is_home","")).strip().lower()
+            side="home" if side_value in {"true","1","home"} else "away" if side_value in {"false","0","away"} else None
+            team=r["team"].upper()
+            prior_all=history[team]
+            prior_venue=venue_history[team][side] if side else []
+            if side and len(prior_all)>=min_history and len(prior_venue)>=min_history:
+                all_mean=mean(x["points_for"] for x in prior_all[-10:])
+                venue_mean=mean(prior_venue[-10:])
+                venue_prediction=.70*venue_mean+.30*all_mean
+                venue_pairs.append((float(r["points_for"]),venue_prediction))
+                venue_baseline_pairs.append((float(r["points_for"]),all_mean))
         # Update only after all games on this date have been forecast.
         for r in day_rows:
-            history[r["team"].upper()].append({
+            team=r["team"].upper()
+            history[team].append({
                 "date":r["date"],"points_for":float(r["points_for"]),
                 "points_against":float(r["points_against"]),"margin":r["margin"]})
+            side_value=str(r.get("is_home","")).strip().lower()
+            if side_value in {"true","1","home"}:
+                venue_history[team]["home"].append({"points_for":float(r["points_for"])})
+            elif side_value in {"false","0","away"}:
+                venue_history[team]["away"].append({"points_for":float(r["points_for"])})
             league_scores.append(float(r["points_for"]))
     player_rows=[]
     for r in _rows(player_csv):
@@ -97,13 +119,17 @@ def run(team_csv="nba/data/historical_team_games.csv",
       "status":"ready" if team_score_pairs or any(v["samples"] for v in player_metrics.values()) else "insufficient_history",
       "as_of_exclusive":cutoff.isoformat(),"method":"chronological walk-forward; no same-day or future rows used",
       "minimum_prior_games":min_history,
+      "venue_split":{"verified_samples":len(venue_pairs),"minimum_prior_venue_games":min_history,
+        "venue_blended_score_mae":_mae(venue_pairs),"all_games_score_mae_on_same_sample":_mae(venue_baseline_pairs),
+        "venue_blend_beats_all_games_baseline":bool(venue_pairs and _mae(venue_pairs)<_mae(venue_baseline_pairs)),
+        "method":"70% prior same-venue scoring mean + 30% prior all-venue scoring mean; evaluated only on verified venue rows"},
       "team":{"score_samples":len(team_score_pairs),"rolling_score_mae":_mae(team_score_pairs),
         "league_average_score_baseline_mae":_mae(baseline_score_pairs),
         "rolling_score_beats_baseline":bool(team_score_pairs and _mae(team_score_pairs)<_mae(baseline_score_pairs)),
         "margin_samples":len(team_margin_pairs),"rolling_margin_mae":_mae(team_margin_pairs)},
       "players":player_metrics,
       "limitations":["No historical sportsbook lines/odds: no prop line hit rates, CLV, or ROI.",
-        "This backtest does not yet score home/road-specific forecast error; verified recent venue splits are applied by the live model when available.",
+        "Venue split baseline is reported separately on verified venue rows; it is not the full live model and is not a betting edge.",
         "Walk-forward forecast error is not proof of a profitable betting edge.",
         "Team score forecasts use recent team scoring/allowance averages, not a fully adjusted lineup model."]}
     Path(output).parent.mkdir(parents=True,exist_ok=True)
