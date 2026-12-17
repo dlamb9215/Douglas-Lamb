@@ -109,7 +109,8 @@ def load_team_stats(path="nba/team_stats.json", historical_path="nba/historical_
                               "opp_three_pa_rate","opp_fg3_pct"):
                     observed=summary.get(field)
                     if isinstance(observed,(int,float)) and 0 <= observed <= 1:
-                        updates[field]=(1-weight)*getattr(team,field)+weight*observed
+                        baseline=getattr(team,field)
+                        updates[field]=observed if baseline is None else (1-weight)*baseline+weight*observed
                 for field in ("pace_est","off_rating","def_rating"):
                     observed=summary.get(field)
                     if isinstance(observed,(int,float)):
