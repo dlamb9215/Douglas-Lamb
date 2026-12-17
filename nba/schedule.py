@@ -19,6 +19,37 @@ BASE = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard"
 ALIASES = {"GSW": "GS", "NOP": "NO", "NYK": "NY", "SAS": "SA", "UTA": "UTAH", "WAS": "WSH"}
 REVERSE = {v: k for k, v in ALIASES.items()}
 
+# Current NBA arena coordinates; great-circle distances are approximations,
+# not flight itineraries or actual miles traveled.
+ARENA_COORDS = {
+    "ATL": (33.7573, -84.3963), "BOS": (42.3662, -71.0621),
+    "BKN": (40.6826, -73.9754), "CHA": (35.2251, -80.8392),
+    "CHI": (41.8807, -87.6742), "CLE": (41.4965, -81.6882),
+    "DAL": (32.7905, -96.8104), "DEN": (39.7487, -105.0077),
+    "DET": (42.3411, -83.0552), "GS": (37.7680, -122.3877),
+    "HOU": (29.7508, -95.3621), "IND": (39.7640, -86.1555),
+    "LAC": (33.9438, -118.3422), "LAL": (34.0430, -118.2673),
+    "MEM": (35.1382, -90.0506), "MIA": (25.7814, -80.1870),
+    "MIL": (43.0451, -87.9172), "MIN": (44.9795, -93.2760),
+    "NO": (29.9490, -90.0821), "NY": (40.7505, -73.9934),
+    "ORL": (28.5392, -81.3839), "OKC": (35.4634, -97.5151),
+    "PHI": (39.9012, -75.1710), "POR": (45.5316, -122.6668),
+    "PHX": (33.4457, -112.0712), "SAC": (38.5802, -121.4997),
+    "SA": (29.4271, -98.4375), "TOR": (43.6435, -79.3791),
+    "UTAH": (40.7683, -111.9011), "WSH": (38.8981, -77.0209),
+}
+
+
+def _haversine_miles(origin, destination):
+    from math import asin, cos, radians, sin, sqrt
+    lat1, lon1 = map(radians, origin)
+    lat2, lon2 = map(radians, destination)
+    dlat, dlon = lat2 - lat1, lon2 - lon1
+    a = sin(dlat / 2) ** 2 + cos(lat1) * cos(lat2) * sin(dlon / 2) ** 2
+    return 3958.7613 * 2 * asin(sqrt(min(1.0, a)))
+
+
+
 def normalize_team(code: str) -> str:
     value = str(code).strip().upper()
     return ALIASES.get(value, value)
@@ -137,7 +168,7 @@ def build_context(home: str, away: str, game_date: date, lookback_days: int = 10
         "retrieved_at": datetime.now(timezone.utc).isoformat(),
         "warnings": [
             "ESPN scoreboard does not provide official injury/inactive status in this context.",
-            "Travel miles are not estimated because arena coordinates and travel itinerary are not verified.",
+            "Travel miles are approximate great-circle arena-to-arena distances, not flight itineraries or actual miles traveled.",
         ],
     }
     for side, code in (("home", home_code), ("away", away_code)):
@@ -150,6 +181,17 @@ def build_context(home: str, away: str, game_date: date, lookback_days: int = 10
             last = max(previous, key=lambda row: (row["date"], row["start_time"]))
             last_day = date.fromisoformat(last["date"])
             result[f"{side}_rest_days"] = max(0, (game_date - last_day).days - 1)
+            if not target.get("neutral_site") and not last.get("neutral_site"):
+                previous_venue_code = last["home"]["abbreviation"]
+                current_venue_code = target["home"]["abbreviation"]
+                previous_coords = ARENA_COORDS.get(previous_venue_code)
+                current_coords = ARENA_COORDS.get(current_venue_code)
+                if previous_coords and current_coords:
+                    result[f"{side}_travel_miles"] = round(_haversine_miles(previous_coords, current_coords), 1)
+                else:
+                    result["warnings"].append(f"Travel miles unavailable for {code}: arena coordinates missing.")
+            else:
+                result["warnings"].append(f"Travel miles unavailable for {code}: current or previous game is at a neutral site.")
         else:
             result["warnings"].append(f"No completed prior game found for {code} in the {lookback_days}-day lookback.")
     return result
