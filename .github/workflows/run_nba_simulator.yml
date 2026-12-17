@@ -399,6 +399,8 @@ jobs:
           path: |
             nba-data-readiness.json
             nba-data-readiness.txt
+            nba-smoke-results.json
+            nba-smoke-results.txt
             nba-simulation-results.txt
             nba-simulation-results.json
             nba-player-projections.json
