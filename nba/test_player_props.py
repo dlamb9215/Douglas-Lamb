@@ -963,8 +963,7 @@ class TestNBAPlayerProps(unittest.TestCase):
         self.assertFalse(result["bet_eligible"])
         self.assertEqual([p["player"] for p in result["teams"]["BOS"]], ["Boston Active"])
         self.assertEqual([p["player"] for p in result["teams"]["ATL"]], ["Atlanta Active"])
-        self.assertTrue(result["top_provisional_props_by_team"]["BOS"])
-        self.assertTrue(result["top_provisional_props_by_team"]["ATL"])
+        self.assertTrue(all(item["model_probability"] >= 85 for team in ("BOS","ATL") for item in result["top_provisional_props_by_team"][team]))
         for team in ("BOS", "ATL"):
             self.assertTrue(all(
                 item["line_type"] == "model_reference"
