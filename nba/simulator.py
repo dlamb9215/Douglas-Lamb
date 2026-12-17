@@ -148,6 +148,35 @@ def load_team_stats(path="nba/team_stats.json", historical_path="nba/historical_
     data["historical_features"]=history_status
     return teams,data
 
+def _team_profile(team):
+    """Return a transparent team-vs-team analytics snapshot; None stays unknown."""
+    percent_fields=("efg_pct","tov_pct","orb_pct","ft_rate","opp_efg_pct","opp_tov_pct",
+                    "opp_orb_pct","opp_ft_rate","three_pa_rate","fg3_pct",
+                    "opp_three_pa_rate","opp_fg3_pct")
+    profile={
+        "abbreviation":team.abbreviation,"name":team.name,"games_played":team.games_played,
+        "pace":team.pace,"off_rating":team.off_rating,"def_rating":team.def_rating,
+        "recent_pace":team.recent_pace,"recent_off_rating":team.recent_off_rating,
+        "recent_def_rating":team.recent_def_rating,"home_off_rating":team.home_off_rating,
+        "home_def_rating":team.home_def_rating,"road_off_rating":team.road_off_rating,
+        "road_def_rating":team.road_def_rating,"score_sd":team.score_sd,
+    }
+    profile.update({field:(getattr(team,field)*100 if getattr(team,field) is not None else None)
+                    for field in percent_fields})
+    return profile
+
+
+def team_comparison(home, away):
+    """Expose source-backed team metrics without inventing unavailable rankings."""
+    return {
+        "home":_team_profile(home),
+        "away":_team_profile(away),
+        "units":{"ratings":"points per 100 possessions","pace":"possessions per 48 minutes",
+                 "percentages":"percentage points","score_sd":"team points standard deviation"},
+        "note":"Unavailable metrics remain null; this is a descriptive matchup comparison, not a ranking or betting edge by itself."
+    }
+
+
 def _shot_profile_adjustment(t,o):
     offense_pct=t.fg3_pct if t.fg3_pct is not None else .36
     defense_pct=o.opp_fg3_pct if o.opp_fg3_pct is not None else .36
@@ -363,6 +392,7 @@ def main():
     teams,meta=load_team_stats(a.data)
     if a.home.upper() not in teams or a.away.upper() not in teams: ap.error("Team abbreviation missing from NBA data")
     h,w=teams[a.home.upper()],teams[a.away.upper()]; odds_context=None
+    matchup_team_comparison=team_comparison(h,w)
     if a.auto_odds:
         odds_context=_optional_matchup_odds(h.name,w.name)
         if odds_context.get("status") == "unavailable":
@@ -580,6 +610,17 @@ def main():
     print(f"First-half moneyline: {h.name} {f['home_win']:.2f}% (95% CI {f['home_win_ci'][0]:.2f}-{f['home_win_ci'][1]:.2f}%) | {w.name} {f['away_win']:.2f}% (95% CI {f['away_win_ci'][0]:.2f}-{f['away_win_ci'][1]:.2f}%) | tie {f['tie']:.2f}%")
     if a.spread is not None: print(f"First-half spread cover: home {f['home_cover']:.2f}% | away {f['away_cover']:.2f}% | push {f['spread_push']:.2f}%")
     if a.total is not None: print(f"First-half total: over {f['over']:.2f}% | under {f['under']:.2f}% | push {f['total_push']:.2f}%")
+    print(f"\nTEAM COMPARISON: {h.name} vs {w.name}")
+    for field,label in (("pace","Pace"),("off_rating","Offensive rating"),("def_rating","Defensive rating"),
+                        ("efg_pct","eFG%"),("tov_pct","Turnover%"),("orb_pct","Offensive rebound%"),
+                        ("ft_rate","Free-throw rate"),("three_pa_rate","3PA rate"),("fg3_pct","3P%"),
+                        ("opp_efg_pct","Opponent eFG%"),("opp_tov_pct","Opponent turnover%"),
+                        ("opp_orb_pct","Opponent ORB% allowed"),("opp_ft_rate","Opponent FT rate")):
+        home_value=matchup_team_comparison["home"].get(field)
+        away_value=matchup_team_comparison["away"].get(field)
+        if home_value is not None and away_value is not None:
+            suffix="%" if field.endswith("_pct") or field.endswith("_rate") else ""
+            print(f"{label}: {h.abbreviation} {home_value:.1f}{suffix} | {w.abbreviation} {away_value:.1f}{suffix}")
     print(f"\nDATA: {meta.get('season','unknown')} | updated {meta.get('updated_at','unknown')}")
     historical_status=meta.get("historical_features",{})
     if historical_status.get("status") == "applied":
@@ -589,6 +630,6 @@ def main():
     print("Injury adjustment is manual unless an independently verified report is supplied.")
     print("Model status: estimates require out-of-sample backtesting before being treated as betting edges.")
     if a.json_output:
-        payload={"historical_context":historical_context,"home_team":h.abbreviation,"away_team":w.abbreviation,"game_date":a.game_date or (schedule_context or {}).get("event",{}).get("date",""),"season":meta.get("season"),"data_updated_at":meta.get("updated_at"),"spread_line":a.spread,"total_line":a.total,"home_rest":kwargs["home_rest"],"away_rest":kwargs["away_rest"],"home_travel_miles":kwargs["home_travel"],"away_travel_miles":kwargs["away_travel"],"home_injury_points":a.home_injury_points,"away_injury_points":a.away_injury_points,"schedule_context":schedule_context,"injury_context":injury_context,"odds_context":odds_context,"moneyline_pick":ml_pick,"home_ml_odds":a.home_ml_odds,"away_ml_odds":a.away_ml_odds,"spread_odds":a.spread_odds,"total_odds":a.total_odds,"home_spread_odds":home_spread_price,"away_spread_odds":away_spread_price,"over_odds":over_price,"under_odds":under_price,"result":r,"shared_betting_engine":shared_decisions,"availability_confirmed":availability_confirmed,"availability_reason":availability_reason,"data_ready":data_ready,"calibration_ready":calibration_ready}
+        payload={"team_comparison":matchup_team_comparison,"historical_context":historical_context,"home_team":h.abbreviation,"away_team":w.abbreviation,"game_date":a.game_date or (schedule_context or {}).get("event",{}).get("date",""),"season":meta.get("season"),"data_updated_at":meta.get("updated_at"),"spread_line":a.spread,"total_line":a.total,"home_rest":kwargs["home_rest"],"away_rest":kwargs["away_rest"],"home_travel_miles":kwargs["home_travel"],"away_travel_miles":kwargs["away_travel"],"home_injury_points":a.home_injury_points,"away_injury_points":a.away_injury_points,"schedule_context":schedule_context,"injury_context":injury_context,"odds_context":odds_context,"moneyline_pick":ml_pick,"home_ml_odds":a.home_ml_odds,"away_ml_odds":a.away_ml_odds,"spread_odds":a.spread_odds,"total_odds":a.total_odds,"home_spread_odds":home_spread_price,"away_spread_odds":away_spread_price,"over_odds":over_price,"under_odds":under_price,"result":r,"shared_betting_engine":shared_decisions,"availability_confirmed":availability_confirmed,"availability_reason":availability_reason,"data_ready":data_ready,"calibration_ready":calibration_ready}
         Path(a.json_output).write_text(json.dumps(payload,indent=2)+"\n",encoding="utf-8")
 if __name__=="__main__": main()
