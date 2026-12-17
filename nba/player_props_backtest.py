@@ -62,16 +62,49 @@ def evaluate(path):
                 continue  # pushes are excluded from binary over/under calibration
             item = {"player": row["player"], "projection": projection, "actual": actual,
                     "line": line, "probability": probability / 100,
-                    "over": 1 if actual > line else 0}
+                    "over": 1 if actual > line else 0,
+                    "game_start_time": game_start_time if forecasted_at and game_start_time else "",
+                    "event_id": (row.get("event_id") or "").strip()}
             groups[stat].append(item)
     if not groups:
         raise ValueError("No non-push player prop rows found")
     report = {"total_rows": sum(map(len, groups.values())), "postgame_rows_excluded": postgame_excluded,
               "by_stat": {}, "calibration_ready": False,
-              "calibration_note": "Sample counts alone do not authorize betting; require chronological holdout, market comparison and manual review."}
+              "calibration_note": "Sample counts alone do not authorize betting; require chronological holdout, market comparison, independent review and documented approval."}
     for stat, items in sorted(groups.items()):
         probs = [min(.999999, max(.000001, x["probability"])) for x in items]
         outcomes = [x["over"] for x in items]
+        # Event-level chronological holdout: all players from one game stay
+        # together. Without event timestamps, no out-of-sample claim is made.
+        timed = all(x["game_start_time"] for x in items)
+        event_keys = sorted({
+            (x["game_start_time"], x["event_id"] or x["game_start_time"])
+            for x in items
+        }) if timed else []
+        development, holdout = [], []
+        if len(event_keys) >= 2:
+            split_at = min(len(event_keys) - 1, max(1, int(len(event_keys) * 0.70)))
+            development_keys = set(event_keys[:split_at])
+            for item in items:
+                key = (item["game_start_time"], item["event_id"] or item["game_start_time"])
+                (development if key in development_keys else holdout).append(item)
+        holdout_probs = [min(.999999, max(.000001, x["probability"])) for x in holdout]
+        holdout_outcomes = [x["over"] for x in holdout]
+        chronological_holdout = {
+            "available": bool(holdout),
+            "method": "chronological event-level 70/30 split; newest events held out",
+            "development_events": len({(x["game_start_time"], x["event_id"] or x["game_start_time"]) for x in development}),
+            "holdout_events": len({(x["game_start_time"], x["event_id"] or x["game_start_time"]) for x in holdout}),
+            "bets": len(holdout),
+            "minimum_sample_for_review": 200,
+            "sample_sufficient_for_review": len(holdout) >= 200,
+            "projection_mae": mean([abs(x["projection"] - x["actual"]) for x in holdout]) if holdout else None,
+            "over_brier": mean([(p-y)**2 for p, y in zip(holdout_probs, holdout_outcomes)]) if holdout else None,
+            "over_log_loss": mean([-(y*math.log(p)+(1-y)*math.log(1-p))
+                                   for p, y in zip(holdout_probs, holdout_outcomes)]) if holdout else None,
+            "over_hit_rate_pct": mean(holdout_outcomes) * 100 if holdout else None,
+            "mean_predicted_over_pct": mean(holdout_probs) * 100 if holdout else None,
+        }
         report["by_stat"][stat] = {
             "bets": len(items),
             "minimum_sample_for_review": 200,
@@ -82,6 +115,7 @@ def evaluate(path):
                                    for p, y in zip(probs, outcomes)]),
             "over_hit_rate_pct": mean(outcomes) * 100,
             "mean_predicted_over_pct": mean([p for p in probs]) * 100,
+            "chronological_holdout": chronological_holdout,
             "calibration": [
                 {"bucket": f"{low}-{low+10}%", "count": sum(low/100 <= p < (low+10)/100 for p in probs),
                  "predicted_pct": mean([p for p in probs if low/100 <= p < (low+10)/100]) * 100,
