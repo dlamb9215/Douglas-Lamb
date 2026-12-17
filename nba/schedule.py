@@ -2,7 +2,7 @@
 
 ESPN's site scoreboard is an undocumented public feed, not an official supported API.
 Use low request volume, short timeouts and explicit source/timestamp metadata.
-No injury status or travel distance is inferred by this module.
+No injury status is inferred. Arena travel is an approximate great-circle distance, not a flight itinerary.
 """
 from __future__ import annotations
 
