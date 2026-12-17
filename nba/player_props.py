@@ -818,7 +818,7 @@ def _prop_edge(model_probability, chosen_odds, over_odds, under_odds):
             "ev_per_100": p * profit - (1 - p) * 100}
 
 
-def select_best_two_props(teams):
+def select_best_two_props(teams, limit_per_team=2):
     selected = {}
     for team, players in teams.items():
         candidates = []
@@ -869,7 +869,7 @@ def select_best_two_props(teams):
         candidates.sort(key=lambda row: (
             row["edge_percentage_points"] if row["edge_percentage_points"] is not None else -999,
             row["model_probability"]), reverse=True)
-        selected[team] = candidates[:2]
+        selected[team] = candidates[:max(0, int(limit_per_team))]
     return selected
 
 
@@ -1126,8 +1126,9 @@ def build_matchup_player_projections(home: str, away: str, game_date: date, seas
         "confirmed_lineup_timestamp": confirmed_lineups.get("confirmed_at"),
         "retrieved_at": datetime.now(timezone.utc).isoformat(),
         "teams": teams,
-        "best_two_props_by_team": select_best_two_props(teams),
-        "prop_ranking_note": "Ranks at most two props per team. No-vig edge and EV require both over and under prices from a verified market; otherwise ranking is model-probability-only.",
+        "best_two_props_by_team": select_best_two_props(teams, limit_per_team=2),
+        "best_four_props_by_team": select_best_two_props(teams, limit_per_team=4),
+        "prop_ranking_note": "Top four confirmed-lineup props per team require 85–95% model probability; no-vig edge and EV require both over and under prices from a verified market. All remain blocked from betting until calibration approval.",
         "warnings": warnings,
         "limitations": [
             "Only players explicitly present in the supplied confirmed lineup/minutes file are projected.",
@@ -1485,7 +1486,7 @@ def render_prop_summary(result: dict[str, Any]) -> str:
         ])
     teams = result.get("teams") or {}
     watchlists = result.get("top_provisional_props_by_team") or result.get("provisional_prop_watchlist_by_team") or {}
-    confirmed = result.get("best_two_props_by_team") or {}
+    confirmed = result.get("best_four_props_by_team") or result.get("best_two_props_by_team") or {}
     for team in (result.get("away"), result.get("home")):
         if not team:
             continue
