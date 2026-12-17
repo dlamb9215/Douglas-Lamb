@@ -584,10 +584,10 @@ class TestNBAPlayerProps(unittest.TestCase):
                     },
                 },
             )
-        self.assertEqual(result["mode"], "provisional_projection_only")
+        self.assertEqual(result["mode"], "withheld_invalid_injury_roster")
         self.assertEqual(result["teams"], {"ATL": [], "BOS": []})
         self.assertFalse(result["bet_eligible"])
-        self.assertTrue(any("failed NBA-roster validation" in warning for warning in result["warnings"]))
+        self.assertTrue(any("failed current-team roster validation" in warning for warning in result["warnings"]))
 
     def test_provisional_props_mark_availability_unknown_when_official_team_report_not_submitted(self):
         from unittest.mock import patch
