@@ -1,7 +1,6 @@
 """Out-of-sample evaluation for archived NBA player-prop projections.
 
-CSV columns: player, stat, projection, actual, line, over_probability.
-Optional: closing_line. Probabilities are percentages (0-100).
+CSV columns: player, stat, projection, actual, line, over_probability, with optional forecasted_at, game_start_time and event_id for chronological holdout. Probabilities are percentages (0-100).
 """
 import argparse
 import csv
