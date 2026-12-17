@@ -72,7 +72,7 @@ def run(team_csv="nba/data/historical_team_games.csv",
             prior_venue=venue_history[team][side] if side else []
             if side and len(prior_all)>=min_history and len(prior_venue)>=min_history:
                 all_mean=mean(x["points_for"] for x in prior_all[-10:])
-                venue_mean=mean(prior_venue[-10:])
+                venue_mean=mean(x["points_for"] for x in prior_venue[-10:])
                 venue_prediction=.70*venue_mean+.30*all_mean
                 venue_pairs.append((float(r["points_for"]),venue_prediction))
                 venue_baseline_pairs.append((float(r["points_for"]),all_mean))
