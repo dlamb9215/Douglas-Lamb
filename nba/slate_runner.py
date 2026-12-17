@@ -76,10 +76,12 @@ def _game_result(home: str, away: str, payload: dict[str, Any]) -> dict[str, Any
 
 def run_slate(game_date: date, output_dir: Path, trials: int = 1_000_000,
               max_trials: int = 5_000_000, prop_trials: int = 100_000,
-              expected_games: int = 13) -> dict[str, Any]:
+              expected_games: int = 0) -> dict[str, Any]:
     events = fetch_scoreboard(game_date)
     games = [row for event in events if (row := _event_row(event, game_date))]
-    if len(games) != expected_games:
+    if not games:
+        raise RuntimeError(f"ESPN scoreboard returned no NBA games for {game_date}; refusing to publish an empty slate.")
+    if expected_games > 0 and len(games) != expected_games:
         raise RuntimeError(
             f"ESPN scoreboard returned {len(games)} games for {game_date}; "
             f"expected {expected_games}. Refusing to silently publish an incomplete slate."
@@ -195,7 +197,7 @@ def run_slate(game_date: date, output_dir: Path, trials: int = 1_000_000,
         "date": game_date.isoformat(),
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "schedule_source": "ESPN public NBA scoreboard",
-        "expected_games": expected_games,
+        "expected_games": expected_games if expected_games > 0 else len(games),
         "games_found": len(games),
         "games_completed": sum(row.get("status") == "completed" for row in results),
         "games_failed": len(failures),
@@ -305,9 +307,9 @@ def main() -> None:
     parser.add_argument("--trials", type=int, default=1_000_000)
     parser.add_argument("--max-trials", type=int, default=5_000_000)
     parser.add_argument("--prop-trials", type=int, default=100_000)
-    parser.add_argument("--expected-games", type=int, default=13)
+    parser.add_argument("--expected-games", type=int, default=0, help="Optional exact game count; 0 discovers the full scheduled slate.")
     args = parser.parse_args()
-    if args.trials < 1 or args.max_trials < args.trials or args.prop_trials < 1:
+    if args.trials < 1 or args.max_trials < args.trials or args.prop_trials < 1 or args.expected_games < 0:
         parser.error("Trial counts are invalid.")
     result = run_slate(
         date.fromisoformat(args.date), Path(args.output_dir),
