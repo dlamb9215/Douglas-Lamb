@@ -266,7 +266,7 @@ class TestNBAPlayerProps(unittest.TestCase):
 
     def test_parse_gamelog_from_espn_v3_shape(self):
         payload = {
-            "labels": ["MIN", "FG", "3PT", "FT", "REB", "AST", "STL", "BLK", "PTS"],
+            "labels": ["MIN", "FG", "3PT", "FT", "REB", "AST", "STL", "BLK", "PTS", "FGA", "FTA", "TO"],
             "events": {
                 "1": {"gameDate": "2026-11-01T00:00Z", "opponent": {"abbreviation": "NYK"}},
                 "2": {"gameDate": "2026-11-03T00:00Z", "opponent": {"abbreviation": "MIA"}},
@@ -274,7 +274,7 @@ class TestNBAPlayerProps(unittest.TestCase):
             "seasonTypes": [{
                 "displayName": "2026-27 Regular Season",
                 "categories": [{"events": [
-                    {"eventId": "1", "stats": ["34", "10-20", "2-5", "4-4", "8", "6", "1", "0", "26"]},
+                    {"eventId": "1", "stats": ["34", "10-20", "2-5", "4-4", "8", "6", "1", "0", "26", "20", "4", "3"]},
                     {"eventId": "2", "stats": ["DNP", "--", "--", "--", "--", "--", "--", "--", "--"]},
                 ]}],
             }],
@@ -288,6 +288,9 @@ class TestNBAPlayerProps(unittest.TestCase):
         self.assertEqual(rows[0]["threes"], 2)
         self.assertEqual(rows[0]["steals"], 1)
         self.assertEqual(rows[0]["blocks"], 0)
+        self.assertEqual(rows[0]["fga"], 20)
+        self.assertEqual(rows[0]["fta"], 4)
+        self.assertEqual(rows[0]["turnovers"], 3)
 
     def test_projector_includes_questionable_but_excludes_out_players(self):
         player = {"id": "1", "name": "Test Player", "position": "G"}
@@ -314,6 +317,12 @@ class TestNBAPlayerProps(unittest.TestCase):
         self.assertIn("steals", result["projections"])
         self.assertIn("blocks", result["projections"])
         self.assertIn("blocks_steals", result["projections"])
+        self.assertIn("turnovers", result["projections"])
+        self.assertIn("points_rebounds", result["projections"])
+        self.assertIn("points_assists", result["projections"])
+        self.assertIn("rebounds_assists", result["projections"])
+        self.assertIn("double_double", result["projections"])
+        self.assertIn("triple_double", result["projections"])
         self.assertIsNotNone(result["projections"]["threes"]["over_probability"])
         self.assertIsNotNone(result["projections"]["points"]["over_probability"])
         self.assertGreater(result["projected_minutes"], 0)
