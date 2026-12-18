@@ -47,7 +47,7 @@ class TestNBASlateRunner(unittest.TestCase):
             "NYK": [],
         }
         best, qualified = _rank_research_props(teams)
-        self.assertEqual(len(best["BOS"]), 2)
+        self.assertEqual(len(best["BOS"]), 4)
         self.assertEqual(best["BOS"][0]["stat"], "REBOUNDS")
         self.assertTrue(best["BOS"][0]["clears_85_percent"])
         self.assertEqual(best["BOS"][1]["line_type"], "model_reference")
