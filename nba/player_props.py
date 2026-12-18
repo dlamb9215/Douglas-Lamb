@@ -1129,6 +1129,13 @@ def build_matchup_player_projections(home: str, away: str, game_date: date, seas
             teams[team_code] = []
             continue
         for player in roster:
+            player_team_code = ALIASES.get(str(player.get("team_code") or "").upper(),
+                                           str(player.get("team_code") or "").upper())
+            if player_team_code and player_team_code != team_code:
+                warnings.append(
+                    f"Skipped {player.get('name', 'unknown')} from {team_code}: roster entry is explicitly tagged {player_team_code}."
+                )
+                continue
             if _player_name_key(player.get("name", "")) in EXCLUDED_PLAYER_NAMES:
                 warnings.append(f"Excluded {player.get('name')} ({team_code}) by explicit simulator exclusion.")
                 continue
@@ -1428,6 +1435,14 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
                 projected_rotation_minutes_sd=rotation_sd,
             )
             if projection:
+                projection["team_code"] = team_code
+                projection["roster_identity"] = (
+                    "verified team-tagged roster entry"
+                    if ALIASES.get(str(player.get("team_code") or "").upper(),
+                                   str(player.get("team_code") or "").upper()) == team_code
+                    else "team code absent from mocked/provider roster entry"
+                )
+                projection["roster_source"] = player.get("roster_source", "unspecified roster source")
                 recent_games = games[-10:]
                 start_data_available = any(game.get("start_status_available") for game in recent_games)
                 projection["recent_starts"] = sum(bool(game.get("started")) for game in recent_games) if start_data_available else None
