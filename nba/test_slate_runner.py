@@ -4,7 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from nba.slate_runner import _game_result, run_slate
+from nba.slate_runner import _game_result, _rank_research_props, run_slate
 
 
 class TestNBASlateRunner(unittest.TestCase):
@@ -35,6 +35,24 @@ class TestNBASlateRunner(unittest.TestCase):
         self.assertEqual(result["team_comparison"]["home"]["off_rating"],115)
         self.assertEqual(result["away_travel_miles"],187.5)
 
+    def test_ranks_best_available_props_and_separates_85_percent_screen(self):
+        teams = {
+            "BOS": [{
+                "player": "Example Player", "projected_minutes": 34, "availability": "unconfirmed",
+                "projections": {
+                    "points": {"mean": 24.2, "line": None, "probability_line": 24.5, "probability_line_type": "model_reference", "over_probability": 82.0, "under_probability": 17.0, "market": {}},
+                    "rebounds": {"mean": 9.1, "line": 8.5, "probability_line": 8.5, "probability_line_type": "sportsbook", "over_probability": 87.0, "under_probability": 12.0, "market": {"over_odds": -110, "under_odds": -110, "book": "TestBook"}},
+                },
+            }],
+            "NYK": [],
+        }
+        best, qualified = _rank_research_props(teams)
+        self.assertEqual(len(best["BOS"]), 2)
+        self.assertEqual(best["BOS"][0]["stat"], "REBOUNDS")
+        self.assertTrue(best["BOS"][0]["clears_85_percent"])
+        self.assertEqual(best["BOS"][1]["line_type"], "model_reference")
+        self.assertEqual(len(qualified["BOS"]), 1)
+        self.assertEqual(best["NYK"], [])
     def test_refuses_to_publish_incomplete_slate(self):
         with TemporaryDirectory() as tmp:
             fake_events = [{"id": str(i)} for i in range(12)]
