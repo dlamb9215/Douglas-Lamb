@@ -1613,6 +1613,13 @@ def render_prop_summary(result: dict[str, Any]) -> str:
                 lines.append(f"    Usage-volume proxy: season {usage_proxy:.1f}/36 | recent 5 {recent_text}/36 | change {change_text} (not official usage%)")
             for stat in ("points", "rebounds", "assists", "threes", "steals", "blocks", "turnovers", "points_rebounds", "points_assists", "rebounds_assists", "blocks_steals", "pra", "double_double", "triple_double"):
                 projection = stats.get(stat) or {}
+                if projection.get("probability_line_type") == "model_event_probability":
+                    event_probability = projection.get("over_probability")
+                    if isinstance(event_probability, (int, float)):
+                        lines.append(f"    {stat.upper()} EVENT PROBABILITY: {event_probability:.1f}% (model estimate; no sportsbook line)")
+                    else:
+                        lines.append(f"    {stat.upper()} EVENT PROBABILITY: unavailable")
+                    continue
                 probability_line = projection.get("probability_line")
                 over_probability = projection.get("over_probability")
                 under_probability = projection.get("under_probability")
