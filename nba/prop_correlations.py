@@ -141,9 +141,7 @@ def main() -> None:
     result = build_correlations(payload, args.history, args.min_shared_games, args.limit)
     payload["prop_correlations"] = result
     path.write_text(json.dumps(payload, indent=2) + "\\n", encoding="utf-8")
-    print(json.dumps({"status": result["status"], "candidates": len(result["candidates"]),
-                      "candidates_with_history": result["candidates_with_history"],
-                      "warning": result["warning"]}, indent=2))
+    print(json.dumps(result, indent=2))
 
 
 if __name__ == "__main__":
