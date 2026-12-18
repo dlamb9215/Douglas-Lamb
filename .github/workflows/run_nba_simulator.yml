@@ -115,7 +115,7 @@ jobs:
           print("NBA SMOKE TEST PASSED: CHA home vs LAC away; 100,000+ trials; output identity and probability ranges verified.")
           PY
       - name: Run full NBA slate
-        if: (github.event_name == 'workflow_dispatch' && inputs.run_all_games == true) || github.event_name == 'schedule' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+        if: (github.event_name == 'workflow_dispatch' && inputs.run_all_games == true) || github.event_name == 'schedule'
         timeout-minutes: 85
         env:
           GAME_DATE: ${{ inputs.game_date || '' }}
