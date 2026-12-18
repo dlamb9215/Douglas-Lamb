@@ -24,6 +24,13 @@ STAT_MAP = {
     "steals": "steals",
     "blocks": "blocks",
     "blocks+steals": "blocks_steals",
+    "turnovers": "turnovers",
+    "points+rebounds": "points_rebounds",
+    "points_rebounds": "points_rebounds",
+    "points+assists": "points_assists",
+    "points_assists": "points_assists",
+    "rebounds+assists": "rebounds_assists",
+    "rebounds_assists": "rebounds_assists",
 }
 TEAM_ALIASES = {
     "GSW": "GS", "NOP": "NO", "NYK": "NY", "SAS": "SA",
@@ -50,7 +57,7 @@ def _event_team_code(team: dict[str, Any]) -> str:
 def fetch_player_prop_lines(home: str, away: str, game_date: date, api_key: str,
                             bookmaker: str = "draftkings", timeout: int = 25
                             ) -> tuple[dict[str, dict[str, dict[str, Any]]], dict[str, Any]]:
-    """Return player-name keyed points/rebounds/assists/PRA main lines and provenance."""
+    """Return team-qualified two-sided main lines for all supported NBA player stat and combo markets."""
     key = (api_key or "").strip()
     book = (bookmaker or "draftkings").strip().casefold()
     if not key:
