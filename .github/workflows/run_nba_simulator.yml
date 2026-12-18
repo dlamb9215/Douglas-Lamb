@@ -396,6 +396,16 @@ jobs:
               echo "No player-prop report was produced. Check the player-prop workflow step and its data-readiness warnings."
             fi
           } >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo ""
+            echo "## Empirical Player-Prop Correlations (Research Only)"
+            echo ""
+            if [ -s nba-player-prop-correlations.txt ]; then
+              cat nba-player-prop-correlations.txt
+            else
+              echo "No correlation report generated; historical shared-game data may be insufficient."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload NBA results artifact
         id: upload_results
@@ -414,6 +424,7 @@ jobs:
             nba-simulation-results.json
             nba-player-projections.json
             nba-player-projections.txt
+            nba-player-prop-correlations.txt
             player-prop-readiness.txt
             nba/historical_edges.json
             nba/historical_backtest.json
