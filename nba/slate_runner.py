@@ -136,30 +136,31 @@ def _rank_research_props(
                 source = str(market.get("source") or "").strip()
                 if not book or not source:
                     continue
-                for side, probability, odds in (
-                    ("OVER", over_p, over_odds), ("UNDER", under_p, under_odds)
-                ):
-                    if probability <= 0 or probability >= 100:
-                        continue
-                    candidates.append({
-                        "team": team,
-                        "player": player.get("player"),
-                        "stat": str(stat).upper(),
-                        "side": side,
-                        "line": line,
-                        "line_type": "sportsbook",
-                        "model_probability": probability,
-                        "projected_value": projection.get("mean"),
-                        "odds": odds,
-                        "book": book,
-                        "market_source": source,
-                        "quoted_at": quote_time.isoformat(),
-                        "quote_age_hours": round(max(0.0, quote_age_hours), 2),
-                        "projected_minutes": player.get("projected_minutes"),
-                        "availability": player.get("availability", "unconfirmed"),
-                        "bet_eligible": False,
-                        "clears_85_percent": probability >= 85.0,
-                    })
+                side, probability, odds = (
+                    ("OVER", over_p, over_odds) if over_p >= under_p
+                    else ("UNDER", under_p, under_odds)
+                )
+                if probability <= 0 or probability >= 100:
+                    continue
+                candidates.append({
+                    "team": team,
+                    "player": player.get("player"),
+                    "stat": str(stat).upper(),
+                    "side": side,
+                    "line": line,
+                    "line_type": "sportsbook",
+                    "model_probability": probability,
+                    "projected_value": projection.get("mean"),
+                    "odds": odds,
+                    "book": book,
+                    "market_source": source,
+                    "quoted_at": quote_time.isoformat(),
+                    "quote_age_hours": round(max(0.0, quote_age_hours), 2),
+                    "projected_minutes": player.get("projected_minutes"),
+                    "availability": player.get("availability", "unconfirmed"),
+                    "bet_eligible": False,
+                    "clears_85_percent": probability >= 85.0,
+                })
         candidates.sort(key=lambda row: (
             row["model_probability"] >= 85.0,
             row["model_probability"],
