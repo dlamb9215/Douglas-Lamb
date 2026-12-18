@@ -102,6 +102,10 @@ class TestSportsGameOddsPlayerProps(unittest.TestCase):
         self.assertEqual(STAT_MAP["steals"], "steals")
         self.assertEqual(STAT_MAP["blocks"], "blocks")
         self.assertEqual(STAT_MAP["blocks+steals"], "blocks_steals")
+        self.assertEqual(STAT_MAP["turnovers"], "turnovers")
+        self.assertEqual(STAT_MAP["points+rebounds"], "points_rebounds")
+        self.assertEqual(STAT_MAP["points+assists"], "points_assists")
+        self.assertEqual(STAT_MAP["rebounds+assists"], "rebounds_assists")
 
     def test_missing_api_key_returns_explicit_not_configured_status(self):
         lines, metadata = fetch_player_prop_lines("IND", "MIA", date(2026, 12, 7), "")
