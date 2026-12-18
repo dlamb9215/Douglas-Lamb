@@ -214,6 +214,23 @@ def run_slate(game_date: date, output_dir: Path, trials: int = 1_000_000,
             except (OSError, ValueError, json.JSONDecodeError):
                 prop_payload = {}
             projection_teams = prop_payload.get("teams") or {}
+            prop_projection_count = sum(
+                1 for team_players in projection_teams.values()
+                if isinstance(team_players, list)
+                for player in team_players
+                if isinstance(player, dict) and isinstance(player.get("projections"), dict)
+                and player.get("projections")
+            )
+            prop_pipeline_ok = prop_code == 0 and prop_projection_count > 0
+            prop_error_message = None
+            if not prop_pipeline_ok:
+                warnings = prop_payload.get("warnings") or []
+                prop_error_message = (
+                    prop_err[-1200:] if prop_code
+                    else "; ".join(str(value) for value in warnings[:4])
+                    or "Player-prop command returned no usable player projection records."
+                )
+                (folder / "player-prop-error.txt").write_text(prop_error_message, encoding="utf-8")
             top_props, qualified_props = _rank_research_props(
                 {team: projection_teams.get(team, []) for team in (away, home)},
                 limit_per_team=4,
@@ -232,8 +249,9 @@ def run_slate(game_date: date, output_dir: Path, trials: int = 1_000_000,
                 "status": "completed",
                 "readiness": readiness.get("overall_status"),
                 "readiness_warnings": readiness.get("warnings", []),
-                "player_props_status": "generated" if prop_code == 0 else "failed",
-                "player_props_error": prop_err[-1200:] if prop_code else None,
+                "player_props_status": "generated" if prop_pipeline_ok else "failed",
+                "player_projection_count": prop_projection_count,
+                "player_props_error": prop_error_message,
                 "result_file": f"{slug}/nba-simulation-results.json",
                 "props_file": f"{slug}/nba-player-projections.json",
             })
