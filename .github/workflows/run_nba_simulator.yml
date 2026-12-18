@@ -167,7 +167,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && inputs.run_all_games != true
         env:
           HOME_TEAM: ${{ inputs.home || 'BOS' }}
-          AWAY_TEAM: ${{ inputs.away || 'WAS' }}
+          AWAY_TEAM: ${{ inputs.away || 'OKC' }}
           SPREAD: ${{ inputs.spread || '' }}
           TOTAL: ${{ inputs.total || '' }}
           TRIALS: ${{ inputs.trials || '1000000' }}
@@ -293,7 +293,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && inputs.run_all_games != true && steps.verify_matchup.outcome == 'success'
         env:
           HOME_TEAM: ${{ inputs.run_all_games == true && 'ALL' || inputs.home || 'CHA' }}
-          AWAY_TEAM: ${{ inputs.run_all_games == true && 'NBA' || inputs.away || 'LAC' }}
+          AWAY_TEAM: ${{ inputs.run_all_games == true && 'NBA' || inputs.away || 'OKC' }}
           GAME_DATE: ${{ inputs.game_date || '' }}
           TRIALS: ${{ inputs.trials || '1000000' }}
           SPORTSGAMEODDS_API_KEY: ${{ secrets.SPORTSGAMEODDS_API_KEY }}
