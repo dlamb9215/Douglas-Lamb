@@ -78,6 +78,68 @@ def _game_result(home: str, away: str, payload: dict[str, Any]) -> dict[str, Any
     }
 
 
+def _rank_research_props(teams: dict[str, list[dict[str, Any]]], limit_per_team: int = 4) -> tuple[dict[str, list[dict[str, Any]]], dict[str, list[dict[str, Any]]]]:
+    """Return best available research candidates and the subset clearing 85%.
+
+    Candidate rows preserve whether the comparison uses a verified sportsbook
+    line or a model-reference threshold. These are never promoted to bet-eligible.
+    """
+    ranked: dict[str, list[dict[str, Any]]] = {}
+    qualified: dict[str, list[dict[str, Any]]] = {}
+    for team, players in teams.items():
+        candidates: list[dict[str, Any]] = []
+        for player in players if isinstance(players, list) else []:
+            if not isinstance(player, dict):
+                continue
+            for stat, projection in (player.get("projections") or {}).items():
+                if not isinstance(projection, dict):
+                    continue
+                line = projection.get("line")
+                line_type = projection.get("probability_line_type") or (
+                    "sportsbook" if line is not None else "model_reference"
+                )
+                if line is None:
+                    line = projection.get("probability_line")
+                try:
+                    line = float(line)
+                    over_p = float(projection.get("over_probability"))
+                    under_p = float(projection.get("under_probability"))
+                except (TypeError, ValueError):
+                    continue
+                if line < 0 or not (0 <= over_p <= 100 and 0 <= under_p <= 100):
+                    continue
+                market = projection.get("market") or {}
+                for side, probability, odds_key in (
+                    ("OVER", over_p, "over_odds"), ("UNDER", under_p, "under_odds")
+                ):
+                    if probability <= 0 or probability >= 100:
+                        continue
+                    candidates.append({
+                        "team": team,
+                        "player": player.get("player"),
+                        "stat": str(stat).upper(),
+                        "side": side,
+                        "line": line,
+                        "line_type": line_type,
+                        "model_probability": probability,
+                        "projected_value": projection.get("mean"),
+                        "odds": market.get(odds_key),
+                        "book": market.get("book") or market.get("source"),
+                        "projected_minutes": player.get("projected_minutes"),
+                        "availability": player.get("availability", "unconfirmed"),
+                        "bet_eligible": False,
+                        "clears_85_percent": probability >= 85.0,
+                    })
+        candidates.sort(key=lambda row: (
+            row["model_probability"] >= 85.0,
+            row["model_probability"],
+            row["projected_minutes"] or 0,
+        ), reverse=True)
+        ranked[team] = candidates[:max(0, int(limit_per_team))]
+        qualified[team] = [row for row in candidates if row["model_probability"] >= 85.0][:max(0, int(limit_per_team))]
+    return ranked, qualified
+
+
 def run_slate(game_date: date, output_dir: Path, trials: int = 1_000_000,
               max_trials: int = 5_000_000, prop_trials: int = 100_000,
               expected_games: int = 0) -> dict[str, Any]:
@@ -151,22 +213,11 @@ def run_slate(game_date: date, output_dir: Path, trials: int = 1_000_000,
                 prop_payload = json.loads(prop_path.read_text(encoding="utf-8"))
             except (OSError, ValueError, json.JSONDecodeError):
                 prop_payload = {}
-            prop_watchlists = (
-                prop_payload.get("top_provisional_props_by_team")
-                or prop_payload.get("provisional_prop_watchlist_by_team")
-                or prop_payload.get("best_four_props_by_team")
-                or prop_payload.get("best_two_props_by_team")
-                or {}
+            projection_teams = prop_payload.get("teams") or {}
+            top_props, qualified_props = _rank_research_props(
+                {team: projection_teams.get(team, []) for team in (away, home)},
+                limit_per_team=4,
             )
-            minimum_prop_probability = 85.0
-            top_props = {
-                team: [
-                    prop for prop in (prop_watchlists.get(team) or [])
-                    if isinstance(prop.get("model_probability"), (int, float))
-                    and prop["model_probability"] >= minimum_prop_probability
-                ][:4]
-                for team in (away, home)
-            }
             protected_watchlists = prop_payload.get("protected_props_by_team") or {}
             protected_props = {
                 team: (protected_watchlists.get(team) or [])[:3]
@@ -176,6 +227,7 @@ def run_slate(game_date: date, output_dir: Path, trials: int = 1_000_000,
             item = _game_result(home, away, sim_payload)
             item.update({
                 "top_props_by_team": top_props,
+                "qualified_85_plus_props_by_team": qualified_props,
                 "protected_props_by_team": protected_props,
                 "status": "completed",
                 "readiness": readiness.get("overall_status"),
@@ -207,6 +259,7 @@ def run_slate(game_date: date, output_dir: Path, trials: int = 1_000_000,
         "games_found": len(games),
         "games_completed": sum(row.get("status") == "completed" for row in results),
         "games_failed": len(failures),
+        "player_props_failed": sum(row.get("player_props_status") == "failed" for row in results),
         "baseline_trials_per_game": trials,
         "maximum_trials_for_close_games": max_trials,
         "player_prop_trials_per_player": prop_trials,
@@ -221,9 +274,9 @@ def run_slate(game_date: date, output_dir: Path, trials: int = 1_000_000,
     lines = [
         f"# Doug's Elite NBA Simulator — Full Slate ({game_date.isoformat()})",
         "",
-        f"**Games found:** {len(games)} | **Completed:** {payload['games_completed']} | **Failed:** {payload['games_failed']}",
+        f"**Games found:** {len(games)} | **Completed:** {payload['games_completed']} | **Game failures:** {payload['games_failed']} | **Player-prop pipeline failures:** {payload['player_props_failed']}",
         f"**Trials:** {trials:,} baseline per game; up to {max_trials:,} for close games | **Player props:** {prop_trials:,} trials per player",
-        "**Prop filter:** minimum 85% model probability; up to four qualifying props per team per game. Fewer are shown when fewer qualify.",
+        "**Player props:** up to four best available research candidates per team are shown with model probabilities. Candidates at 85%+ are separately flagged; no probability is inflated to meet the threshold. Model-reference lines are not sportsbook odds.",
         "",
         "| Away | Home | Projected score (home–away) | Total | Home win | Away win | Home cover | Over | Props |",
         "|---|---|---:|---:|---:|---:|---:|---:|---|",
@@ -264,9 +317,9 @@ def run_slate(game_date: date, output_dir: Path, trials: int = 1_000_000,
             ])
             for team in (row.get("away"), row.get("home")):
                 candidates = row.get("top_props_by_team", {}).get(team, [])
-                lines.append(f"**{team} — top player-prop candidates (research only):**")
+                lines.append(f"**{team} — top player-prop candidates (research only; not bet eligible):**")
                 if not candidates:
-                    lines.append("- No validated top-prop candidates were available.")
+                    lines.append("- No usable player projections were available from the current roster/game-log feeds.")
                 for prop in candidates:
                     probability = prop.get("model_probability")
                     probability_text = f"{probability:.1f}%" if isinstance(probability, (int, float)) else "n/a"
@@ -277,7 +330,8 @@ def run_slate(game_date: date, output_dir: Path, trials: int = 1_000_000,
                     odds_text = f"{odds:+g}" if isinstance(odds, (int, float)) else "odds unavailable"
                     lines.append(
                         f"- {prop.get('player')} — {prop.get('stat')} {prop.get('side')} {line_text} "
-                        f"| {probability_text} | {market_type} | {odds_text}"
+                        f"| {probability_text} | projected {prop.get('projected_value', 'n/a')} "
+                        f"| {market_type} | {odds_text} | {'85%+ screen' if prop.get('clears_85_percent') else 'below 85% screen'}"
                     )
                 protected = row.get("protected_props_by_team", {}).get(team, [])
                 if protected:
@@ -330,7 +384,8 @@ def main() -> None:
         "games_completed": result["games_completed"], "games_failed": result["games_failed"],
         "output": str(Path(args.output_dir) / "nba-slate-summary.md"),
     }, indent=2))
-    if result["games_failed"]:
+    if result["games_failed"] or result["player_props_failed"]:
+        print("QUALITY GATE FAILED: one or more matchup simulations or player-prop pipelines did not complete.", file=sys.stderr)
         raise SystemExit(1)
 
 
