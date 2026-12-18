@@ -1581,6 +1581,14 @@ def render_prop_summary(result: dict[str, Any]) -> str:
                 f"PR {mean('points_rebounds')} | PA {mean('points_assists')} | RA {mean('rebounds_assists')} | "
                 f"BLK+STL {mean('blocks_steals')} | PRA {mean('pra')} | DD% {mean('double_double')} | TD% {mean('triple_double')}"
             )
+            historical = player.get("historical_context") or {}
+            last10, last20 = historical.get("last_10") or {}, historical.get("last_20") or {}
+            if last10 or last20:
+                lines.append(
+                    "    HISTORICAL GAME LOG AVERAGES (not sportsbook-line hit rates): "
+                    f"L10 PTS/REB/AST {last10.get('points', 'n/a')}/{last10.get('rebounds', 'n/a')}/{last10.get('assists', 'n/a')} | "
+                    f"L20 {last20.get('points', 'n/a')}/{last20.get('rebounds', 'n/a')}/{last20.get('assists', 'n/a')}"
+                )
             usage_proxy=player.get("usage_proxy_per36")
             recent_usage_proxy=player.get("recent5_usage_proxy_per36")
             usage_change=player.get("usage_proxy_change_pct")
