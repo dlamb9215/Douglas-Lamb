@@ -467,7 +467,7 @@ def parse_gamelog(payload: dict[str, Any], player: dict[str, Any], cutoff: date 
     # ESPN's game log uses labels such as MIN, REB, AST and PTS.
     required = {"MIN": "minutes", "REB": "rebounds", "AST": "assists", "PTS": "points"}
     optional = {"3PT": "threes", "3P": "threes", "STL": "steals", "BLK": "blocks",
-                "FGA": "fga", "FTA": "fta", "TO": "turnovers", "3PA": "three_pa"}
+                "FGA": "fga", "FTA": "fta", "TO": "turnovers", "TOV": "turnovers", "3PA": "three_pa"}
     if any(label not in index for label in required):
         raise ValueError(f"Player game log missing one of {', '.join(required)}")
     event_meta = payload.get("events", {})
@@ -524,7 +524,7 @@ def parse_gamelog(payload: dict[str, Any], player: dict[str, Any], cutoff: date 
                     "started": start_value not in ("", "0", "FALSE", "N", "NO", "--", "NONE"),
                     "start_status_available": start_label is not None,
                 }
-                row.update({key: values[key] for key in ("threes", "steals", "blocks") if key in values})
+                row.update({key: values[key] for key in ("threes", "steals", "blocks", "fga", "fta", "turnovers", "three_pa") if key in values})
                 rows.append(row)
     # Avoid duplicate event rows if ESPN exposes multiple category blocks.
     deduped = {row.get("game_id") or row["date"] + str(row["opponent"]): row for row in rows}
@@ -696,7 +696,7 @@ def project_player(player: dict[str, Any], games: list[dict[str, Any]], injury_s
         minute_draw = np.clip(rng.normal(projected_minutes, projected_rotation_minutes_sd, trials), 0, 48)
     else:
         minute_draw = 0.5 * sampled_minutes + 0.5 * projected_minutes
-    for stat in ("points", "rebounds", "assists", "threes", "steals", "blocks"):
+    for stat in ("points", "rebounds", "assists", "threes", "steals", "blocks", "turnovers"):
         if not all(isinstance(g.get(stat), (int, float)) for g in games):
             continue
         season_total = sum(float(g[stat]) for g in games)
@@ -743,6 +743,43 @@ def project_player(player: dict[str, Any], games: list[dict[str, Any]], injury_s
             "push_probability": float(np.mean(bs_distribution == bs_probability_line) * 100),
             "market": bs_market,
         }
+    # Additional combo markets use the same correlated per-trial stat draws.
+    for combo_stat, components in {
+        "points_rebounds": ("points", "rebounds"),
+        "points_assists": ("points", "assists"),
+        "rebounds_assists": ("rebounds", "assists"),
+    }.items():
+        if all(component in draws for component in components):
+            combo_distribution = sum((draws[component] for component in components))
+            combo_line, combo_market = _market_line((lines or {}).get(combo_stat))
+            combo_mean = float(np.mean(combo_distribution))
+            combo_probability_line = combo_line if combo_line is not None else round(combo_mean * 2) / 2
+            projections[combo_stat] = {
+                "mean": combo_mean, "median": float(np.percentile(combo_distribution, 50)),
+                "p75": float(np.percentile(combo_distribution, 75)), "line": combo_line,
+                "probability_line": combo_probability_line,
+                "probability_line_type": "sportsbook" if combo_line is not None else "model_reference",
+                "over_probability": float(np.mean(combo_distribution > combo_probability_line) * 100),
+                "under_probability": float(np.mean(combo_distribution < combo_probability_line) * 100),
+                "push_probability": float(np.mean(combo_distribution == combo_probability_line) * 100),
+                "market": combo_market,
+            }
+
+    # Double-/triple-double probabilities use correlated per-trial box-score draws.
+    dd_categories = [draws[key] for key in ("points", "rebounds", "assists", "steals", "blocks") if key in draws]
+    if len(dd_categories) >= 2:
+        double_counts = sum((values >= 10 for values in dd_categories))
+        for stat_name, threshold in (("double_double", 2), ("triple_double", 3)):
+            probability = float(np.mean(double_counts >= threshold) * 100)
+            projections[stat_name] = {
+                "mean": probability, "median": probability, "p75": probability,
+                "line": None, "probability_line": 0.5,
+                "probability_line_type": "model_event_probability",
+                "over_probability": probability, "under_probability": 100.0 - probability,
+                "push_probability": 0.0, "market": {},
+                "note": "Probability of recording the event; no sportsbook line was supplied.",
+            }
+
     pra_distribution = draws["points"] + draws["rebounds"] + draws["assists"]
     pra_line, pra_market = _market_line((lines or {}).get("pra"))
     pra_mean = float(np.mean(pra_distribution))
@@ -1539,8 +1576,10 @@ def render_prop_summary(result: dict[str, Any]) -> str:
             minutes_text = f"{minutes:.1f} min" if isinstance(minutes, (int, float)) else "minutes n/a"
             lines.append(
                 f"  {player.get('player', 'Unknown')} ({starter}) | {minutes_text}{start_note} | "
-                f"PTS {mean('points')} | REB {mean('rebounds')} | AST {mean('assists')} | "                f"3PM {mean('threes')} | STL {mean('steals')} | BLK {mean('blocks')} | "
-                f"BLK+STL {mean('blocks_steals')} | PRA {mean('pra')}"
+                f"PTS {mean('points')} | REB {mean('rebounds')} | AST {mean('assists')} | "
+                f"3PM {mean('threes')} | STL {mean('steals')} | BLK {mean('blocks')} | TOV {mean('turnovers')} | "
+                f"PR {mean('points_rebounds')} | PA {mean('points_assists')} | RA {mean('rebounds_assists')} | "
+                f"BLK+STL {mean('blocks_steals')} | PRA {mean('pra')} | DD% {mean('double_double')} | TD% {mean('triple_double')}"
             )
             usage_proxy=player.get("usage_proxy_per36")
             recent_usage_proxy=player.get("recent5_usage_proxy_per36")
@@ -1549,7 +1588,7 @@ def render_prop_summary(result: dict[str, Any]) -> str:
                 recent_text=f"{recent_usage_proxy:.1f}" if isinstance(recent_usage_proxy,(int,float)) else "n/a"
                 change_text=f"{usage_change:+.1f}%" if isinstance(usage_change,(int,float)) else "n/a"
                 lines.append(f"    Usage-volume proxy: season {usage_proxy:.1f}/36 | recent 5 {recent_text}/36 | change {change_text} (not official usage%)")
-            for stat in ("points", "rebounds", "assists", "threes", "steals", "blocks", "blocks_steals", "pra"):
+            for stat in ("points", "rebounds", "assists", "threes", "steals", "blocks", "turnovers", "points_rebounds", "points_assists", "rebounds_assists", "blocks_steals", "pra", "double_double", "triple_double"):
                 projection = stats.get(stat) or {}
                 probability_line = projection.get("probability_line")
                 over_probability = projection.get("over_probability")
@@ -1600,7 +1639,7 @@ def render_prop_summary(result: dict[str, Any]) -> str:
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Generate experimental NBA player points/rebounds/assists/three-pointers/steals/blocks projections")
+    parser = argparse.ArgumentParser(description="Generate experimental NBA player points/rebounds/assists/3PM/steals/blocks/turnovers/combo/double-double projections")
     parser.add_argument("--home", required=True)
     parser.add_argument("--away", required=True)
     parser.add_argument("--date", required=True)
@@ -1609,7 +1648,7 @@ def main():
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--output", default="nba-player-projections.json")
     parser.add_argument("--summary-output", default="", help="Optional human-readable player prop summary path")
-    parser.add_argument("--lines-json", default="", help="Optional JSON mapping lowercase player names to points/rebounds/assists/threes/steals/blocks/blocks_steals/pra lines")
+    parser.add_argument("--lines-json", default="", help="Optional JSON mapping lowercase player names to points/rebounds/assists/threes/steals/blocks/turnovers/points_rebounds/points_assists/rebounds_assists/blocks_steals/pra lines")
     parser.add_argument("--lineups-json", default="", help="Confirmed game-specific lineups and minutes")
     parser.add_argument("--provisional", action="store_true", help="Emit historical-baseline player projections without confirmed lineups; never betting eligible")
     parser.add_argument("--projected-lineups-json", default="", help="Unconfirmed projected starters/rotation and minutes; research-only, never betting eligible")
