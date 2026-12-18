@@ -78,12 +78,20 @@ def _game_result(home: str, away: str, payload: dict[str, Any]) -> dict[str, Any
     }
 
 
-def _rank_research_props(teams: dict[str, list[dict[str, Any]]], limit_per_team: int = 4) -> tuple[dict[str, list[dict[str, Any]]], dict[str, list[dict[str, Any]]]]:
-    """Return best available research candidates and the subset clearing 85%.
+def _rank_research_props(
+    teams: dict[str, list[dict[str, Any]]],
+    limit_per_team: int = 4,
+    now: datetime | None = None,
+) -> tuple[dict[str, list[dict[str, Any]]], dict[str, list[dict[str, Any]]]]:
+    """Rank only fresh, two-sided sportsbook markets; never rank synthetic lines.
 
-    Candidate rows preserve whether the comparison uses a verified sportsbook
-    line or a model-reference threshold. These are never promoted to bet-eligible.
+    Model-reference thresholds remain visible in the player report, but they
+    cannot enter the top-prop or 85% lists. A market must have both prices and
+    a timezone-aware quote timestamp no more than 12 hours old.
     """
+    current_time = now or datetime.now(timezone.utc)
+    if current_time.tzinfo is None:
+        raise ValueError("ranking clock must be timezone-aware")
     ranked: dict[str, list[dict[str, Any]]] = {}
     qualified: dict[str, list[dict[str, Any]]] = {}
     for team, players in teams.items():
@@ -94,23 +102,42 @@ def _rank_research_props(teams: dict[str, list[dict[str, Any]]], limit_per_team:
             for stat, projection in (player.get("projections") or {}).items():
                 if not isinstance(projection, dict):
                     continue
-                line = projection.get("line")
-                line_type = projection.get("probability_line_type") or (
-                    "sportsbook" if line is not None else "model_reference"
-                )
-                if line is None:
-                    line = projection.get("probability_line")
+                if projection.get("probability_line_type") != "sportsbook":
+                    continue
                 try:
-                    line = float(line)
+                    line = float(projection.get("line"))
                     over_p = float(projection.get("over_probability"))
                     under_p = float(projection.get("under_probability"))
                 except (TypeError, ValueError):
                     continue
                 if line < 0 or not (0 <= over_p <= 100 and 0 <= under_p <= 100):
                     continue
-                market = projection.get("market") or {}
-                for side, probability, odds_key in (
-                    ("OVER", over_p, "over_odds"), ("UNDER", under_p, "under_odds")
+                market = projection.get("market")
+                if not isinstance(market, dict):
+                    continue
+                try:
+                    over_odds = float(market.get("over_odds"))
+                    under_odds = float(market.get("under_odds"))
+                    if not (-10000 <= over_odds <= 10000 and over_odds != 0
+                            and -10000 <= under_odds <= 10000 and under_odds != 0):
+                        continue
+                    quote_text = str(market.get("quoted_at") or "").strip()
+                    quote_time = datetime.fromisoformat(quote_text.replace("Z", "+00:00"))
+                    if quote_time.tzinfo is None:
+                        continue
+                    quote_age_hours = (
+                        current_time.astimezone(timezone.utc) - quote_time.astimezone(timezone.utc)
+                    ).total_seconds() / 3600
+                    if quote_age_hours < -0.083333 or quote_age_hours > 12:
+                        continue
+                except (TypeError, ValueError, OverflowError):
+                    continue
+                book = str(market.get("book") or "").strip()
+                source = str(market.get("source") or "").strip()
+                if not book or not source:
+                    continue
+                for side, probability, odds in (
+                    ("OVER", over_p, over_odds), ("UNDER", under_p, under_odds)
                 ):
                     if probability <= 0 or probability >= 100:
                         continue
@@ -120,11 +147,14 @@ def _rank_research_props(teams: dict[str, list[dict[str, Any]]], limit_per_team:
                         "stat": str(stat).upper(),
                         "side": side,
                         "line": line,
-                        "line_type": line_type,
+                        "line_type": "sportsbook",
                         "model_probability": probability,
                         "projected_value": projection.get("mean"),
-                        "odds": market.get(odds_key),
-                        "book": market.get("book") or market.get("source"),
+                        "odds": odds,
+                        "book": book,
+                        "market_source": source,
+                        "quoted_at": quote_time.isoformat(),
+                        "quote_age_hours": round(max(0.0, quote_age_hours), 2),
                         "projected_minutes": player.get("projected_minutes"),
                         "availability": player.get("availability", "unconfirmed"),
                         "bet_eligible": False,
@@ -135,10 +165,12 @@ def _rank_research_props(teams: dict[str, list[dict[str, Any]]], limit_per_team:
             row["model_probability"],
             row["projected_minutes"] or 0,
         ), reverse=True)
-        ranked[team] = candidates[:max(0, int(limit_per_team))]
-        qualified[team] = [row for row in candidates if row["model_probability"] >= 85.0][:max(0, int(limit_per_team))]
+        limit = max(0, int(limit_per_team))
+        ranked[team] = candidates[:limit]
+        qualified[team] = [
+            row for row in candidates if row["model_probability"] >= 85.0
+        ][:limit]
     return ranked, qualified
-
 
 def run_slate(game_date: date, output_dir: Path, trials: int = 1_000_000,
               max_trials: int = 5_000_000, prop_trials: int = 100_000,
@@ -294,7 +326,7 @@ def run_slate(game_date: date, output_dir: Path, trials: int = 1_000_000,
         "",
         f"**Games found:** {len(games)} | **Completed:** {payload['games_completed']} | **Game failures:** {payload['games_failed']} | **Player-prop pipeline failures:** {payload['player_props_failed']}",
         f"**Trials:** {trials:,} baseline per game; up to {max_trials:,} for close games | **Player props:** {prop_trials:,} trials per player",
-        "**Player props:** up to four best available research candidates per team are shown with model probabilities. Candidates at 85%+ are separately flagged; no probability is inflated to meet the threshold. Model-reference lines are not sportsbook odds.",
+        "**Player props:** up to four candidates per team are shown only when a fresh (12-hour) two-sided sportsbook quote exists. Synthetic model-reference lines and stale/one-sided markets are excluded from ranked props. The 85% screen is research-only and is not a calibrated betting edge.",
         "",
         "| Away | Home | Projected score (home–away) | Total | Home win | Away win | Home cover | Over | Props |",
         "|---|---|---:|---:|---:|---:|---:|---:|---|",
