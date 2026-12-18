@@ -1,7 +1,7 @@
 [
   {
     "team": "ARI",
-    "data_updated_at": "2026-12-17T17:48:25.939445+00:00",
+    "data_updated_at": "2026-12-18T17:33:00.037611+00:00",
     "season": 2026,
     "games_played": 13,
     "points_for_per_game": 19.0,
@@ -62,7 +62,7 @@
   },
   {
     "team": "ATL",
-    "data_updated_at": "2026-12-17T17:48:25.939495+00:00",
+    "data_updated_at": "2026-12-18T17:33:00.037652+00:00",
     "season": 2026,
     "games_played": 13,
     "points_for_per_game": 18.46,
@@ -123,7 +123,7 @@
   },
   {
     "team": "BAL",
-    "data_updated_at": "2026-12-17T17:48:25.939516+00:00",
+    "data_updated_at": "2026-12-18T17:33:00.037670+00:00",
     "season": 2026,
     "games_played": 13,
     "points_for_per_game": 22.85,
@@ -184,7 +184,7 @@
   },
   {
     "team": "BUF",
-    "data_updated_at": "2026-12-17T17:48:25.939532+00:00",
+    "data_updated_at": "2026-12-18T17:33:00.037683+00:00",
     "season": 2026,
     "games_played": 13,
     "points_for_per_game": 30.0,
@@ -245,7 +245,7 @@
   },
   {
     "team": "CAR",
-    "data_updated_at": "2026-12-17T17:48:25.939549+00:00",
+    "data_updated_at": "2026-12-18T17:33:00.037697+00:00",
     "season": 2026,
     "games_played": 13,
     "points_for_per_game": 27.77,
@@ -306,7 +306,7 @@
   },
   {
     "team": "CHI",
-    "data_updated_at": "2026-12-17T17:48:25.939565+00:00",
+    "data_updated_at": "2026-12-18T17:33:00.037709+00:00",
     "season": 2026,
     "games_played": 13,
     "points_for_per_game": 27.46,
@@ -367,7 +367,7 @@
   },
   {
     "team": "CIN",
-    "data_updated_at": "2026-12-17T17:48:25.939580+00:00",
+    "data_updated_at": "2026-12-18T17:33:00.037722+00:00",
     "season": 2026,
     "games_played": 13,
     "points_for_per_game": 27.46,
@@ -428,7 +428,7 @@
   },
   {
     "team": "CLE",
-    "data_updated_at": "2026-12-17T17:48:25.939604+00:00",
+    "data_updated_at": "2026-12-18T17:33:00.037740+00:00",
     "season": 2026,
     "games_played": 13,
     "points_for_per_game": 19.62,
@@ -489,7 +489,7 @@
   },
   {
     "team": "DAL",
-    "data_updated_at": "2026-12-17T17:48:25.939621+00:00",
+    "data_updated_at": "2026-12-18T17:33:00.037751+00:00",
     "season": 2026,
     "games_played": 13,
     "points_for_per_game": 29.62,
@@ -550,7 +550,7 @@
   },
   {
     "team": "DEN",
-    "data_updated_at": "2026-12-17T17:48:25.939639+00:00",
+    "data_updated_at": "2026-12-18T17:33:00.037764+00:00",
     "season": 2026,
     "games_played": 13,
     "points_for_per_game": 23.54,
@@ -611,7 +611,7 @@
   },
   {
     "team": "DET",
-    "data_updated_at": "2026-12-17T17:48:25.939654+00:00",
+    "data_updated_at": "2026-12-18T17:33:00.037775+00:00",
     "season": 2026,
     "games_played": 13,
     "points_for_per_game": 28.77,
@@ -672,7 +672,7 @@
   },
   {
     "team": "GB",
-    "data_updated_at": "2026-12-17T17:48:25.939670+00:00",
+    "data_updated_at": "2026-12-18T17:33:00.037788+00:00",
     "season": 2026,
     "games_played": 13,
     "points_for_per_game": 23.77,
@@ -733,7 +733,7 @@
   },
   {
     "team": "HOU",
-    "data_updated_at": "2026-12-17T17:48:25.939683+00:00",
+    "data_updated_at": "2026-12-18T17:33:00.037799+00:00",
     "season": 2026,
     "games_played": 13,
     "points_for_per_game": 24.15,
@@ -794,7 +794,7 @@
   },
   {
     "team": "IND",
-    "data_updated_at": "2026-12-17T17:48:25.939698+00:00",
+    "data_updated_at": "2026-12-18T17:33:00.037811+00:00",
     "season": 2026,
     "games_played": 13,
     "points_for_per_game": 20.62,
@@ -855,7 +855,7 @@
   },
   {
     "team": "JAX",
-    "data_updated_at": "2026-12-17T17:48:25.939713+00:00",
+    "data_updated_at": "2026-12-18T17:33:00.037823+00:00",
     "season": 2026,
     "games_played": 13,
     "points_for_per_game": 27.69,
@@ -916,7 +916,7 @@
   },
   {
     "team": "KC",
-    "data_updated_at": "2026-12-17T17:48:25.939727+00:00",
+    "data_updated_at": "2026-12-18T17:33:00.037834+00:00",
     "season": 2026,
     "games_played": 13,
     "points_for_per_game": 24.46,
@@ -977,68 +977,68 @@
   },
   {
     "team": "LAC",
-    "data_updated_at": "2026-12-17T17:48:25.939756+00:00",
+    "data_updated_at": "2026-12-18T17:33:00.037858+00:00",
     "season": 2026,
-    "games_played": 13,
-    "points_for_per_game": 17.77,
-    "points_allowed_per_game": 26.08,
+    "games_played": 14,
+    "points_for_per_game": 18.0,
+    "points_allowed_per_game": 26.43,
     "offense": {
       "passing": {
-        "yards_per_game": 193.54,
-        "attempts_per_game": 28.46,
-        "completions_per_game": 17.15,
-        "completion_pct": 60.27,
-        "yards_per_attempt": 6.8,
-        "touchdowns": 0.92,
-        "interceptions": 1.15,
-        "first_downs_per_game": 8.85
+        "yards_per_game": 200.5,
+        "attempts_per_game": 29.64,
+        "completions_per_game": 18.0,
+        "completion_pct": 60.72,
+        "yards_per_attempt": 6.764,
+        "touchdowns": 1.0,
+        "interceptions": 1.07,
+        "first_downs_per_game": 9.21
       },
       "rushing": {
-        "yards_per_game": 119.23,
-        "attempts_per_game": 28.38,
-        "yards_per_carry": 4.201,
-        "touchdowns": 0.77,
-        "first_downs_per_game": 5.85
+        "yards_per_game": 114.86,
+        "attempts_per_game": 27.5,
+        "yards_per_carry": 4.177,
+        "touchdowns": 0.71,
+        "first_downs_per_game": 5.64
       },
       "total": {
-        "yards_per_game": 312.77,
-        "plays_per_game": 60.38,
-        "yards_per_play": 5.18
+        "yards_per_game": 315.36,
+        "plays_per_game": 60.71,
+        "yards_per_play": 5.194
       }
     },
     "defense": {
       "passing": {
-        "yards_per_game": 237.77,
-        "attempts_per_game": 30.69,
-        "completions_per_game": 20.23,
-        "completion_pct": 65.91,
-        "yards_per_attempt": 7.747,
-        "touchdowns": 1.54,
-        "interceptions": 0.77,
-        "first_downs_per_game": 11.77
+        "yards_per_game": 244.14,
+        "attempts_per_game": 30.86,
+        "completions_per_game": 20.5,
+        "completion_pct": 66.44,
+        "yards_per_attempt": 7.912,
+        "touchdowns": 1.64,
+        "interceptions": 0.79,
+        "first_downs_per_game": 11.93
       },
       "rushing": {
-        "yards_per_game": 118.31,
-        "attempts_per_game": 30.08,
-        "yards_per_carry": 3.934,
-        "touchdowns": 1.31,
-        "first_downs_per_game": 7.0
+        "yards_per_game": 118.5,
+        "attempts_per_game": 30.43,
+        "yards_per_carry": 3.894,
+        "touchdowns": 1.29,
+        "first_downs_per_game": 7.07
       },
       "total": {
-        "yards_per_game": 356.08,
-        "plays_per_game": 62.69,
-        "yards_per_play": 5.68
+        "yards_per_game": 362.64,
+        "plays_per_game": 63.21,
+        "yards_per_play": 5.737
       }
     },
     "turnovers": {
-      "takeaways": 17.0,
-      "giveaways": 24.0,
+      "takeaways": 19.0,
+      "giveaways": 26.0,
       "differential": -7.0
     }
   },
   {
     "team": "LAR",
-    "data_updated_at": "2026-12-17T17:48:25.939742+00:00",
+    "data_updated_at": "2026-12-18T17:33:00.037846+00:00",
     "season": 2026,
     "games_played": 13,
     "points_for_per_game": 22.77,
@@ -1099,7 +1099,7 @@
   },
   {
     "team": "LV",
-    "data_updated_at": "2026-12-17T17:48:25.939771+00:00",
+    "data_updated_at": "2026-12-18T17:33:00.037870+00:00",
     "season": 2026,
     "games_played": 13,
     "points_for_per_game": 23.77,
@@ -1160,7 +1160,7 @@
   },
   {
     "team": "MIA",
-    "data_updated_at": "2026-12-17T17:48:25.939786+00:00",
+    "data_updated_at": "2026-12-18T17:33:00.037883+00:00",
     "season": 2026,
     "games_played": 13,
     "points_for_per_game": 15.54,
@@ -1221,7 +1221,7 @@
   },
   {
     "team": "MIN",
-    "data_updated_at": "2026-12-17T17:48:25.939800+00:00",
+    "data_updated_at": "2026-12-18T17:33:00.037894+00:00",
     "season": 2026,
     "games_played": 13,
     "points_for_per_game": 19.54,
@@ -1282,7 +1282,7 @@
   },
   {
     "team": "NE",
-    "data_updated_at": "2026-12-17T17:48:25.939815+00:00",
+    "data_updated_at": "2026-12-18T17:33:00.037906+00:00",
     "season": 2026,
     "games_played": 13,
     "points_for_per_game": 22.38,
@@ -1343,7 +1343,7 @@
   },
   {
     "team": "NO",
-    "data_updated_at": "2026-12-17T17:48:25.939829+00:00",
+    "data_updated_at": "2026-12-18T17:33:00.037919+00:00",
     "season": 2026,
     "games_played": 13,
     "points_for_per_game": 21.46,
@@ -1404,7 +1404,7 @@
   },
   {
     "team": "NYG",
-    "data_updated_at": "2026-12-17T17:48:25.939844+00:00",
+    "data_updated_at": "2026-12-18T17:33:00.037931+00:00",
     "season": 2026,
     "games_played": 13,
     "points_for_per_game": 22.54,
@@ -1465,7 +1465,7 @@
   },
   {
     "team": "NYJ",
-    "data_updated_at": "2026-12-17T17:48:25.939858+00:00",
+    "data_updated_at": "2026-12-18T17:33:00.037942+00:00",
     "season": 2026,
     "games_played": 13,
     "points_for_per_game": 20.46,
@@ -1526,7 +1526,7 @@
   },
   {
     "team": "PHI",
-    "data_updated_at": "2026-12-17T17:48:25.939872+00:00",
+    "data_updated_at": "2026-12-18T17:33:00.037954+00:00",
     "season": 2026,
     "games_played": 13,
     "points_for_per_game": 18.77,
@@ -1587,7 +1587,7 @@
   },
   {
     "team": "PIT",
-    "data_updated_at": "2026-12-17T17:48:25.939886+00:00",
+    "data_updated_at": "2026-12-18T17:33:00.037967+00:00",
     "season": 2026,
     "games_played": 13,
     "points_for_per_game": 20.23,
@@ -1648,7 +1648,7 @@
   },
   {
     "team": "SEA",
-    "data_updated_at": "2026-12-17T17:48:25.939900+00:00",
+    "data_updated_at": "2026-12-18T17:33:00.037978+00:00",
     "season": 2026,
     "games_played": 13,
     "points_for_per_game": 24.15,
@@ -1709,68 +1709,68 @@
   },
   {
     "team": "SF",
-    "data_updated_at": "2026-12-17T17:48:25.939913+00:00",
+    "data_updated_at": "2026-12-18T17:33:00.037990+00:00",
     "season": 2026,
-    "games_played": 13,
-    "points_for_per_game": 30.46,
-    "points_allowed_per_game": 19.85,
+    "games_played": 14,
+    "points_for_per_game": 30.5,
+    "points_allowed_per_game": 19.93,
     "offense": {
       "passing": {
-        "yards_per_game": 259.92,
-        "attempts_per_game": 29.85,
-        "completions_per_game": 20.77,
-        "completion_pct": 69.59,
-        "yards_per_attempt": 8.709,
-        "touchdowns": 2.38,
-        "interceptions": 0.46,
-        "first_downs_per_game": 12.85
+        "yards_per_game": 264.71,
+        "attempts_per_game": 30.07,
+        "completions_per_game": 21.0,
+        "completion_pct": 69.83,
+        "yards_per_attempt": 8.803,
+        "touchdowns": 2.43,
+        "interceptions": 0.5,
+        "first_downs_per_game": 12.93
       },
       "rushing": {
-        "yards_per_game": 136.85,
-        "attempts_per_game": 28.77,
-        "yards_per_carry": 4.757,
-        "touchdowns": 1.31,
-        "first_downs_per_game": 8.08
+        "yards_per_game": 135.71,
+        "attempts_per_game": 29.21,
+        "yards_per_carry": 4.645,
+        "touchdowns": 1.29,
+        "first_downs_per_game": 8.07
       },
       "total": {
-        "yards_per_game": 396.77,
-        "plays_per_game": 60.08,
-        "yards_per_play": 6.604
+        "yards_per_game": 400.43,
+        "plays_per_game": 60.79,
+        "yards_per_play": 6.588
       }
     },
     "defense": {
       "passing": {
-        "yards_per_game": 236.54,
-        "attempts_per_game": 36.15,
-        "completions_per_game": 23.46,
-        "completion_pct": 64.89,
-        "yards_per_attempt": 6.543,
-        "touchdowns": 1.54,
-        "interceptions": 1.08,
-        "first_downs_per_game": 11.38
+        "yards_per_game": 240.43,
+        "attempts_per_game": 36.79,
+        "completions_per_game": 23.86,
+        "completion_pct": 64.85,
+        "yards_per_attempt": 6.536,
+        "touchdowns": 1.57,
+        "interceptions": 1.0,
+        "first_downs_per_game": 11.57
       },
       "rushing": {
-        "yards_per_game": 85.23,
-        "attempts_per_game": 23.31,
-        "yards_per_carry": 3.657,
-        "touchdowns": 0.46,
-        "first_downs_per_game": 4.77
+        "yards_per_game": 83.29,
+        "attempts_per_game": 22.79,
+        "yards_per_carry": 3.655,
+        "touchdowns": 0.43,
+        "first_downs_per_game": 4.64
       },
       "total": {
-        "yards_per_game": 321.77,
-        "plays_per_game": 61.85,
-        "yards_per_play": 5.203
+        "yards_per_game": 323.71,
+        "plays_per_game": 62.07,
+        "yards_per_play": 5.215
       }
     },
     "turnovers": {
-      "takeaways": 22.0,
-      "giveaways": 10.0,
+      "takeaways": 24.0,
+      "giveaways": 12.0,
       "differential": 12.0
     }
   },
   {
     "team": "TB",
-    "data_updated_at": "2026-12-17T17:48:25.939927+00:00",
+    "data_updated_at": "2026-12-18T17:33:00.038002+00:00",
     "season": 2026,
     "games_played": 13,
     "points_for_per_game": 22.77,
@@ -1831,7 +1831,7 @@
   },
   {
     "team": "TEN",
-    "data_updated_at": "2026-12-17T17:48:25.939941+00:00",
+    "data_updated_at": "2026-12-18T17:33:00.038021+00:00",
     "season": 2026,
     "games_played": 13,
     "points_for_per_game": 20.62,
@@ -1892,7 +1892,7 @@
   },
   {
     "team": "WAS",
-    "data_updated_at": "2026-12-17T17:48:25.939955+00:00",
+    "data_updated_at": "2026-12-18T17:33:00.038033+00:00",
     "season": 2026,
     "games_played": 13,
     "points_for_per_game": 22.08,
