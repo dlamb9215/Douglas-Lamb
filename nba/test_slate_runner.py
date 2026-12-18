@@ -1,4 +1,5 @@
 import unittest
+from datetime import datetime, timezone, timedelta
 from datetime import date
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -41,18 +42,42 @@ class TestNBASlateRunner(unittest.TestCase):
                 "player": "Example Player", "projected_minutes": 34, "availability": "unconfirmed",
                 "projections": {
                     "points": {"mean": 24.2, "line": None, "probability_line": 24.5, "probability_line_type": "model_reference", "over_probability": 82.0, "under_probability": 17.0, "market": {}},
-                    "rebounds": {"mean": 9.1, "line": 8.5, "probability_line": 8.5, "probability_line_type": "sportsbook", "over_probability": 87.0, "under_probability": 12.0, "market": {"over_odds": -110, "under_odds": -110, "book": "TestBook"}},
+                    "rebounds": {"mean": 9.1, "line": 8.5, "probability_line": 8.5, "probability_line_type": "sportsbook", "over_probability": 87.0, "under_probability": 12.0, "market": {"over_odds": -110, "under_odds": -110, "book": "TestBook", "source": "TestFeed", "quoted_at": datetime.now(timezone.utc).isoformat()}},
                 },
             }],
             "NYK": [],
         }
         best, qualified = _rank_research_props(teams)
-        self.assertEqual(len(best["BOS"]), 4)
+        self.assertEqual(len(best["BOS"]), 1)
         self.assertEqual(best["BOS"][0]["stat"], "REBOUNDS")
+        self.assertEqual(best["BOS"][0]["line_type"], "sportsbook")
         self.assertTrue(best["BOS"][0]["clears_85_percent"])
-        self.assertEqual(best["BOS"][1]["line_type"], "model_reference")
         self.assertEqual(len(qualified["BOS"]), 1)
         self.assertEqual(best["NYK"], [])
+
+    def test_excludes_stale_and_one_sided_sportsbook_quotes_from_top_props(self):
+        now = datetime.now(timezone.utc)
+        teams = {"BOS": [{
+            "player": "Example Player", "projected_minutes": 30,
+            "projections": {
+                "points": {
+                    "mean": 25, "line": 24.5, "probability_line_type": "sportsbook",
+                    "over_probability": 88, "under_probability": 12,
+                    "market": {"over_odds": -110, "under_odds": -110, "book": "TestBook",
+                               "source": "TestFeed", "quoted_at": (now - timedelta(hours=13)).isoformat()},
+                },
+                "rebounds": {
+                    "mean": 8, "line": 7.5, "probability_line_type": "sportsbook",
+                    "over_probability": 88, "under_probability": 12,
+                    "market": {"over_odds": -110, "book": "TestBook",
+                               "source": "TestFeed", "quoted_at": now.isoformat()},
+                },
+            },
+        }]}
+        best, qualified = _rank_research_props(teams, now=now)
+        self.assertEqual(best["BOS"], [])
+        self.assertEqual(qualified["BOS"], [])
+
     def test_refuses_to_publish_incomplete_slate(self):
         with TemporaryDirectory() as tmp:
             fake_events = [{"id": str(i)} for i in range(12)]
