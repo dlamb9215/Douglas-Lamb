@@ -42,12 +42,12 @@ on:
       home:
         description: Home team abbreviation
         required: true
-        default: "LAC"
+        default: "PHI"
         type: string
       away:
         description: Away team abbreviation
         required: true
-        default: "SF"
+        default: "SEA"
         type: string
       trials:
         description: Simulation trials
@@ -57,7 +57,7 @@ on:
       game_date:
         description: Matchup date YYYY-MM-DD; blank uses the current Eastern date
         required: false
-        default: "2026-12-17"
+        default: "2026-12-19"
         type: string
       game_config_json:
         description: Optional JSON for confirmed QBs and official source URLs, official game-day confirmation payload, player-prop lines, sportsbook lines/prices/source/timestamp, and neutral_site
@@ -115,8 +115,8 @@ jobs:
         if: github.event_name == 'workflow_dispatch'
         shell: bash
         env:
-          HOME_TEAM: ${{ inputs.home || 'LAC' }}
-          AWAY_TEAM: ${{ inputs.away || 'SF' }}
+          HOME_TEAM: ${{ inputs.home || 'PHI' }}
+          AWAY_TEAM: ${{ inputs.away || 'SEA' }}
         run: |
           HOME_TEAM="${HOME_TEAM^^}"
           AWAY_TEAM="${AWAY_TEAM^^}"
@@ -240,7 +240,7 @@ jobs:
             echo ""
             echo "- Matchup: ${{ inputs.away || 'SF' }} at ${{ inputs.home || 'LAC' }}"
             echo "- Trials requested: ${{ inputs.trials || '100000' }}"
-            echo "- Game date: ${{ inputs.game_date || 'current Eastern date' }}"
+            echo "- Game date: ${{ inputs.game_date || '2026-12-19' }}"
             echo "- Workflow run: ${{ github.run_id }}"
             echo ""
             echo "## Pregame gates"
