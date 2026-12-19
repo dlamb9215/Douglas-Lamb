@@ -42,12 +42,12 @@ on:
       home:
         description: Home team abbreviation
         required: true
-        default: "PHI"
+        default: "BUF"
         type: string
       away:
         description: Away team abbreviation
         required: true
-        default: "SEA"
+        default: "CHI"
         type: string
       trials:
         description: Simulation trials
@@ -115,8 +115,8 @@ jobs:
         if: github.event_name == 'workflow_dispatch'
         shell: bash
         env:
-          HOME_TEAM: ${{ inputs.home || 'PHI' }}
-          AWAY_TEAM: ${{ inputs.away || 'SEA' }}
+          HOME_TEAM: ${{ inputs.home || 'BUF' }}
+          AWAY_TEAM: ${{ inputs.away || 'CHI' }}
         run: |
           HOME_TEAM="${HOME_TEAM^^}"
           AWAY_TEAM="${AWAY_TEAM^^}"
