@@ -18,24 +18,24 @@ on:
       classification:
         description: NCAA division
         required: true
-        default: fbs
+        default: fcs
         type: choice
         options: [fbs, fcs]
       season_type:
         description: Season segment
         required: true
-        default: regular
+        default: both
         type: choice
         options: [regular, postseason, both]
       home:
-        description: Home college team (Texas)
+        description: Home college team (South Dakota State)
         required: true
-        default: Texas
+        default: South Dakota State
         type: string
       away:
-        description: Away college team (Boise State)
+        description: Away college team (South Dakota)
         required: true
-        default: Boise State
+        default: South Dakota
         type: string
       trials:
         description: Monte Carlo trials
@@ -45,7 +45,7 @@ on:
       game_config_json:
         description: Optional JSON for kickoff, lines/odds, neutral site, sourced pregame checks and player inputs
         required: false
-        default: '{"neutral_site":false,"require_verified_pregame":false,"kickoff":"2026-12-19T14:30:00-06:00"}'
+        default: '{"neutral_site":false,"require_verified_pregame":false,"kickoff":"2026-12-19T15:00:00-06:00"}'
         type: string
 jobs:
   simulate:
