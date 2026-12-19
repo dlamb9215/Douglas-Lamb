@@ -24,7 +24,7 @@ on:
       season_type:
         description: Season segment
         required: true
-        default: postseason
+        default: regular
         type: choice
         options: [regular, postseason, both]
       home:
