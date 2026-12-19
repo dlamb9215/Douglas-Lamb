@@ -18,24 +18,24 @@ on:
       classification:
         description: NCAA division
         required: true
-        default: fbs
+        default: fcs
         type: choice
         options: [fbs, fcs]
       season_type:
         description: Season segment
         required: true
-        default: regular
+        default: both
         type: choice
         options: [regular, postseason, both]
       home:
-        description: Home college team (Miami)
+        description: Home college team (Montana State)
         required: true
-        default: Miami
+        default: Montana State
         type: string
       away:
-        description: Away college team (Texas Tech)
+        description: Away college team (Stephen F. Austin)
         required: true
-        default: Texas Tech
+        default: Stephen F. Austin
         type: string
       trials:
         description: Monte Carlo trials
@@ -45,7 +45,7 @@ on:
       game_config_json:
         description: Optional JSON for kickoff, lines/odds, neutral site, sourced pregame checks and player inputs
         required: false
-        default: '{"neutral_site":false,"require_verified_pregame":false,"kickoff":"2026-12-19T18:30:00-06:00"}'
+        default: '{"neutral_site":false,"require_verified_pregame":false,"kickoff":"2026-12-19T19:00:00-06:00"}'
         type: string
 jobs:
   simulate:
