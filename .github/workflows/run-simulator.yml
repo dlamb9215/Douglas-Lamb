@@ -42,12 +42,12 @@ on:
       home:
         description: Home team abbreviation
         required: true
-        default: "LV"
+        default: "LAR"
         type: string
       away:
         description: Away team abbreviation
         required: true
-        default: "DEN"
+        default: "DAL"
         type: string
       trials:
         description: Simulation trials
@@ -115,8 +115,8 @@ jobs:
         if: github.event_name == 'workflow_dispatch'
         shell: bash
         env:
-          HOME_TEAM: ${{ inputs.home || 'LV' }}
-          AWAY_TEAM: ${{ inputs.away || 'DEN' }}
+          HOME_TEAM: ${{ inputs.home || 'LAR' }}
+          AWAY_TEAM: ${{ inputs.away || 'DAL' }}
         run: |
           HOME_TEAM="${HOME_TEAM^^}"
           AWAY_TEAM="${AWAY_TEAM^^}"
@@ -135,11 +135,11 @@ jobs:
           AWAY_QB="$(jq -r '.away_qb_confirmed // empty' game-config.json)"
           HOME_SOURCE="$(jq -r '.home_qb_source // empty' game-config.json)"
           AWAY_SOURCE="$(jq -r '.away_qb_source // empty' game-config.json)"
-          python pregame_context.py --home "${{ inputs.home || 'LV' }}" --away "${{ inputs.away || 'DEN' }}" --input player_pool.json --weather-input nfl-weather.json --home-qb-confirmed "$HOME_QB" --away-qb-confirmed "$AWAY_QB" --home-qb-source "$HOME_SOURCE" --away-qb-source "$AWAY_SOURCE" --output pregame-context.json
+          python pregame_context.py --home "${{ inputs.home || 'LAR' }}" --away "${{ inputs.away || 'DAL' }}" --input player_pool.json --weather-input nfl-weather.json --home-qb-confirmed "$HOME_QB" --away-qb-confirmed "$AWAY_QB" --home-qb-source "$HOME_SOURCE" --away-qb-source "$AWAY_SOURCE" --output pregame-context.json
 
       - name: Validate fresh pregame context
         if: github.event_name != 'workflow_dispatch'
-        run: python pregame_context.py --home BUF --away JAX --input player_pool.json --output pregame-context.json
+        run: python pregame_context.py --home LAR --away DAL --input player_pool.json --output pregame-context.json
 
       - name: Reconcile prior NFL forecasts and report calibration
         shell: bash
@@ -175,7 +175,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch'
         shell: bash
         run: |
-          ARGS=(--home "${{ inputs.home || 'LV' }}" --away "${{ inputs.away || 'DEN' }}" --trials "${{ inputs.trials || '100000' }}" --pregame-report pregame-context.json --game-day-confirmations game_day_confirmations.json)
+          ARGS=(--home "${{ inputs.home || 'LAR' }}" --away "${{ inputs.away || 'DAL' }}" --trials "${{ inputs.trials || '100000' }}" --pregame-report pregame-context.json --game-day-confirmations game_day_confirmations.json)
           SPREAD="$(jq -r '.spread // empty' game-config.json)"
           TOTAL="$(jq -r '.total // empty' game-config.json)"
           HOME_ODDS="$(jq -r '.home_odds // empty' game-config.json)"
@@ -211,8 +211,8 @@ jobs:
         if: github.event_name == 'workflow_dispatch'
         shell: bash
         env:
-          HOME_TEAM: ${{ inputs.home || 'LV' }}
-          AWAY_TEAM: ${{ inputs.away || 'DEN' }}
+          HOME_TEAM: ${{ inputs.home || 'LAR' }}
+          AWAY_TEAM: ${{ inputs.away || 'DAL' }}
           GAME_DATE: ${{ inputs.game_date || '' }}
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
           NFL_PROP_BOOKMAKER: draftkings
@@ -238,7 +238,7 @@ jobs:
           {
             echo "# Doug's Elite Game Simulator"
             echo ""
-            echo "- Matchup: ${{ inputs.away || 'DEN' }} at ${{ inputs.home || 'LV' }}"
+            echo "- Matchup: ${{ inputs.away || 'DAL' }} at ${{ inputs.home || 'LAR' }}"
             echo "- Trials requested: ${{ inputs.trials || '100000' }}"
             echo "- Game date: ${{ inputs.game_date || '2026-12-19' }}"
             echo "- Workflow run: ${{ github.run_id }}"
