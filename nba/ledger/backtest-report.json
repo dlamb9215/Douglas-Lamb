@@ -1,7 +1,7 @@
 {
   "status": "ready_for_review",
   "games": 334,
-  "pending_rows_excluded": 0,
+  "pending_rows_excluded": 9,
   "chronological_holdout": {
     "available": true,
     "method": "chronological event-level 70/30 split; newest games held out",
