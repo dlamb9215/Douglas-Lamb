@@ -451,7 +451,7 @@ jobs:
           ARTIFACT_ID: ${{ steps.upload_results.outputs.artifact-id }}
           EVENT_NAME: ${{ github.event_name }}
           HOME_TEAM: ${{ inputs.run_all_games == true && 'ALL' || inputs.home || 'MEM' }}
-          AWAY_TEAM: ${{ inputs.run_all_games == true && 'NBA' || inputs.away || 'LAC' }}
+          AWAY_TEAM: ${{ inputs.run_all_games == true && 'NBA' || inputs.away || 'PHX' }}
           GAME_DATE: ${{ inputs.game_date || '' }}
           TRIALS: ${{ inputs.trials || '1000000' }}
           MAX_TRIALS: ${{ inputs.max_trials || '5000000' }}
