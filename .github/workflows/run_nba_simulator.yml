@@ -58,12 +58,12 @@ on:
       game_date:
         description: Matchup date YYYY-MM-DD; leave blank to use today in America/New_York
         required: true
-        default: ""
+        default: "2026-12-20"
         type: string
       run_all_games:
         description: Simulate every game on the selected NBA schedule date
         required: true
-        default: false
+        default: true
         type: boolean
       game_config_json:
         description: 'JSON config. Optional projected_lineups_json: source, projected_at (ISO-8601), teams with projected starters/rotation and minutes; estimates remain provisional. confirmed_lineups_json is separate and must be official, fresh, and confirmed to unlock eligibility. Without confirmed inputs, props are research-only.'
