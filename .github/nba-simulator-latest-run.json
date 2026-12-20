@@ -1,13 +1,13 @@
 {
-  "run_id": 50504268423,
-  "run_number": 1221,
+  "run_id": 50565775183,
+  "run_number": 1224,
   "run_attempt": 1,
-  "head_sha": "e406d1b96fbfec964059e4b39aeeda1757d9bb53",
+  "head_sha": "47d6d9aa9f18811d76efbdd99f6ad9568a238b0f",
   "event": "workflow_dispatch",
   "home": "ALL",
   "away": "NBA",
-  "game_date": "2026-12-19",
+  "game_date": "2026-12-20",
   "trials": "1000000",
   "max_trials": "5000000",
-  "artifact_id": 17316264025
+  "artifact_id": 17342403322
 }
