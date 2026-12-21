@@ -1,13 +1,13 @@
 {
-  "run_id": 50707802994,
-  "run_number": 1251,
+  "run_id": 50806437539,
+  "run_number": 1253,
   "run_attempt": 1,
-  "head_sha": "46a718df09a64a7097de3b99d7d11a9b8eb0ca5d",
+  "head_sha": "b4420b3edae3e4861cb84a15cf62e2b96e6f6994",
   "event": "workflow_dispatch",
-  "home": "CHA",
-  "away": "PHI",
+  "home": "CLE",
+  "away": "NYK",
   "game_date": "2026-12-21",
   "trials": "1000000",
   "max_trials": "5000000",
-  "artifact_id": 17399118512
+  "artifact_id": 17440516385
 }
