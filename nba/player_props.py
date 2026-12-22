@@ -1427,6 +1427,12 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
             ],
         }
 
+    injury_statuses_by_team = {team: [] for team in team_codes}
+    excluded_players_by_team = {team: [] for team in team_codes}
+    for (status_team, player_key), status_value in injury_status_map.items():
+        if status_team in injury_statuses_by_team:
+            injury_statuses_by_team[status_team].append({"player_key": player_key, "status": status_value})
+
     teams = {}
     for team_code in team_codes:
         try:
