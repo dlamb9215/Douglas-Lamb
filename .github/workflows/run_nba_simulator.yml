@@ -66,7 +66,7 @@ on:
         default: false
         type: boolean
       game_config_json:
-        description: 'JSON config. Optional projected_lineups_json: source, projected_at (ISO-8601), teams with projected starters/rotation and minutes; estimates remain provisional. confirmed_lineups_json is separate and must be official, fresh, and confirmed to unlock eligibility. Without confirmed inputs, props are research-only.'
+        description: 'JSON config. Optional projected_lineups_json: source, projected_at (ISO-8601), teams with projected starters/rotation and minutes; estimates remain provisional. confirmed_lineups_json is separate and must be official, fresh, and confirmed to unlock eligibility. Without fresh confirmed inputs, player props are withheld.'
         required: false
         default: '{"auto_injuries":true,"auto_odds":false,"espn_bet_odds":true,"player_props":true,"prop_trials":100000,"seed":42}'
         type: string
@@ -315,7 +315,11 @@ jobs:
           if [ -z "$GAME_DATE" ]; then GAME_DATE="$(TZ=America/New_York date +%F)"; fi
           PROP_TRIALS="$(jq -r '.prop_trials // 50000' "$CONFIG")"
           args=(--home "$HOME_TEAM" --away "$AWAY_TEAM" --date "$GAME_DATE" --season 2027 --trials "$PROP_TRIALS" --output nba-player-projections.json --summary-output nba-player-projections.txt)
-          if [ -s confirmed-lineups.json ]; then args+=(--lineups-json confirmed-lineups.json); else args+=(--provisional); fi
+          if [ ! -s confirmed-lineups.json ]; then
+            echo "Confirmed lineup file is missing despite readiness checks. Player projections withheld." | tee player-prop-readiness.txt
+            exit 0
+          fi
+          args+=(--lineups-json confirmed-lineups.json)
           if [ -s projected-lineups.json ]; then args+=(--projected-lineups-json projected-lineups.json); fi
           if jq -e '.player_prop_lines_json != null' "$CONFIG" >/dev/null; then
             jq -c '.player_prop_lines_json' "$CONFIG" > player-prop-lines.json
