@@ -648,7 +648,8 @@ def project_player(player: dict[str, Any], games: list[dict[str, Any]], injury_s
                    confirmed_minutes: float | None = None,
                    confirmed_minutes_sd: float | None = None,
                    projected_rotation_minutes: float | None = None,
-                   projected_rotation_minutes_sd: float | None = None) -> dict[str, Any] | None:
+                   projected_rotation_minutes_sd: float | None = None,
+                   stat_rate_multipliers: dict[str, float] | None = None) -> dict[str, Any] | None:
     import numpy as np
     if _is_out_status(injury_status):
         return None
@@ -683,6 +684,16 @@ def project_player(player: dict[str, Any], games: list[dict[str, Any]], injury_s
         if projected_rotation_minutes_sd is None or not 8 <= projected_rotation_minutes <= 48 or not 0 <= projected_rotation_minutes_sd <= 8:
             raise ValueError("Projected minutes require minutes_sd and must be within safe limits")
         projected_minutes = float(projected_rotation_minutes)
+    allowed_rate_stats = {"points", "rebounds", "assists", "threes", "steals", "blocks", "turnovers"}
+    rate_multipliers = dict(stat_rate_multipliers or {})
+    unknown_rate_stats = set(rate_multipliers) - allowed_rate_stats
+    if unknown_rate_stats:
+        raise ValueError(f"Unsupported stat rate multiplier(s): {sorted(unknown_rate_stats)}")
+    for stat_name, multiplier in rate_multipliers.items():
+        if (not isinstance(multiplier, (int, float)) or isinstance(multiplier, bool)
+                or not np.isfinite(multiplier) or not 0.5 <= float(multiplier) <= 1.5):
+            raise ValueError("Stat rate multipliers must be finite numbers between 0.5 and 1.5")
+        rate_multipliers[stat_name] = float(multiplier)
     rng = np.random.default_rng(seed)
     projections = {}
     draws = {}
@@ -708,6 +719,9 @@ def project_player(player: dict[str, Any], games: list[dict[str, Any]], injury_s
         sampled_values = np.asarray([recent[i][stat] for i in shared_idx], dtype=float)
         sampled_rate = sampled_values / np.maximum(sampled_minutes, 1e-9)
         rate_draw = 0.5 * sampled_rate + 0.5 * shrunk_rate
+        # Explicit role/usage scenario inputs are applied per stat. The model
+        # never infers a teammate's vacated usage from an injury designation.
+        rate_draw = rate_draw * rate_multipliers.get(stat, 1.0)
         distribution = np.maximum(0, rate_draw * minute_draw)
         draws[stat] = distribution
         line_spec = (lines or {}).get(stat)
@@ -805,6 +819,7 @@ def project_player(player: dict[str, Any], games: list[dict[str, Any]], injury_s
         "usage_proxy_per36": usage_proxy,
         "recent5_usage_proxy_per36": recent5_usage_proxy,
         "usage_proxy_change_pct": usage_change_pct,
+        "stat_rate_multipliers": rate_multipliers,
         "usage_proxy_note": "FGA + 0.44*FTA + turnovers per 36 minutes; descriptive role-volume proxy, not official NBA usage percentage. Unavailable when source logs omit these fields.",
         "minutes_source": ("confirmed game-specific input" if confirmed_minutes is not None
                            else "projected rotation input" if projected_rotation_minutes_sd is not None
@@ -1450,6 +1465,8 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
                 seed + int(player["id"]) % 100000, player_lines,
                 projected_rotation_minutes=rotation_minutes,
                 projected_rotation_minutes_sd=rotation_sd,
+                stat_rate_multipliers=(projected_entry.get("stat_rate_multipliers")
+                                       if isinstance(projected_entry, dict) else None),
             )
             if projection:
                 projection["team_code"] = team_code

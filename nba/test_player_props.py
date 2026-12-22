@@ -481,6 +481,30 @@ class TestNBAPlayerProps(unittest.TestCase):
         self.assertTrue(any("entire matchup" in warning for warning in result["warnings"]))
         gamelog.assert_not_called()
 
+    def test_explicit_role_rate_scenario_adjusts_only_selected_stat(self):
+        player = {"id": "scenario-1", "name": "Scenario Player"}
+        games = [{
+            "minutes": 30, "points": 20, "rebounds": 5, "assists": 4,
+            "threes": 2, "steals": 1, "blocks": 1, "turnovers": 2,
+        } for _ in range(8)]
+        baseline = project_player(player, games, "Available", trials=5000, seed=17)
+        scenario = project_player(player, games, "Available", trials=5000, seed=17,
+                                  stat_rate_multipliers={"points": 1.2})
+        self.assertAlmostEqual(scenario["projections"]["points"]["mean"],
+                               baseline["projections"]["points"]["mean"] * 1.2, places=8)
+        self.assertAlmostEqual(scenario["projections"]["rebounds"]["mean"],
+                               baseline["projections"]["rebounds"]["mean"], places=8)
+        self.assertEqual(scenario["stat_rate_multipliers"], {"points": 1.2})
+
+    def test_explicit_role_rate_scenario_rejects_unsafe_inputs(self):
+        player = {"id": "scenario-2", "name": "Scenario Player"}
+        games = [{"minutes": 30, "points": 20, "rebounds": 5, "assists": 4} for _ in range(8)]
+        for invalid in ({"points": 1.6}, {"points": 0.4}, {"points": float("nan")}, {"usage": 1.1}):
+            with self.subTest(invalid=invalid):
+                with self.assertRaises(ValueError):
+                    project_player(player, games, "Available", trials=1000,
+                                   stat_rate_multipliers=invalid)
+
     def test_projected_minutes_override_historical_baseline_without_confirmation(self):
         player = {"id": "1", "name": "Projected Player", "position": "G"}
         games = [{"minutes": 20, "points": 12, "rebounds": 3, "assists": 4} for _ in range(8)]
