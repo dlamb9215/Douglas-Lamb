@@ -6,7 +6,7 @@ import argparse
 import csv
 import json
 import math
-from datetime import datetime
+from datetime import datetime, timezone
 from collections import defaultdict
 from pathlib import Path
 
@@ -46,6 +46,9 @@ def evaluate(path):
                 if forecast_time >= start_time:
                     postgame_excluded += 1
                     continue
+                # Canonical UTC timestamps keep equivalent instants grouped and
+                # correctly ordered even when source rows use different offsets.
+                game_start_time = start_time.astimezone(timezone.utc).isoformat()
             if not str(row.get("actual", "")).strip():
                 pending_excluded += 1
                 continue

@@ -39,6 +39,31 @@ class TestPlayerPropBacktest(unittest.TestCase):
         self.assertFalse(report["calibration_ready"])
         self.assertFalse(report["by_stat"]["points"]["sample_sufficient_for_review"])
 
+    def test_normalizes_timezones_before_chronological_event_split(self):
+        rows=[]
+        for day in range(1,11):
+            local_start=f"2026-11-{day:02d}T18:00:00-05:00"
+            utc_start=f"2026-11-{day:02d}T23:00:00Z"
+            rows.extend([
+                {"forecast_id":f"{day}-A","event_id":f"game-{day}","player":"A","stat":"points",
+                 "projection":20,"actual":22,"line":21.5,"over_probability":60,
+                 "forecasted_at":f"2026-11-{day:02d}T10:00:00-05:00","game_start_time":local_start},
+                {"forecast_id":f"{day}-B","event_id":f"game-{day}","player":"B","stat":"points",
+                 "projection":20,"actual":18,"line":21.5,"over_probability":40,
+                 "forecasted_at":f"2026-11-{day:02d}T15:00:00Z","game_start_time":utc_start},
+            ])
+        with tempfile.TemporaryDirectory() as folder:
+            path=Path(folder)/"offsets.csv"
+            with path.open("w",newline="",encoding="utf-8") as handle:
+                writer=csv.DictWriter(handle,fieldnames=rows[0].keys())
+                writer.writeheader(); writer.writerows(rows)
+            report=evaluate(path)
+        holdout=report["by_stat"]["points"]["chronological_holdout"]
+        self.assertTrue(holdout["available"])
+        self.assertEqual(holdout["development_events"],7)
+        self.assertEqual(holdout["holdout_events"],3)
+        self.assertEqual(holdout["bets"],6)
+
     def test_rejects_duplicate_forecast_ids(self):
         row={"forecast_id":"same","player":"A","stat":"points","projection":24,"actual":27,"line":24.5,"over_probability":60}
         with tempfile.TemporaryDirectory() as folder:
