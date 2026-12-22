@@ -20,8 +20,10 @@ def evaluate(path):
     forecast_ids = set()
     postgame_excluded = 0
     pending_excluded = 0
+    ineligible_excluded = 0
     with open(path, newline="", encoding="utf-8") as handle:
         rows = csv.DictReader(handle)
+        has_eligibility_field = "bet_eligible" in (rows.fieldnames or [])
         required = {"player", "stat", "projection", "actual", "line", "over_probability"}
         if not required.issubset(set(rows.fieldnames or [])):
             raise ValueError("CSV must include: " + ", ".join(sorted(required)))
@@ -52,6 +54,12 @@ def evaluate(path):
             if not str(row.get("actual", "")).strip():
                 pending_excluded += 1
                 continue
+            # The current ledger records research-only/provisional forecasts too.
+            # Never mix those into betting calibration. Legacy CSVs without this
+            # field retain their prior behavior; a present blank/false flag fails closed.
+            if has_eligibility_field and str(row.get("bet_eligible", "")).strip().casefold() not in {"true", "1", "yes"}:
+                ineligible_excluded += 1
+                continue
             try:
                 stat = row["stat"].strip().lower()
                 projection = float(row["projection"])
@@ -60,7 +68,7 @@ def evaluate(path):
                 probability = float(row["over_probability"])
             except (TypeError, ValueError) as exc:
                 raise ValueError(f"Invalid values on CSV row {row_number}: {exc}") from exc
-            if stat not in {"points", "rebounds", "assists", "threes", "steals", "blocks", "blocks_steals", "pra"}:
+            if stat not in {"points", "rebounds", "assists", "threes", "steals", "blocks", "turnovers", "blocks_steals", "pra", "points_rebounds", "points_assists", "rebounds_assists"}:
                 raise ValueError(f"Unsupported stat on CSV row {row_number}: {stat}")
             if not 0 <= probability <= 100:
                 raise ValueError(f"Probability outside 0-100 on CSV row {row_number}")
@@ -73,7 +81,7 @@ def evaluate(path):
                     "event_id": (row.get("event_id") or "").strip()}
             groups[stat].append(item)
     report = {"total_rows": sum(map(len, groups.values())), "postgame_rows_excluded": postgame_excluded,
-              "pending_rows_excluded": pending_excluded,
+              "pending_rows_excluded": pending_excluded, "ineligible_rows_excluded": ineligible_excluded,
               "by_stat": {}, "calibration_ready": False,
               "status": "ready_for_review" if groups else "no_settled_nonpush_rows",
               "calibration_note": "Sample counts alone do not authorize betting; require chronological holdout, market comparison, independent review and documented approval."}
