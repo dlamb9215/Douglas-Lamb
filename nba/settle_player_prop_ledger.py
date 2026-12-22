@@ -33,14 +33,29 @@ def _team_from_matchup(value: Any) -> str | None:
 
 
 def _actual_for(row: dict[str, Any], stat: str) -> float:
-    if stat == "points":
-        return float(row["points"])
-    if stat == "rebounds":
-        return float(row["rebounds"])
-    if stat == "assists":
-        return float(row["assists"])
-    if stat == "pra":
-        return float(row["points"]) + float(row["rebounds"]) + float(row["assists"])
+    """Resolve every archived box-score market from the same verified game log."""
+    direct = {
+        "points": "points", "rebounds": "rebounds", "assists": "assists",
+        "threes": "threes", "steals": "steals", "blocks": "blocks",
+        "turnovers": "turnovers",
+    }
+    if stat in direct:
+        value = row.get(direct[stat])
+        if value is None:
+            raise ValueError(f"player game log omitted required stat: {stat}")
+        return float(value)
+    components = {
+        "pra": ("points", "rebounds", "assists"),
+        "points_rebounds": ("points", "rebounds"),
+        "points_assists": ("points", "assists"),
+        "rebounds_assists": ("rebounds", "assists"),
+        "blocks_steals": ("blocks", "steals"),
+    }
+    if stat in components:
+        keys = components[stat]
+        if any(row.get(key) is None for key in keys):
+            raise ValueError(f"player game log omitted component stat for: {stat}")
+        return sum(float(row[key]) for key in keys)
     raise ValueError(f"unsupported player-prop stat: {stat}")
 
 
