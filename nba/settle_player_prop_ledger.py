@@ -124,7 +124,8 @@ def settle_player_prop_ledger(
                 try:
                     game_logs[cache_key] = player_log_fetcher(
                         str(forecast["player_id"]), _season_for(day),
-                        day + timedelta(days=1)
+                        day + timedelta(days=1),
+                        provider="ESPN", team_code=str(forecast["team"])
                     )
                     time.sleep(0.15)
                 except Exception as exc:
