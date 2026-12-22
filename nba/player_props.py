@@ -1589,6 +1589,13 @@ def render_prop_summary(result: dict[str, Any]) -> str:
         "",
     ]
     provisional = result.get("bet_eligible") is not True
+    listed_out = result.get("listed_out_by_team") or {}
+    if listed_out:
+        lines.extend(["LISTED OUT — EXCLUDED FROM PLAYER PROJECTIONS", ""])
+        for team in (result.get("away"), result.get("home")):
+            names = [f"{row.get('player')} ({row.get('status')})" for row in listed_out.get(team, [])]
+            lines.append(f"  {team}: {', '.join(names) if names else 'No verified OUT designation captured'}")
+        lines.append("")
     if provisional:
         protected = result.get("protected_props_by_team") or {}
         if any(protected.values()):
