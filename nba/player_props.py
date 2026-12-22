@@ -1118,16 +1118,33 @@ def build_matchup_player_projections(home: str, away: str, game_date: date, seas
         (row["team"], _player_name_key(row["player"])): row["status"]
         for row in injury.get("player_statuses", [])
     }
+    # Validate both teams before projecting either side. A single team's
+    # lineup/roster mismatch invalidates the matchup context as a whole; do
+    # not publish apparently usable props for the opposing team.
+    lineup_errors = []
+    for team_code in team_codes:
+        lineup = confirmed_lineups["teams"].get(team_code, {})
+        roster_ok, roster_reason = validate_lineup_roster_membership(lineup, rosters[team_code])
+        if not roster_ok:
+            lineup_errors.append(f"{team_code}: {roster_reason}")
+    if lineup_errors:
+        return {
+            "game_date": game_date.isoformat(), "home": team_codes[0], "away": team_codes[1],
+            "season": season, "trials_per_player": trials, "teams": empty_teams,
+            "source": "NBA official injury report; confirmed lineup/roster cross-check failed",
+            "warnings": warnings + [
+                "Player props withheld for the entire matchup because lineup/roster validation failed: "
+                + "; ".join(lineup_errors) + "."
+            ],
+            "limitations": [
+                "No player props are released for either team when either confirmed lineup fails current-roster validation."
+            ],
+        }
     teams = {}
     for team_code in team_codes:
         roster = rosters[team_code]
         projections = []
         lineup = confirmed_lineups["teams"].get(team_code, {})
-        roster_ok, roster_reason = validate_lineup_roster_membership(lineup, roster)
-        if not roster_ok:
-            warnings.append(f"Player props withheld for {team_code}: lineup/roster validation failed ({roster_reason}).")
-            teams[team_code] = []
-            continue
         for player in roster:
             player_team_code = ALIASES.get(str(player.get("team_code") or "").upper(),
                                            str(player.get("team_code") or "").upper())
