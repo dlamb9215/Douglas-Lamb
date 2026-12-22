@@ -1,8 +1,22 @@
 import unittest
 from datetime import date, datetime, timezone, timedelta
-from nba.player_props import parse_gamelog, project_player, _walk_players, confirmed_minutes, build_matchup_player_projections, validate_lineup_context, validate_game_availability
+from nba.player_props import parse_gamelog, project_player, _walk_players, confirmed_minutes, build_matchup_player_projections, validate_lineup_context, validate_game_availability, render_prop_summary
 
 class TestNBAPlayerProps(unittest.TestCase):
+    def test_prop_summary_lists_out_players_and_marks_them_excluded(self):
+        summary = render_prop_summary({
+            "home": "BOS", "away": "NY", "game_date": "2026-12-22",
+            "mode": "provisional_projection_only", "bet_eligible": False,
+            "listed_out_by_team": {
+                "NY": [{"player": "Example Guard", "status": "Out"}],
+                "BOS": [],
+            },
+            "teams": {"NY": [], "BOS": []},
+        })
+        self.assertIn("LISTED OUT — EXCLUDED FROM PLAYER PROJECTIONS", summary)
+        self.assertIn("NY: Example Guard (Out)", summary)
+        self.assertIn("BOS: No verified OUT designation captured", summary)
+
     def test_roster_walker_ignores_team_objects(self):
         payload = {
             "team": {"id": "2", "displayName": "Boston Celtics"},
