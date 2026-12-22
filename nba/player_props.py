@@ -1155,6 +1155,12 @@ def build_matchup_player_projections(home: str, away: str, game_date: date, seas
                 "No player props are released for either team when either confirmed lineup fails current-roster validation."
             ],
         }
+    injury_statuses_by_team = {team: [] for team in team_codes}
+    excluded_players_by_team = {team: [] for team in team_codes}
+    for (status_team, player_key), status_value in injury_status_map.items():
+        if status_team in injury_statuses_by_team:
+            injury_statuses_by_team[status_team].append({"player_key": player_key, "status": status_value})
+
     teams = {}
     for team_code in team_codes:
         roster = rosters[team_code]
@@ -1203,6 +1209,9 @@ def build_matchup_player_projections(home: str, away: str, game_date: date, seas
         "confirmed_lineup_source": confirmed_lineups.get("source", "user-supplied confirmed lineup"),
         "confirmed_lineup_timestamp": confirmed_lineups.get("confirmed_at"),
         "retrieved_at": datetime.now(timezone.utc).isoformat(),
+        "injury_statuses_by_team": injury_statuses_by_team,
+        "excluded_players_by_team": excluded_players_by_team,
+        "listed_out_by_team": {team: [row for row in rows if str(row.get("status", "")).strip().casefold() == "out"] for team, rows in excluded_players_by_team.items()},
         "teams": teams,
         "best_two_props_by_team": select_best_two_props(teams, limit_per_team=2),
         "best_four_props_by_team": select_best_two_props(teams, limit_per_team=4),
@@ -1441,9 +1450,11 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
             status = injury_status_map.get((team_code, _player_name_key(player.get("name", ""))))
             # A verified OUT designation or an explicit projected-lineup OUT is a hard exclusion.
             if str(status or "").strip().casefold() in {"out", "questionable", "doubtful"}:
+                excluded_players_by_team[team_code].append({"player": player["name"], "status": status, "source": injury_source})
                 warnings.append(f"Excluded {player['name']} ({team_code}): injury-feed status is {status}.")
                 continue
             if isinstance(projected_entry, dict) and _is_out_status(projected_entry.get("status")):
+                excluded_players_by_team[team_code].append({"player": player["name"], "status": projected_entry.get("status"), "source": "projected lineup"})
                 warnings.append(f"Excluded {player['name']} ({team_code}): projected lineup marks player Out.")
                 continue
             rotation_minutes = rotation_sd = None
