@@ -103,6 +103,39 @@ class TestPlayerPropBacktest(unittest.TestCase):
         self.assertEqual(report["pending_rows_excluded"],1)
         self.assertFalse(report["calibration_ready"])
 
+
+    def test_excludes_ineligible_rows_from_betting_calibration(self):
+        rows = [
+            {"player":"Eligible","stat":"points","projection":20,"actual":22,"line":21.5,
+             "over_probability":60,"bet_eligible":"true"},
+            {"player":"Research only","stat":"points","projection":20,"actual":18,"line":19.5,
+             "over_probability":55,"bet_eligible":"false"},
+        ]
+        with tempfile.TemporaryDirectory() as folder:
+            path=Path(folder)/"eligibility.csv"
+            with path.open("w",newline="",encoding="utf-8") as handle:
+                writer=csv.DictWriter(handle,fieldnames=rows[0].keys())
+                writer.writeheader(); writer.writerows(rows)
+            report=evaluate(path)
+        self.assertEqual(report["total_rows"],1)
+        self.assertEqual(report["ineligible_rows_excluded"],1)
+        self.assertEqual(report["by_stat"]["points"]["bets"],1)
+
+    def test_backtest_accepts_every_settled_ledger_market(self):
+        stats = ["turnovers","points_rebounds","points_assists","rebounds_assists"]
+        rows = [
+            {"player":"A","stat":stat,"projection":10,"actual":11,"line":10.5,
+             "over_probability":60,"bet_eligible":"true"}
+            for stat in stats
+        ]
+        with tempfile.TemporaryDirectory() as folder:
+            path=Path(folder)/"markets.csv"
+            with path.open("w",newline="",encoding="utf-8") as handle:
+                writer=csv.DictWriter(handle,fieldnames=rows[0].keys())
+                writer.writeheader(); writer.writerows(rows)
+            report=evaluate(path)
+        self.assertEqual(set(report["by_stat"]),set(stats))
+
     def test_rejects_bad_probability(self):
         rows=[{"player":"A","stat":"points","projection":24,"actual":27,"line":24.5,"over_probability":120}]
         with tempfile.TemporaryDirectory() as folder:
