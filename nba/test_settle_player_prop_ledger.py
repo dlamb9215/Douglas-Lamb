@@ -69,6 +69,67 @@ class TestNBAPlayerPropSettlement(unittest.TestCase):
             self.assertEqual([row["actual"] for row in settled], ["25.0", "36.0"])
             self.assertTrue(all(row["settled_at"] for row in settled))
 
+    def test_settles_all_supported_single_and_combo_markets(self):
+        stats = {
+            "points": 20, "rebounds": 7, "assists": 5,
+            "threes": 3, "steals": 2, "blocks": 1, "turnovers": 4,
+            "pra": 32, "points_rebounds": 27, "points_assists": 25,
+            "rebounds_assists": 12, "blocks_steals": 3,
+        }
+        payload = {
+            "game_date": "2026-12-08", "home": "ATL", "away": "BOS",
+            "retrieved_at": "2026-12-08T19:00:00Z",
+            "teams": {"BOS": [{
+                "player_id": "123", "player": "Example Player",
+                "projections": {
+                    stat: {"mean": value, "line": value - .5,
+                           "over_probability": 60, "under_probability": 40}
+                    for stat, value in stats.items()
+                },
+            }]},
+        }
+        readiness = {"sources": {"schedule_rest": {"event": {
+            "event_id": "event-1", "date": "2026-12-08",
+            "start_time": "2026-12-08T20:00:00Z",
+        }}}}
+        rows = build_rows(payload, readiness, "run-all-markets", "sha-2")
+        with tempfile.TemporaryDirectory() as tmp:
+            path = str(Path(tmp) / "player_props.csv")
+            self.write_ledger(path, rows)
+            game_log = {"date": "2026-12-08", "opponent": "BOS vs. ATL", **stats}
+            with patch("nba.settle_player_prop_ledger.fetch_player_gamelog", return_value=[game_log]):
+                result = settle_player_prop_ledger(path, scoreboard_fetcher=lambda day: [event()])
+            self.assertEqual(result["settled"], len(stats))
+            with open(path, newline="", encoding="utf-8") as handle:
+                settled = {row["stat"]: float(row["actual"]) for row in csv.DictReader(handle)}
+            self.assertEqual(settled, stats)
+
+    def test_missing_optional_stat_remains_pending_instead_of_settling_zero(self):
+        payload = {
+            "game_date": "2026-12-08", "home": "ATL", "away": "BOS",
+            "retrieved_at": "2026-12-08T19:00:00Z",
+            "teams": {"BOS": [{
+                "player_id": "123", "player": "Example Player",
+                "projections": {"threes": {"mean": 2, "line": 1.5,
+                                           "over_probability": 60, "under_probability": 40}},
+            }]},
+        }
+        readiness = {"sources": {"schedule_rest": {"event": {
+            "event_id": "event-1", "date": "2026-12-08",
+            "start_time": "2026-12-08T20:00:00Z",
+        }}}}
+        rows = build_rows(payload, readiness, "run-missing-stat", "sha-3")
+        with tempfile.TemporaryDirectory() as tmp:
+            path = str(Path(tmp) / "player_props.csv")
+            self.write_ledger(path, rows)
+            with patch("nba.settle_player_prop_ledger.fetch_player_gamelog", return_value=[
+                {"date": "2026-12-08", "opponent": "BOS vs. ATL", "points": 20}
+            ]):
+                result = settle_player_prop_ledger(path, scoreboard_fetcher=lambda day: [event()])
+            self.assertEqual(result["settled"], 0)
+            self.assertEqual(result["pending"], 1)
+            self.assertTrue(any("omitted required stat" in error for error in result["errors"]))
+
     def test_dnp_or_missing_game_log_is_not_assigned_zero(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = str(Path(tmp) / "player_props.csv")
