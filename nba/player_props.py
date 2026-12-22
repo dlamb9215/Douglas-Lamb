@@ -1465,6 +1465,8 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
                 seed + int(player["id"]) % 100000, player_lines,
                 projected_rotation_minutes=rotation_minutes,
                 projected_rotation_minutes_sd=rotation_sd,
+                stat_rate_multipliers=(projected_entry.get("stat_rate_multipliers")
+                                       if isinstance(projected_entry, dict) else None),
             )
             if projection:
                 projection["team_code"] = team_code
