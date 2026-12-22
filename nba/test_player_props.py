@@ -436,6 +436,51 @@ class TestNBAPlayerProps(unittest.TestCase):
         self.assertEqual(result["teams"], {"MEM": [], "GS": []})
         self.assertTrue(any("roster mismatches" in warning for warning in result["warnings"]))
 
+    def test_player_props_withheld_for_both_teams_when_one_lineup_roster_mismatches(self):
+        from unittest.mock import patch
+        injury = {
+            "source": "NBA official injury report",
+            "player_statuses_verified": True,
+            "report_url": "https://official.nba.com/report.pdf",
+            "team_submission": {"GS": "SUBMITTED", "MEM": "SUBMITTED"},
+            "player_statuses": [],
+            "warnings": [],
+        }
+        rosters = {
+            "GS": [{"id": str(i), "name": f"Warrior {i}", "active": True, "team_code": "GS"} for i in range(5)],
+            "MEM": [{"id": str(i+10), "name": f"Grizzly {i}", "active": True, "team_code": "MEM"} for i in range(5)],
+        }
+        def lineup(prefix, mismatch=False):
+            return {
+                f"{prefix} {i}": {
+                    "starter": True, "confirmed": True, "status": "Available",
+                    "minutes": 30, "minutes_sd": 2,
+                }
+                for i in range(4)
+            } | {
+                ("Wrong Team Starter" if mismatch else f"{prefix} 4"): {
+                    "starter": True, "confirmed": True, "status": "Available",
+                    "minutes": 30, "minutes_sd": 2,
+                }
+            }
+        confirmed = {
+            "source": "test confirmed lineup feed",
+            "confirmed_at": datetime.now(timezone.utc).isoformat(),
+            "teams": {"GS": lineup("Warrior", mismatch=True), "MEM": lineup("Grizzly")},
+        }
+        with (
+            patch("nba.player_props.validate_lineup_context", return_value=(True, "ok")),
+            patch("nba.player_props.fetch_official_injuries", return_value=injury),
+            patch("nba.player_props.fetch_roster", side_effect=lambda team, season=2027: rosters[team]),
+            patch("nba.player_props.fetch_player_gamelog") as gamelog,
+        ):
+            result = build_matchup_player_projections(
+                "MEM", "GSW", date(2026, 12, 22), confirmed_lineups=confirmed
+            )
+        self.assertEqual(result["teams"], {"MEM": [], "GS": []})
+        self.assertTrue(any("entire matchup" in warning for warning in result["warnings"]))
+        gamelog.assert_not_called()
+
     def test_projected_minutes_override_historical_baseline_without_confirmation(self):
         player = {"id": "1", "name": "Projected Player", "position": "G"}
         games = [{"minutes": 20, "points": 12, "rebounds": 3, "assists": 4} for _ in range(8)]
