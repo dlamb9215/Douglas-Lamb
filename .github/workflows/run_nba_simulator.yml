@@ -307,7 +307,8 @@ jobs:
             exit 0
           fi
           if ! jq -e '.readiness.official_injuries == true and .readiness.confirmed_lineups == true' nba-data-readiness.json >/dev/null 2>&1; then
-            echo "Confirmed lineup or official injury inputs are incomplete. Continue in PROVISIONAL research-only mode: infer projected starters and rotation from each player's recent game-log starts/minutes, label unknown availability, and keep every prop NOT BET ELIGIBLE." | tee player-prop-readiness.txt
+            echo "Confirmed lineups and verified official injury inputs are required. Player projections withheld; no provisional props will be generated." | tee player-prop-readiness.txt
+            exit 0
           fi
           PLAYER_PROPS="$(jq -r '.player_props // true' "$CONFIG")"
           if [ "$PLAYER_PROPS" != "true" ]; then echo "Player props disabled by game_config_json."; exit 0; fi
