@@ -1,6 +1,7 @@
 import csv
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 from unittest.mock import patch
 
@@ -63,7 +64,10 @@ class TestNBAPlayerPropSettlement(unittest.TestCase):
             ]) as log_fetch:
                 result = settle_player_prop_ledger(path, scoreboard_fetcher=lambda day: [event()])
             self.assertEqual(result["settled"], 2)
-            log_fetch.assert_called_once()
+            log_fetch.assert_called_once_with(
+                "123", 2027, date(2026, 12, 9),
+                provider="ESPN", team_code="BOS"
+            )
             with open(path, newline="", encoding="utf-8") as handle:
                 settled = list(csv.DictReader(handle))
             self.assertEqual([row["actual"] for row in settled], ["25.0", "36.0"])
