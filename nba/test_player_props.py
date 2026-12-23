@@ -1,8 +1,27 @@
 import unittest
 from datetime import date, datetime, timezone, timedelta
-from nba.player_props import parse_gamelog, project_player, _walk_players, confirmed_minutes, build_matchup_player_projections, validate_lineup_context, validate_game_availability, render_prop_summary
+from nba.player_props import parse_gamelog, project_player, _walk_players, confirmed_minutes, build_matchup_player_projections, validate_lineup_context, validate_game_availability, render_prop_summary, _injury_reporting_by_team
 
 class TestNBAPlayerProps(unittest.TestCase):
+    def test_confirmed_injury_reporting_maps_official_out_names_by_team(self):
+        statuses, excluded = _injury_reporting_by_team(
+            {
+                ("BOS", "example center"): "Out",
+                ("NY", "example guard"): "Questionable",
+            },
+            {
+                "BOS": [{"name": "Example Center"}],
+                "NY": [{"name": "Example Guard"}],
+            },
+            ["BOS", "NY"],
+        )
+        self.assertEqual(statuses["BOS"], [{"player_key": "example center", "status": "Out"}])
+        self.assertEqual(excluded["BOS"], [{
+            "player": "Example Center", "status": "Out",
+            "source": "NBA official injury report",
+        }])
+        self.assertEqual(excluded["NY"], [])
+
     def test_prop_summary_lists_out_players_and_marks_them_excluded(self):
         summary = render_prop_summary({
             "home": "BOS", "away": "NY", "game_date": "2026-12-22",
