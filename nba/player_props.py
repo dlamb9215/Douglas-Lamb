@@ -49,6 +49,28 @@ def _is_out_status(value: Any) -> bool:
     return str(value or "").strip().casefold() == "out"
 
 
+def _injury_reporting_by_team(status_map: dict, rosters: dict, team_codes: list[str]) -> tuple[dict, dict]:
+    """Build auditable team injury status and listed-OUT output from verified status rows."""
+    statuses = {team: [] for team in team_codes}
+    excluded = {team: [] for team in team_codes}
+    for (team, player_key), status in status_map.items():
+        if team not in statuses:
+            continue
+        statuses[team].append({"player_key": player_key, "status": status})
+        if _is_out_status(status):
+            roster_player = next(
+                (player for player in rosters.get(team, [])
+                 if _player_name_key(player.get("name", "")) == player_key),
+                None,
+            )
+            excluded[team].append({
+                "player": roster_player.get("name") if roster_player else player_key,
+                "status": status,
+                "source": "NBA official injury report",
+            })
+    return statuses, excluded
+
+
 def _player_name_key(value: str) -> str:
     """Normalize names for official-report/current-roster cross-checks."""
     tokens = re.findall(r"[a-z0-9]+", str(value).casefold())
@@ -1155,23 +1177,9 @@ def build_matchup_player_projections(home: str, away: str, game_date: date, seas
                 "No player props are released for either team when either confirmed lineup fails current-roster validation."
             ],
         }
-    injury_statuses_by_team = {team: [] for team in team_codes}
-    excluded_players_by_team = {team: [] for team in team_codes}
-    for (status_team, player_key), status_value in status_map.items():
-        if status_team not in injury_statuses_by_team:
-            continue
-        injury_statuses_by_team[status_team].append({"player_key": player_key, "status": status_value})
-        if _is_out_status(status_value):
-            roster_player = next(
-                (player for player in rosters[status_team]
-                 if _player_name_key(player.get("name", "")) == player_key),
-                None,
-            )
-            excluded_players_by_team[status_team].append({
-                "player": roster_player.get("name") if roster_player else player_key,
-                "status": status_value,
-                "source": "NBA official injury report",
-            })
+    injury_statuses_by_team, excluded_players_by_team = _injury_reporting_by_team(
+        status_map, rosters, team_codes
+    )
 
     teams = {}
     for team_code in team_codes:
