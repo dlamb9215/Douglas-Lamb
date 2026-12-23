@@ -140,7 +140,10 @@ def settle_player_prop_ledger(
                 )
                 continue
             game = matches[0]
-            game_team = _team_from_matchup(game.get("opponent"))
+            # ESPN rows are already scoreboard-validated against the requested
+            # team in parse_gamelog; use that explicit team identity rather than
+            # interpreting the opponent abbreviation as the player's own team.
+            game_team = normalize_team(game.get("team")) if game.get("team") else _team_from_matchup(game.get("opponent"))
             if game_team != normalize_team(forecast["team"]):
                 errors.append(
                     f"{forecast['forecast_id']}: player game-log team mismatch "
