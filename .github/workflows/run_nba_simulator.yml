@@ -66,7 +66,7 @@ on:
         default: false
         type: boolean
       game_config_json:
-        description: 'JSON config. Optional projected_lineups_json: source, projected_at (ISO-8601), teams with projected starters/rotation and minutes; estimates remain provisional. confirmed_lineups_json is separate and must be official, fresh, and confirmed to unlock eligibility. Without fresh confirmed inputs, player props are withheld.'
+        description: 'JSON config. Optional confirmed_lineups_by_game_json: object keyed by AWAY@HOME (for example TOR@WSH), with each value using the official confirmed-lineup schema: source, confirmed_at and teams. Each matchup is validated independently; games without valid files remain provisional. For single-matchup runs use confirmed_lineups_json. projected_lineups_json remains research-only.'nal projected_lineups_json: source, projected_at (ISO-8601), teams with projected starters/rotation and minutes; estimates remain provisional. confirmed_lineups_json is separate and must be official, fresh, and confirmed to unlock eligibility. Without fresh confirmed inputs, player props are withheld.'
         required: false
         default: '{"auto_injuries":true,"auto_odds":false,"espn_bet_odds":true,"player_props":true,"prop_trials":100000,"seed":42}'
         type: string
@@ -125,11 +125,34 @@ jobs:
           SPORTRADAR_API_KEY: ${{ secrets.SPORTRADAR_API_KEY }}
           SPORTSGAMEODDS_API_KEY: ${{ secrets.SPORTSGAMEODDS_API_KEY }}
           SPORTSGAMEODDS_BOOKMAKER: draftkings
+          GAME_CONFIG_JSON: ${{ inputs.game_config_json || '{}' }}
         run: |
           set -euo pipefail
           if [ -z "$GAME_DATE" ]; then GAME_DATE="$(TZ=America/New_York date +%F)"; fi
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          config = json.loads(__import__("os").environ.get("GAME_CONFIG_JSON", "{}"))
+          lineups = config.get("confirmed_lineups_by_game_json") or {}
+          if not isinstance(lineups, dict):
+              raise SystemExit("confirmed_lineups_by_game_json must be an object keyed by AWAY@HOME")
+          root = Path("nba-confirmed-lineups")
+          for matchup, payload in lineups.items():
+              parts = str(matchup).upper().split("@")
+              if len(parts) != 2 or not all(part.isalnum() and 2 <= len(part) <= 4 for part in parts):
+                  raise SystemExit(f"Invalid confirmed lineup matchup key: {matchup!r}; use AWAY@HOME")
+              if not isinstance(payload, dict):
+                  raise SystemExit(f"Confirmed lineup for {matchup} must be a JSON object")
+              (root / f"{parts[0].lower()}-at-{parts[1].lower()}.json").parent.mkdir(parents=True, exist_ok=True)
+              (root / f"{parts[0].lower()}-at-{parts[1].lower()}.json").write_text(
+                  json.dumps(payload), encoding="utf-8"
+              )
+          print(f"Prepared {len(lineups)} per-game confirmed lineup file(s); missing games remain provisional.")
+          PY
           python -m nba.slate_runner --date "$GAME_DATE" --expected-games 0 \
             --trials "$TRIALS" --max-trials "$MAX_TRIALS" --prop-trials 100000 \
+            --confirmed-lineups-dir nba-confirmed-lineups \
             --output-dir nba-slate-results
 
       - name: Build multi-source NBA data readiness report
