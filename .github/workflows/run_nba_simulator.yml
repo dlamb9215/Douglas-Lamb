@@ -66,7 +66,7 @@ on:
         default: false
         type: boolean
       game_config_json:
-        description: 'JSON config. Optional confirmed_lineups_by_game_json: object keyed by AWAY@HOME (for example TOR@WSH), with each value using the official confirmed-lineup schema: source, confirmed_at and teams. Each matchup is validated independently; games without valid files remain provisional. For single-matchup runs use confirmed_lineups_json. projected_lineups_json remains research-only.'nal projected_lineups_json: source, projected_at (ISO-8601), teams with projected starters/rotation and minutes; estimates remain provisional. confirmed_lineups_json is separate and must be official, fresh, and confirmed to unlock eligibility. Without fresh confirmed inputs, player props are withheld.'
+        description: 'JSON config. Optional confirmed_lineups_by_game_json: object keyed by AWAY@HOME (for example TOR@WSH), with each value using the official confirmed-lineup schema: source, confirmed_at and teams. Each matchup is validated independently; games without valid files remain provisional. For single-matchup runs use confirmed_lineups_json. Projected lineups remain research-only.'
         required: false
         default: '{"auto_injuries":true,"auto_odds":false,"espn_bet_odds":true,"player_props":true,"prop_trials":100000,"seed":42}'
         type: string
