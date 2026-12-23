@@ -1157,15 +1157,21 @@ def build_matchup_player_projections(home: str, away: str, game_date: date, seas
         }
     injury_statuses_by_team = {team: [] for team in team_codes}
     excluded_players_by_team = {team: [] for team in team_codes}
-    for (status_team, player_key), status_value in injury_status_map.items():
-        if status_team in injury_statuses_by_team:
-            injury_statuses_by_team[status_team].append({"player_key": player_key, "status": status_value})
-
-    injury_statuses_by_team = {team: [] for team in team_codes}
-    excluded_players_by_team = {team: [] for team in team_codes}
-    for (status_team, player_key), status_value in injury_status_map.items():
-        if status_team in injury_statuses_by_team:
-            injury_statuses_by_team[status_team].append({"player_key": player_key, "status": status_value})
+    for (status_team, player_key), status_value in status_map.items():
+        if status_team not in injury_statuses_by_team:
+            continue
+        injury_statuses_by_team[status_team].append({"player_key": player_key, "status": status_value})
+        if _is_out_status(status_value):
+            roster_player = next(
+                (player for player in rosters[status_team]
+                 if _player_name_key(player.get("name", "")) == player_key),
+                None,
+            )
+            excluded_players_by_team[status_team].append({
+                "player": roster_player.get("name") if roster_player else player_key,
+                "status": status_value,
+                "source": "NBA official injury report",
+            })
 
     teams = {}
     for team_code in team_codes:
