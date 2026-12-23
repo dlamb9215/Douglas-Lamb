@@ -173,9 +173,25 @@ def _rank_research_props(
         ][:limit]
     return ranked, qualified
 
+def _player_prop_args(home: str, away: str, game_date: date, prop_trials: int,
+                      output_dir: Path, confirmed_lineup_file: Path | None = None) -> list[str]:
+    args = [
+        "--home", home, "--away", away, "--date", game_date.isoformat(),
+        "--season", "2027", "--trials", str(prop_trials),
+        "--output", str(output_dir / "nba-player-projections.json"),
+        "--summary-output", str(output_dir / "nba-player-projections.txt"),
+    ]
+    if confirmed_lineup_file is not None and confirmed_lineup_file.is_file():
+        args.extend(["--lineups-json", str(confirmed_lineup_file)])
+    else:
+        args.append("--provisional")
+    return args
+
+
 def run_slate(game_date: date, output_dir: Path, trials: int = 1_000_000,
               max_trials: int = 5_000_000, prop_trials: int = 100_000,
-              expected_games: int = 0) -> dict[str, Any]:
+              expected_games: int = 0,
+              confirmed_lineups_dir: Path | None = None) -> dict[str, Any]:
     events = fetch_scoreboard(game_date)
     games = [row for event in events if (row := _event_row(event, game_date))]
     if not games:
@@ -222,12 +238,13 @@ def run_slate(game_date: date, output_dir: Path, trials: int = 1_000_000,
                     f"{away} at {home}, got {sim_payload.get('away_team')} at {sim_payload.get('home_team')}"
                 )
 
-            prop_args = [
-                "--home", home, "--away", away, "--date", game_date.isoformat(),
-                "--season", "2027", "--trials", str(prop_trials), "--provisional",
-                "--output", str(folder / "nba-player-projections.json"),
-                "--summary-output", str(folder / "nba-player-projections.txt"),
-            ]
+            confirmed_lineup_file = (
+                confirmed_lineups_dir / f"{away.lower()}-at-{home.lower()}.json"
+                if confirmed_lineups_dir is not None else None
+            )
+            prop_args = _player_prop_args(
+                home, away, game_date, prop_trials, folder, confirmed_lineup_file
+            )
             prop_code, prop_text, prop_err = _invoke(player_props_main, prop_args)
             if prop_code:
                 (folder / "player-prop-error.txt").write_text(prop_err, encoding="utf-8")
@@ -463,12 +480,17 @@ def main() -> None:
     parser.add_argument("--max-trials", type=int, default=5_000_000)
     parser.add_argument("--prop-trials", type=int, default=100_000)
     parser.add_argument("--expected-games", type=int, default=0, help="Optional exact game count; 0 discovers the full scheduled slate.")
+    parser.add_argument(
+        "--confirmed-lineups-dir", default="",
+        help="Optional directory containing official confirmed lineup JSON files named AWAY-at-HOME.json; games without a file remain provisional.",
+    )
     args = parser.parse_args()
     if args.trials < 1 or args.max_trials < args.trials or args.prop_trials < 1 or args.expected_games < 0:
         parser.error("Trial counts are invalid.")
     result = run_slate(
         date.fromisoformat(args.date), Path(args.output_dir),
         args.trials, args.max_trials, args.prop_trials, args.expected_games,
+        Path(args.confirmed_lineups_dir) if args.confirmed_lineups_dir else None,
     )
     print(json.dumps({
         "date": result["date"], "games_found": result["games_found"],

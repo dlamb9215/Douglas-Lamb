@@ -78,6 +78,31 @@ class TestNBASlateRunner(unittest.TestCase):
         self.assertEqual(best["BOS"], [])
         self.assertEqual(qualified["BOS"], [])
 
+    def test_player_prop_args_use_confirmed_game_lineup_when_file_exists(self):
+        from nba.slate_runner import _player_prop_args
+
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            game_dir = root / "props"
+            game_dir.mkdir()
+            lineup = root / "tor-at-wsh.json"
+            lineup.write_text('{"source":"official","teams":{}}', encoding="utf-8")
+            args = _player_prop_args("WSH", "TOR", date(2026, 12, 23), 100_000, game_dir, lineup)
+            self.assertIn("--lineups-json", args)
+            self.assertIn(str(lineup), args)
+            self.assertNotIn("--provisional", args)
+
+    def test_player_prop_args_remain_provisional_without_confirmed_file(self):
+        from nba.slate_runner import _player_prop_args
+
+        with TemporaryDirectory() as tmp:
+            args = _player_prop_args(
+                "WSH", "TOR", date(2026, 12, 23), 100_000, Path(tmp),
+                Path(tmp) / "tor-at-wsh.json",
+            )
+            self.assertIn("--provisional", args)
+            self.assertNotIn("--lineups-json", args)
+
     def test_refuses_to_publish_incomplete_slate(self):
         with TemporaryDirectory() as tmp:
             fake_events = [{"id": str(i)} for i in range(12)]
