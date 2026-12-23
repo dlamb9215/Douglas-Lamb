@@ -15,6 +15,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import date, datetime, timezone, timedelta
+from zoneinfo import ZoneInfo
 from pathlib import Path
 from typing import Any
 
@@ -481,6 +482,14 @@ def _espn_event_teams_for_date(game_day: date) -> dict[str, set[str]]:
     return {key: set(value) for key, value in mapping.items()}
 
 
+def _espn_local_game_date(raw_date: str) -> date:
+    """Convert ESPN timestamps to the NBA's local game date (America/New_York)."""
+    parsed = datetime.fromisoformat(str(raw_date).replace("Z", "+00:00"))
+    if parsed.tzinfo is None:
+        return parsed.date()
+    return parsed.astimezone(ZoneInfo("America/New_York")).date()
+
+
 def parse_gamelog(payload: dict[str, Any], player: dict[str, Any], cutoff: date | None = None,
                   team_code: str | None = None,
                   event_team_map: dict[str, set[str]] | None = None) -> list[dict[str, Any]]:
@@ -504,7 +513,7 @@ def parse_gamelog(payload: dict[str, Any], player: dict[str, Any], cutoff: date 
                 event = event_meta.get(event_id, {})
                 raw_date = event.get("gameDate") or event.get("date")
                 try:
-                    game_day = datetime.fromisoformat(raw_date.replace("Z", "+00:00")).date()
+                    game_day = _espn_local_game_date(raw_date)
                 except (AttributeError, ValueError):
                     continue
                 if cutoff and game_day >= cutoff:
@@ -542,6 +551,7 @@ def parse_gamelog(payload: dict[str, Any], player: dict[str, Any], cutoff: date 
                     "date": game_day.isoformat(), "minutes": mins,
                     "points": values["points"], "rebounds": values["rebounds"],
                     "assists": values["assists"], "opponent": (event.get("opponent") or {}).get("abbreviation"),
+                    "team": requested if team_code else None,
                     "game_id": event_id,
                     "started": start_value not in ("", "0", "FALSE", "N", "NO", "--", "NONE"),
                     "start_status_available": start_label is not None,
@@ -644,7 +654,7 @@ def fetch_player_gamelog(player_id: str, season: int, cutoff: date | None = None
         for event in (payload.get("events") or {}).values():
             raw_date = event.get("gameDate") or event.get("date")
             try:
-                dates.add(datetime.fromisoformat(raw_date.replace("Z", "+00:00")).date())
+                dates.add(_espn_local_game_date(raw_date))
             except (AttributeError, ValueError):
                 continue
         event_team_map: dict[str, set[str]] = {}
