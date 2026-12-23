@@ -1,6 +1,13 @@
 name: Settle NBA Player Prop Ledger
 
 on:
+  push:
+    branches: ["integration/nba-settlement-validation-v2"]
+    paths:
+      - ".github/workflows/settle-nba-player-props.yml"
+      - "nba/settle_player_prop_ledger.py"
+      - "nba/player_props.py"
+      - "nba/ledger/player_props.csv"
   schedule:
     - cron: "30 14 * * *"
   workflow_dispatch:
