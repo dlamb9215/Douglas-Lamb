@@ -273,12 +273,41 @@ def run_slate(game_date: date, output_dir: Path, trials: int = 1_000_000,
                 team: (protected_watchlists.get(team) or [])[:3]
                 for team in (away, home)
             }
+            listed_out = prop_payload.get("listed_out_by_team") or {}
+            excluded_players = prop_payload.get("excluded_players_by_team") or {}
+            projected_lineup_method = prop_payload.get("projected_lineup_method") or (
+                "Automatic recent game-log starter-frequency and rotation-minutes estimate"
+            )
+            scenario_inputs = {
+                "injury": {
+                    "listed_out_by_team": listed_out,
+                    "excluded_unavailable_by_team": excluded_players,
+                    "impact_applied_to_team_score": False,
+                    "note": "Unavailable players are excluded from player props and shown explicitly. No unvalidated player-to-team point penalty is invented."
+                },
+                "matchup": {
+                    "team_context": (sim_payload.get("team_comparison") or {}),
+                    "four_factors_and_shot_profile_in_baseline": True,
+                    "role_rate_scenarios": {
+                        team: [
+                            {"player": player.get("player"), "stat_rate_multipliers": player.get("stat_rate_multipliers")}
+                            for player in (projection_teams.get(team) or [])
+                            if player.get("stat_rate_multipliers")
+                        ] for team in (away, home)
+                    },
+                    "note": "Baseline includes team pace, efficiency, Four Factors and shot-profile matchup. Player role-rate changes are applied only when explicitly supplied in projected-lineup entries."
+                }
+            }
 
             item = _game_result(home, away, sim_payload)
             item.update({
                 "top_props_by_team": top_props,
                 "qualified_85_plus_props_by_team": qualified_props,
                 "protected_props_by_team": protected_props,
+                "listed_out_by_team": listed_out,
+                "excluded_players_by_team": excluded_players,
+                "projected_lineup_method": projected_lineup_method,
+                "scenario_inputs": scenario_inputs,
                 "status": "completed",
                 "readiness": readiness.get("overall_status"),
                 "readiness_warnings": readiness.get("warnings", []),
@@ -350,6 +379,17 @@ def run_slate(game_date: date, output_dir: Path, trials: int = 1_000_000,
             f"### {row.get('away')} at {row.get('home')}",
             f"- Status: {row.get('status')}",
         ])
+        if row.get("status") == "completed":
+            lines.append(f"- Projected lineup method: {row.get('projected_lineup_method')}")
+            lines.append("- Listed OUT / excluded players:")
+            out_map = row.get("listed_out_by_team") or {}
+            excluded_map = row.get("excluded_players_by_team") or {}
+            for team in (row.get("away"), row.get("home")):
+                out_names = [f"{p.get('player')} ({p.get('status')})" for p in out_map.get(team, [])]
+                if not out_names:
+                    out_names = [f"{p.get('player')} ({p.get('status')})" for p in excluded_map.get(team, []) if str(p.get("status", "")).casefold() == "out"]
+                lines.append(f"  - {team}: {', '.join(out_names) if out_names else 'No verified OUT designation captured'}")
+            lines.append("- Scenario notes: injury-listed players are excluded from props; team point impact is not guessed. Team matchup baseline uses pace, efficiency, Four Factors and shot profile; explicit player role multipliers are applied only when supplied.")
         if row.get("status") == "completed":
             lines.extend([
                 f"- Projected score: {row.get('home')} {row.get('home_score')} — {row.get('away')} {row.get('away_score')}",
