@@ -28,12 +28,12 @@ on:
       home:
         description: Home team abbreviation
         required: true
-        default: "MEM"
+        default: "MIL"
         type: string
       away:
         description: Away team abbreviation
         required: true
-        default: "TOR"
+        default: "MIN"
         type: string
       spread:
         description: Home spread, e.g. -3.5; blank to skip
@@ -158,8 +158,8 @@ jobs:
       - name: Build multi-source NBA data readiness report
         if: github.event_name == 'workflow_dispatch' && inputs.run_all_games != true
         env:
-          HOME_TEAM: ${{ inputs.home || 'PHI' }}
-          AWAY_TEAM: ${{ inputs.away || 'HOU' }}
+          HOME_TEAM: ${{ inputs.home || 'MIL' }}
+          AWAY_TEAM: ${{ inputs.away || 'MIN' }}
           GAME_DATE: ${{ inputs.game_date || '' }}
           GAME_CONFIG_JSON: ${{ inputs.game_config_json || '{"auto_injuries":true,"auto_odds":false,"espn_bet_odds":true,"player_props":true,"prop_trials":100000,"seed":42}' }}
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
@@ -315,8 +315,8 @@ jobs:
         timeout-minutes: 15
         if: github.event_name == 'workflow_dispatch' && inputs.run_all_games != true && steps.verify_matchup.outcome == 'success'
         env:
-          HOME_TEAM: ${{ inputs.run_all_games == true && 'ALL' || inputs.home || 'PHI' }}
-          AWAY_TEAM: ${{ inputs.run_all_games == true && 'NBA' || inputs.away || 'HOU' }}
+          HOME_TEAM: ${{ inputs.run_all_games == true && 'ALL' || inputs.home || 'MIL' }}
+          AWAY_TEAM: ${{ inputs.run_all_games == true && 'NBA' || inputs.away || 'MIN' }}
           GAME_DATE: ${{ inputs.game_date || '' }}
           TRIALS: ${{ inputs.trials || '1000000' }}
           SPORTSGAMEODDS_API_KEY: ${{ secrets.SPORTSGAMEODDS_API_KEY }}
