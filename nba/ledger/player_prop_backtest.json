@@ -2,6 +2,7 @@
   "total_rows": 0,
   "postgame_rows_excluded": 0,
   "pending_rows_excluded": 3251,
+  "ineligible_rows_excluded": 0,
   "by_stat": {},
   "calibration_ready": false,
   "status": "no_settled_nonpush_rows",
