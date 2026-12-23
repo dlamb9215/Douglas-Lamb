@@ -195,15 +195,41 @@ class TestNBAPlayerProps(unittest.TestCase):
         self.assertIn("dates=20261102", get_json.call_args_list[0].args[0])
         self.assertIn("dates=20261101", get_json.call_args_list[1].args[0])
 
+    def test_espn_gamelog_converts_utc_midnight_to_eastern_game_date(self):
+        from nba.player_props import _espn_local_game_date, parse_gamelog
+        self.assertEqual(_espn_local_game_date("2026-12-09T00:00:00Z"), date(2026, 12, 8))
+        payload = {
+            "labels": ["MIN", "REB", "AST", "PTS"],
+            "events": {
+                "late-game": {
+                    "gameDate": "2026-12-09T00:00:00Z",
+                    "opponent": {"abbreviation": "BOS"},
+                }
+            },
+            "seasonTypes": [{
+                "displayName": "2026-27 Regular Season",
+                "categories": [{"events": [
+                    {"eventId": "late-game", "stats": ["34", "8", "6", "26"]}
+                ]}],
+            }],
+        }
+        rows = parse_gamelog(
+            payload, {"id": "espn-123"}, cutoff=date(2026, 12, 9),
+            team_code="ATL", event_team_map={"late-game": {"ATL", "BOS"}},
+        )
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["date"], "2026-12-08")
+        self.assertEqual(rows[0]["team"], "ATL")
+
     def test_espn_player_gamelog_filters_rows_by_scoreboard_team(self):
         from unittest.mock import patch
         from nba.player_props import fetch_player_gamelog
         payload = {
             "labels": ["MIN", "REB", "AST", "PTS"],
             "events": {
-                "1": {"gameDate": "2026-11-01T00:00Z", "opponent": {"abbreviation": "BOS"}},
-                "2": {"gameDate": "2026-11-03T00:00Z", "opponent": {"abbreviation": "MIA"}},
-                "3": {"gameDate": "2026-11-04T00:00Z", "opponent": {"abbreviation": "ATL"}},
+                "1": {"gameDate": "2026-11-01T19:00:00-04:00", "opponent": {"abbreviation": "BOS"}},
+                "2": {"gameDate": "2026-11-03T19:00:00-05:00", "opponent": {"abbreviation": "MIA"}},
+                "3": {"gameDate": "2026-11-04T19:00:00-05:00", "opponent": {"abbreviation": "ATL"}},
             },
             "seasonTypes": [{
                 "displayName": "2026-27 Regular Season",

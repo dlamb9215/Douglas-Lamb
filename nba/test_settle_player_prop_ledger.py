@@ -59,7 +59,7 @@ class TestNBAPlayerPropSettlement(unittest.TestCase):
             rows = self.make_rows()
             self.write_ledger(path, rows)
             with patch("nba.settle_player_prop_ledger.fetch_player_gamelog", return_value=[
-                {"date": "2026-12-08", "opponent": "BOS vs. ATL",
+                {"date": "2026-12-08", "team": "BOS", "opponent": "ATL",
                  "points": 25, "rebounds": 6, "assists": 5}
             ]) as log_fetch:
                 result = settle_player_prop_ledger(path, scoreboard_fetcher=lambda day: [event()])
