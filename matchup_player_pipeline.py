@@ -28,6 +28,56 @@ SUPPORTED_STATS = {
     "TE": ("targets", "receptions", "receiving_yards", "receiving_tds"),
 }
 
+ANYTIME_TD_TRIALS = 100_000
+
+
+def simulate_anytime_touchdown(player, trials=ANYTIME_TD_TRIALS, seed=42):
+    """Estimate P(player scores at least one rushing/receiving TD).
+
+    Uses recent per-game touchdown rates from the refreshed player pool and a
+    Poisson event model. Passing TDs are deliberately excluded because the QB
+    does not score those touchdowns. This is a research estimate, not a
+    calibrated or sportsbook-priced betting recommendation.
+    """
+    position = str(player.get("position", "")).upper()
+    games = int(player.get("games", 0) or 0)
+    if games < 5 or position not in SUPPORTED_STATS:
+        return None
+    rate_keys = {
+        "QB": ("rushing_tds_per_game",),
+        "RB": ("rushing_tds_per_game", "receiving_tds_per_game"),
+        "WR": ("receiving_tds_per_game",),
+        "TE": ("receiving_tds_per_game",),
+    }[position]
+    rates = []
+    for key in rate_keys:
+        value = player.get(key)
+        if isinstance(value, (int, float)) and not isinstance(value, bool) and value >= 0:
+            rates.append(float(value))
+    if not rates:
+        return None
+    expected_tds = sum(rates)
+    if expected_tds <= 0:
+        probability = 0.0
+    else:
+        probability = 1.0 - __import__("math").exp(-expected_tds)
+    # Reproducible Bernoulli Monte Carlo around the Poisson at-least-one rate.
+    rng = __import__("random").Random(seed)
+    hits = sum(1 for _ in range(trials) if rng.random() < probability)
+    simulated = hits * 100.0 / trials
+    return {
+        "player": player.get("name"),
+        "team": player.get("team"),
+        "position": position,
+        "expected_rushing_receiving_tds": round(expected_tds, 4),
+        "probability": round(simulated, 2),
+        "trials": trials,
+        "games_in_sample": games,
+        "clears_85_percent": simulated >= 85.0,
+        "method": "Poisson at-least-one estimate from recent per-game rushing/receiving TD rates; Monte Carlo sampled 100,000 times.",
+        "bet_eligible": False,
+    }
+
 
 def load_player_pool(path="player_pool.json"):
     with open(path, "r", encoding="utf-8") as handle:
@@ -302,6 +352,7 @@ def analyze_matchup(home, away, player_pool, prop_lines=None,
                 "unavailable_metrics_note": "Route participation and red-zone opportunity data are not included in the current player feed.",
             },
             "props": props,
+            "anytime_touchdown": simulate_anytime_touchdown(player, trials=ANYTIME_TD_TRIALS, seed=seed + index),
             "data_note": projection["data_note"],
             "opponent_adjustment": projection.get("opponent_adjustment", {"applied": False}),
         })
@@ -319,6 +370,13 @@ def analyze_matchup(home, away, player_pool, prop_lines=None,
         "blocked_players": blocked + projection_failures,
         "projection_failures": projection_failures,
         "players": reports,
+        "anytime_touchdown_85_plus": [
+            item["anytime_touchdown"] for item in reports
+            if isinstance(item.get("anytime_touchdown"), dict)
+            and item["anytime_touchdown"].get("probability", 0) >= 85.0
+        ],
+        "anytime_touchdown_method": "Research-only Poisson estimate from recent rushing/receiving TD rates; not calibrated and not sportsbook priced.",
+        "minimum_display_probability": 85.0,
         "shared_betting_engine": {
             "status": "PASS_ALL_MARKETS" if not any(
                 side.get("decision") == "BET"
