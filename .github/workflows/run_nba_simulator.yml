@@ -315,8 +315,8 @@ jobs:
         timeout-minutes: 15
         if: github.event_name == 'workflow_dispatch' && inputs.run_all_games != true && steps.verify_matchup.outcome == 'success'
         env:
-          HOME_TEAM: ${{ inputs.run_all_games == true && 'ALL' || inputs.home || 'MIL' }}
-          AWAY_TEAM: ${{ inputs.run_all_games == true && 'NBA' || inputs.away || 'MIN' }}
+          HOME_TEAM: ${{ inputs.run_all_games == true && 'ALL' || inputs.home || 'NYK' }}
+          AWAY_TEAM: ${{ inputs.run_all_games == true && 'NBA' || inputs.away || 'SAS' }}
           GAME_DATE: ${{ inputs.game_date || '' }}
           TRIALS: ${{ inputs.trials || '1000000' }}
           SPORTSGAMEODDS_API_KEY: ${{ secrets.SPORTSGAMEODDS_API_KEY }}
@@ -472,8 +472,8 @@ jobs:
         env:
           ARTIFACT_ID: ${{ steps.upload_results.outputs.artifact-id }}
           EVENT_NAME: ${{ github.event_name }}
-          HOME_TEAM: ${{ inputs.run_all_games == true && 'ALL' || inputs.home || 'PHI' }}
-          AWAY_TEAM: ${{ inputs.run_all_games == true && 'NBA' || inputs.away || 'HOU' }}
+          HOME_TEAM: ${{ inputs.run_all_games == true && 'ALL' || inputs.home || 'NYK' }}
+          AWAY_TEAM: ${{ inputs.run_all_games == true && 'NBA' || inputs.away || 'SAS' }}
           GAME_DATE: ${{ inputs.game_date || '' }}
           TRIALS: ${{ inputs.trials || '1000000' }}
           MAX_TRIALS: ${{ inputs.max_trials || '5000000' }}
