@@ -47,7 +47,7 @@ on:
       away:
         description: Away team abbreviation
         required: true
-        default: "LA"
+        default: "LAR"
         type: string
       trials:
         description: Simulation trials
