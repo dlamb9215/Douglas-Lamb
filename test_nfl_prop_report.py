@@ -4,41 +4,40 @@ from nfl_prop_report import render_report
 
 
 class NflPropReportTests(unittest.TestCase):
-    def test_renders_priced_over_under_and_market_edge(self):
+    def test_strict_85_percent_filter_hides_lower_probability_props(self):
         report = {
             "matchup": {"home": "BUF", "away": "MIA"},
             "eligible_players": 1,
             "trials_per_priced_prop": 100000,
             "players": [{
                 "player": "Example QB", "team": "BUF", "position": "QB",
-                "games_in_sample": 8,
-                "recent_workload_baseline": {"snaps_per_game": 62, "targets_per_game": 0, "carries_per_game": 3},
-                "props": [{
-                    "stat": "passing_yards",
-                    "simulation": {"line": 245.5, "projected_mean": 260.1,
-                                   "over_probability": 61.2, "under_probability": 38.1,
-                                   "push_probability": 0.7},
-                    "market_comparison": {"sportsbook": "The Odds API / DraftKings",
-                                          "quoted_at_utc": "2026-12-20T16:00:00+00:00",
-                                          "vig_free_over_probability": 52.0,
-                                          "vig_free_under_probability": 48.0,
-                                          "over_edge_percentage_points": 9.2,
-                                          "under_edge_percentage_points": -9.9,
-                                          "over_expected_value_per_100": 12.3,
-                                          "under_expected_value_per_100": -22.1},
-                }],
+                "projection_status": "PROVISIONAL",
+                "props": [
+                    {"stat": "passing_yards", "simulation": {
+                        "line": 245.5, "projected_mean": 260.1,
+                        "over_probability": 61.2, "under_probability": 38.1,
+                        "push_probability": 0.7}},
+                    {"stat": "completions", "simulation": {
+                        "line": 22.5, "projected_mean": 26.0,
+                        "over_probability": 87.4, "under_probability": 12.6,
+                        "push_probability": 0.0},
+                     "market_comparison": {"sportsbook": "DraftKings",
+                                           "quoted_at_utc": "2026-12-20T16:00:00+00:00",
+                                           "over_edge_percentage_points": 9.2,
+                                           "under_edge_percentage_points": -9.9}},
+                ],
             }],
             "blocked_players": [],
-            "warnings": ["Calibration remains provisional."],
         }
         output = render_report(report)
         self.assertIn("Matchup: MIA at BUF", output)
-        self.assertIn("OVER 61.2%", output)
-        self.assertIn("Book: The Odds API / DraftKings", output)
-        self.assertIn("edge O 9.2 pp", output)
-        self.assertIn("Calibration remains provisional.", output)
+        self.assertIn("Example QB COMPLETIONS OVER", output)
+        self.assertIn("OVER 87.4%", output)
+        self.assertNotIn("OVER 61.2%", output)
+        self.assertNotIn("PASSING_YARDS line", output)
+        self.assertIn("85% ONLY", output)
 
-    def test_top_four_priced_candidates_are_listed_per_team_and_remain_provisional(self):
+    def test_below_threshold_candidates_are_not_displayed(self):
         report = {
             "matchup": {"home": "BUF", "away": "MIA"},
             "eligible_players": 2,
@@ -48,10 +47,7 @@ class NflPropReportTests(unittest.TestCase):
                  "props": [{"stat": "passing_yards", "simulation": {
                      "line": 245.5, "projected_mean": 260.0,
                      "over_probability": 61.0, "under_probability": 39.0,
-                     "push_probability": 0.0},
-                     "market_comparison": {"over_edge_percentage_points": 8.0,
-                                           "under_edge_percentage_points": -8.0,
-                                           "sportsbook": "Book", "quoted_at_utc": "now"}}]},
+                     "push_probability": 0.0}}]},
                 {"player": "Example WR", "team": "MIA", "projection_status": "PROVISIONAL",
                  "props": [{"stat": "receiving_yards", "simulation": {
                      "line": 65.5, "projected_mean": 75.0,
@@ -61,14 +57,13 @@ class NflPropReportTests(unittest.TestCase):
             "blocked_players": [],
         }
         output = render_report(report)
-        self.assertIn("BUF — TOP FOUR PRICED PROP CANDIDATES", output)
-        self.assertIn("MIA — TOP FOUR PRICED PROP CANDIDATES", output)
-        self.assertIn("Example QB PASSING_YARDS OVER", output)
-        self.assertIn("Example WR RECEIVING_YARDS OVER", output)
-        self.assertIn("PROVISIONAL", output)
-        self.assertIn("NOT BET APPROVALS", output)
+        self.assertIn("BUF — PLAYER PROPS AT 85%+ ONLY", output)
+        self.assertIn("MIA — PLAYER PROPS AT 85%+ ONLY", output)
+        self.assertNotIn("Example QB PASSING_YARDS", output)
+        self.assertNotIn("Example WR RECEIVING_YARDS", output)
+        self.assertIn("No player props reached the 85% threshold.", output)
 
-    def test_unpriced_props_show_numeric_projection_without_fake_probability(self):
+    def test_unpriced_props_are_not_presented_as_qualifying_picks(self):
         report = {
             "matchup": {"home": "BUF", "away": "MIA"},
             "eligible_players": 1,
@@ -81,11 +76,24 @@ class NflPropReportTests(unittest.TestCase):
             "blocked_players": [],
         }
         output = render_report(report)
-        self.assertIn("RECEIVING_YARDS: projected 74.2", output)
+        self.assertNotIn("RECEIVING_YARDS: projected 74.2", output)
+        self.assertIn("No priced prop reached 85%.", output)
         self.assertIn("PROVISIONAL", output)
-        self.assertNotIn("OVER 60%", output)
 
-    def test_never_invents_probabilities_for_unpriced_props(self):
+    def test_anytime_touchdown_section_shows_only_85_percent_plus(self):
+        report = {
+            "matchup": {"home": "BUF", "away": "MIA"},
+            "players": [],
+            "anytime_touchdown_85_plus": [
+                {"player": "Example RB", "team": "BUF", "probability": 86.1,
+                 "expected_rushing_receiving_tds": 1.97}
+            ],
+        }
+        output = render_report(report)
+        self.assertIn("ANYTIME TOUCHDOWN SCORERS — 85%+ ONLY", output)
+        self.assertIn("Example RB (BUF) — 86.1%", output)
+
+    def test_no_unpriced_prop_probability_is_invented(self):
         report = {
             "matchup": {"home": "BUF", "away": "MIA"},
             "eligible_players": 1,
@@ -96,7 +104,7 @@ class NflPropReportTests(unittest.TestCase):
             "blocked_players": [{"player": "Unknown", "team": "BUF", "reason": "No confirmation"}],
         }
         output = render_report(report)
-        self.assertIn("No supplied sportsbook line", output)
+        self.assertIn("No player props reached the 85% threshold.", output)
         self.assertNotIn("OVER 60%", output)
         self.assertIn("BLOCKED PLAYERS", output)
 
