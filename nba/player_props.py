@@ -1013,12 +1013,13 @@ def select_protected_prop_watchlist(teams, limit_per_team=3):
     return watchlists
 
 
-def select_provisional_prop_watchlist(teams, limit_per_team=4, allow_model_reference=True):
-    """Rank up to four research-only prop sides per team without mixing line types.
+def select_provisional_prop_watchlist(teams, limit_per_team=4, allow_model_reference=False):
+    """Rank up to four research-only prop sides per team using verified markets only.
 
-    A model-reference threshold is permitted only when explicitly enabled and
-    that player has no current sportsbook line. It is always labeled as a
-    model threshold, never represented as a market quote or betting edge.
+    Model-reference lines are useful for exploratory player projections, but
+    their rounded-to-mean thresholds can create misleading extreme probabilities.
+    They must never enter the 85% shortlist. Require a positive line and both
+    sides of a current sportsbook quote; all entries remain research-only.
     """
     watchlists = {}
     for team, players in teams.items():
@@ -1043,10 +1044,9 @@ def select_provisional_prop_watchlist(teams, limit_per_team=4, allow_model_refer
                 if has_two_sided_market:
                     line_type = "sportsbook"
                     line = sportsbook_line
-                elif allow_model_reference and not has_sportsbook_line:
-                    line_type = "model_reference"
-                    line = projection.get("probability_line")
                 else:
+                    # Never promote model-reference thresholds into the
+                    # high-confidence shortlist, regardless of caller flags.
                     continue
                 try:
                     line = float(line)
@@ -1606,13 +1606,13 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
         ),
         "protected_props_by_team": select_protected_prop_watchlist(teams),
         "protected_props_note": "Protected props are a conservative research-only shortlist requiring stable recent starts or minutes, a sportsbook line, and 62–85% model probability. They are not guarantees and remain NOT BET ELIGIBLE until all official lineup, injury, and market checks pass.",
-        "prop_ranking_note": "top_provisional_props_by_team contains up to four research-only prop sides per team with 85–95% model probability, using a verified two-sided sportsbook line when supplied or an explicitly labeled model-reference line otherwise; never betting eligible.",
+        "prop_ranking_note": "top_provisional_props_by_team contains up to four research-only prop sides per team with 85–95% model probability, only when a verified two-sided sportsbook line is available. Model-reference thresholds never qualify; no threshold is lowered to fill the list. Never betting eligible.",
         "warnings": warnings,
         "limitations": [
             "Not a confirmed active-player list or confirmed lineup; every projection remains bet_eligible=false.",
             ("Projected minutes are supplied rotation estimates, not confirmed game-specific rotations."
              if projected_lineups else "Projected starters and rotations are estimated from each player’s recent 10-game starts and last 5-game minutes; provider start-status gaps use a labeled minutes-rank proxy, not official confirmation."),
-            "Over/under probabilities are calculated from player simulation draws at a verified sportsbook line when available; otherwise they use a clearly labeled model-reference line rounded to the nearest half point, not a sportsbook quote.",
+            "Model-reference probabilities are exploratory only and are excluded from the 85–95% shortlist. Shortlist candidates require a verified two-sided sportsbook quote.",
             "Players listed Out, Questionable, or Doubtful in the roster-validated injury feed are excluded. Players absent from that feed still have unconfirmed availability; verify the official report and starting lineup before betting."
         ]
     }
