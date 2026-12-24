@@ -1,7 +1,7 @@
 {
   "total_rows": 0,
   "postgame_rows_excluded": 0,
-  "pending_rows_excluded": 118,
+  "pending_rows_excluded": 215,
   "ineligible_rows_excluded": 3133,
   "by_stat": {},
   "calibration_ready": false,
