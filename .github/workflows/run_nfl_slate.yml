@@ -1,0 +1,66 @@
+name: Run Doug's Elite NFL Full Slate
+
+on:
+  workflow_dispatch:
+    inputs:
+      game_date:
+        description: NFL schedule date (YYYY-MM-DD)
+        required: true
+        default: "2026-12-25"
+        type: string
+      trials:
+        description: Monte Carlo trials per game and priced player prop
+        required: true
+        default: "100000"
+        type: string
+  schedule:
+    - cron: "0 14 * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nfl-full-slate-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  simulate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip numpy pypdf pdfplumber
+      - name: Refresh current-season NFL team statistics
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python update_nfl_stats.py
+      - name: Validate refreshed team statistics
+        run: python nfl_data.py
+      - name: Refresh current player, roster, depth-chart and injury data
+        run: python refresh_player_data.py --weeks 5 --output player_pool.json
+      - name: Run every NFL game and generate 85%+ player / anytime-TD report
+        env:
+          GAME_DATE: ${{ inputs.game_date || '' }}
+          TRIALS: ${{ inputs.trials || '100000' }}
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+          NFL_PROP_BOOKMAKER: draftkings
+        run: |
+          set -euo pipefail
+          if [ -z "$GAME_DATE" ]; then GAME_DATE="$(TZ=America/New_York date +%F)"; fi
+          python nfl_slate_runner.py --date "$GAME_DATE" --trials "$TRIALS" --output-dir nfl-slate-results
+      - name: Upload full-slate reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nfl-full-slate-results
+          if-no-files-found: warn
+          path: |
+            nfl-slate-results/
+            player_pool.json
+            nfl_team_stats.json
