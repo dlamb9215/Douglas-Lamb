@@ -1055,7 +1055,7 @@ class TestNBAPlayerProps(unittest.TestCase):
         games = [{"minutes": 30, "points": 20, "rebounds": 5, "assists": 6} for _ in range(8)]
         self.assertIsNone(project_player(player, games, "out"))
 
-    def test_roster_validated_espn_fallback_emits_model_reference_props_and_excludes_injured(self):
+    def test_roster_validated_espn_fallback_excludes_model_reference_props_and_excludes_injured(self):
         from unittest.mock import patch
         from nba.player_props import build_provisional_matchup_projections
         injury = {
@@ -1100,13 +1100,10 @@ class TestNBAPlayerProps(unittest.TestCase):
         self.assertFalse(result["bet_eligible"])
         self.assertEqual([p["player"] for p in result["teams"]["BOS"]], ["Boston Active"])
         self.assertEqual([p["player"] for p in result["teams"]["ATL"]], ["Atlanta Active"])
-        self.assertTrue(all(item["model_probability"] >= 85 for team in ("BOS","ATL") for item in result["top_provisional_props_by_team"][team]))
-        for team in ("BOS", "ATL"):
-            self.assertTrue(all(
-                item["line_type"] == "model_reference"
-                and item["bet_eligible"] is False
-                for item in result["top_provisional_props_by_team"][team]
-            ))
+        # Model-reference lines can be displayed in player projections but
+        # must never be promoted into the 85% sportsbook shortlist.
+        self.assertEqual(result["top_provisional_props_by_team"]["BOS"], [])
+        self.assertEqual(result["top_provisional_props_by_team"]["ATL"], [])
 
 
     def test_research_projection_roster_falls_back_to_team_verified_espn(self):
