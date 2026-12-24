@@ -1,5 +1,7 @@
 """End-to-end NFL matchup player-prop analysis pipeline.
 
+Reports are screened to 85%+; anytime-TD estimates are research-only.
+
 Consumes the refreshed nflverse player_pool.json and analyst-supplied prop
 lines. It deliberately blocks missing/unverified teams and players. It does
 not infer final game-day inactives from a depth chart.
