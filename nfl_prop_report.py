@@ -43,17 +43,18 @@ def render_report(report: dict) -> str:
                     market.get("under_edge_percentage_points"),
                 ]
                 valid_edges = [float(x) for x in edges if isinstance(x, (int, float))]
-                if valid_edges:
-                    best_edge = max(valid_edges)
-                    side = "OVER" if edges[0] is not None and float(edges[0]) >= float(edges[1] or -999) else "UNDER"
-                else:
-                    best_edge = abs(float(sim.get("projected_mean", 0)) - float(sim.get("line", 0)))
-                    side = "OVER" if float(sim.get("projected_mean", 0)) > float(sim.get("line", 0)) else "UNDER"
+                over_probability = float(sim.get("over_probability", 0) or 0)
+                under_probability = float(sim.get("under_probability", 0) or 0)
+                side = "OVER" if over_probability >= under_probability else "UNDER"
+                probability = max(over_probability, under_probability)
+                if probability < 85.0:
+                    continue
+                best_edge = max(valid_edges) if valid_edges else probability
                 candidates.append((best_edge, player, prop, sim, market, side))
         candidates.sort(key=lambda item: item[0], reverse=True)
-        lines.append(f"{team} — TOP FOUR PRICED PROP CANDIDATES (NOT BET APPROVALS)")
+        lines.append(f"{team} — PLAYER PROPS AT 85%+ ONLY (RESEARCH ESTIMATES)")
         if not candidates:
-            lines.append("  No priced prop candidates available.")
+            lines.append("  No player props reached the 85% threshold.")
         for _, player, prop, sim, market, side in candidates[:4]:
             probability = sim.get("over_probability" if side == "OVER" else "under_probability")
             lines.append(
@@ -69,9 +70,22 @@ def render_report(report: dict) -> str:
                 )
         lines.append("")
 
+    td_qualified = report.get("anytime_touchdown_85_plus") or []
+    lines.append("ANYTIME TOUCHDOWN SCORERS — 85%+ ONLY")
+    if td_qualified:
+        for item in td_qualified:
+            lines.append(
+                f"  {item.get('player')} ({item.get('team')}) — "
+                f"{item.get('probability')}% | {item.get('expected_rushing_receiving_tds')} expected TDs"
+            )
+    else:
+        lines.append("  No player reached the 85% anytime-touchdown threshold.")
+    lines.append("  Method: recent rushing/receiving TD-rate Poisson estimate; research-only, not calibrated or sportsbook priced.")
+    lines.append("")
+
     for team in (away, home):
         team_players = [p for p in players if p.get("team") == team]
-        lines.append(f"{team} — PLAYER PROJECTIONS")
+        lines.append(f"{team} — QUALIFYING PLAYER PROPS (85%+ ONLY)")
         if not team_players:
             lines.append("  No projection candidates found for this team.")
         for player in team_players:
@@ -85,16 +99,19 @@ def render_report(report: dict) -> str:
                 f" | carries/game {workload.get('carries_per_game', 'n/a')}"
             )
             props = player.get("props") or []
-            if not props:
-                lines.append("    No supported recent-stat projection available.")
+            qualifying_props = []
             for prop in props:
                 sim = prop.get("simulation")
                 if not isinstance(sim, dict):
-                    lines.append(
-                        f"    {prop.get('stat', '').upper()}: "
-                        f"projected {prop.get('opponent_adjusted_projection')} "
-                        f"(No supplied sportsbook line; no O/U probability calculated)"
-                    )
+                    continue
+                if max(float(sim.get("over_probability", 0) or 0),
+                       float(sim.get("under_probability", 0) or 0)) >= 85.0:
+                    qualifying_props.append(prop)
+            if not qualifying_props:
+                lines.append("    No priced prop reached 85%.")
+            for prop in qualifying_props:
+                sim = prop.get("simulation")
+                if not isinstance(sim, dict):
                     continue
                 market = prop.get("market_comparison") or {}
                 line = sim.get("line")
@@ -128,7 +145,7 @@ def render_report(report: dict) -> str:
         lines.extend(f"- {warning}" for warning in warnings)
     lines.extend([
         "",
-        "IMPORTANT: Projections are shown separately from confirmed active-starter status. O/U probabilities appear only when a current sportsbook line is supplied.",
+        "IMPORTANT: Only O/U props with a simulated side probability of at least 85% are displayed. Anytime TD estimates are research-only and not calibrated or sportsbook priced.",
         "Player-prop dispersion and edge calibration are not certified; do not interpret candidates as guaranteed outcomes.",
     ])
     return "\n".join(lines).rstrip() + "\n"
