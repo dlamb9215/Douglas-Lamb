@@ -1,50 +1,50 @@
 {
   "status": "ready_for_review",
-  "games": 355,
-  "pending_rows_excluded": 11,
+  "games": 366,
+  "pending_rows_excluded": 2,
   "chronological_holdout": {
     "available": true,
     "method": "chronological event-level 70/30 split; newest games held out",
-    "development_games": 197,
-    "holdout_games": 158,
+    "development_games": 243,
+    "holdout_games": 123,
     "minimum_sample_for_review": 200,
     "sample_sufficient_for_review": false,
-    "home_points_mae": 9.509092686075947,
-    "away_points_mae": 8.209951926582278,
-    "total_points_mae": 13.936825830379746,
-    "margin_mae": 11.469222407594936,
+    "home_points_mae": 9.264385004878049,
+    "away_points_mae": 9.047690588617886,
+    "total_points_mae": 14.319448982113821,
+    "margin_mae": 12.750453713821136,
     "markets": {
       "moneyline": {
-        "bets": 158,
-        "brier": 0.23776167727884706,
-        "log_loss": 0.6668810426541807,
-        "hit_rate_pct": 42.405063291139236
+        "bets": 123,
+        "brier": 0.2376627058589717,
+        "log_loss": 0.6663406012591825,
+        "hit_rate_pct": 45.52845528455284
       },
       "spread": {
-        "bets": 61,
-        "brier": 0.22554429952429508,
-        "log_loss": 0.6406978028458654,
-        "hit_rate_pct": 29.508196721311474
+        "bets": 53,
+        "brier": 0.23340666637967547,
+        "log_loss": 0.6529475044018825,
+        "hit_rate_pct": 32.075471698113205
       },
       "total": {
-        "bets": 61,
-        "brier": 0.27125671509425775,
-        "log_loss": 0.7413337562868536,
-        "hit_rate_pct": 47.540983606557376
+        "bets": 53,
+        "brier": 0.2763098216697676,
+        "log_loss": 0.7515806310218572,
+        "hit_rate_pct": 49.056603773584904
       }
     }
   },
   "postgame_forecasts_excluded": 1,
-  "home_points_mae": 9.99372998253521,
-  "away_points_mae": 8.397637615774649,
-  "total_points_mae": 14.803727107042254,
-  "margin_mae": 10.893541253521127,
-  "total_bias": 6.150379148732395,
-  "moneyline_games": 355,
-  "spread_games": 153,
-  "total_games": 154,
-  "moneyline_brier": 0.22989237062163323,
-  "moneyline_log_loss": 0.6508309727036845,
+  "home_points_mae": 10.016277804918031,
+  "away_points_mae": 8.588040489617487,
+  "total_points_mae": 14.912900044262294,
+  "margin_mae": 11.11091381693989,
+  "total_bias": 5.919354929508198,
+  "moneyline_games": 366,
+  "spread_games": 164,
+  "total_games": 165,
+  "moneyline_brier": 0.23018808670613564,
+  "moneyline_log_loss": 0.6514097456907777,
   "moneyline_calibration": [
     {
       "range": "10-20%",
@@ -54,21 +54,21 @@
     },
     {
       "range": "20-30%",
-      "count": 9,
-      "mean_probability": 25.273993333333333,
-      "observed_rate": 55.55555555555556
+      "count": 10,
+      "mean_probability": 25.197514,
+      "observed_rate": 50.0
     },
     {
       "range": "30-40%",
-      "count": 63,
-      "mean_probability": 35.237228888888886,
-      "observed_rate": 28.57142857142857
+      "count": 65,
+      "mean_probability": 35.16500338461539,
+      "observed_rate": 27.692307692307693
     },
     {
       "range": "40-50%",
-      "count": 98,
-      "mean_probability": 45.11075510204082,
-      "observed_rate": 39.795918367346935
+      "count": 100,
+      "mean_probability": 45.1262176,
+      "observed_rate": 40.0
     },
     {
       "range": "50-60%",
@@ -78,9 +78,9 @@
     },
     {
       "range": "60-70%",
-      "count": 40,
-      "mean_probability": 64.4876655,
-      "observed_rate": 67.5
+      "count": 46,
+      "mean_probability": 64.45282130434782,
+      "observed_rate": 63.04347826086957
     },
     {
       "range": "70-80%",
@@ -95,21 +95,27 @@
       "observed_rate": 100.0
     }
   ],
-  "moneyline_hit_rate": 46.76056338028169,
-  "spread_brier": 0.2160113717950204,
-  "spread_log_loss": 0.6208288215320337,
+  "moneyline_hit_rate": 46.17486338797814,
+  "spread_brier": 0.21336452428582658,
+  "spread_log_loss": 0.6141682672036765,
   "spread_calibration": [
     {
+      "range": "0-10%",
+      "count": 1,
+      "mean_probability": 8.8253,
+      "observed_rate": 0.0
+    },
+    {
       "range": "10-20%",
-      "count": 6,
-      "mean_probability": 15.583766666666667,
-      "observed_rate": 16.666666666666664
+      "count": 7,
+      "mean_probability": 15.055942857142856,
+      "observed_rate": 14.285714285714285
     },
     {
       "range": "20-30%",
-      "count": 9,
-      "mean_probability": 24.235533333333333,
-      "observed_rate": 22.22222222222222
+      "count": 11,
+      "mean_probability": 24.38871818181818,
+      "observed_rate": 18.181818181818183
     },
     {
       "range": "30-40%",
@@ -119,15 +125,15 @@
     },
     {
       "range": "40-50%",
-      "count": 63,
-      "mean_probability": 45.10301904761905,
-      "observed_rate": 33.33333333333333
+      "count": 68,
+      "mean_probability": 45.19774235294118,
+      "observed_rate": 33.82352941176471
     },
     {
       "range": "50-60%",
-      "count": 34,
-      "mean_probability": 53.427601764705884,
-      "observed_rate": 35.294117647058826
+      "count": 36,
+      "mean_probability": 53.53065166666667,
+      "observed_rate": 33.33333333333333
     },
     {
       "range": "60-70%",
@@ -142,9 +148,9 @@
       "observed_rate": 100.0
     }
   ],
-  "spread_hit_rate": 30.718954248366014,
-  "total_brier": 0.28461105253896907,
-  "total_log_loss": 0.7671919294063555,
+  "spread_hit_rate": 29.878048780487802,
+  "total_brier": 0.28108085485923273,
+  "total_log_loss": 0.7595490953572128,
   "total_calibration": [
     {
       "range": "30-40%",
@@ -160,43 +166,43 @@
     },
     {
       "range": "50-60%",
-      "count": 39,
-      "mean_probability": 56.22313487179487,
-      "observed_rate": 66.66666666666666
+      "count": 44,
+      "mean_probability": 56.17147227272728,
+      "observed_rate": 68.18181818181817
     },
     {
       "range": "60-70%",
-      "count": 49,
-      "mean_probability": 64.83563591836734,
-      "observed_rate": 26.53061224489796
+      "count": 52,
+      "mean_probability": 64.75382346153846,
+      "observed_rate": 26.923076923076923
     },
     {
       "range": "70-80%",
-      "count": 43,
-      "mean_probability": 74.02625581395348,
-      "observed_rate": 51.162790697674424
+      "count": 46,
+      "mean_probability": 74.08283,
+      "observed_rate": 52.17391304347826
     }
   ],
-  "total_hit_rate": 44.8051948051948,
+  "total_hit_rate": 46.06060606060606,
   "calibration_sample_counts": {
-    "moneyline": 355,
-    "spread": 153,
-    "total": 154
+    "moneyline": 366,
+    "spread": 164,
+    "total": 165
   },
   "calibration_sample_gate": {
     "moneyline": {
       "required": 200,
-      "observed": 355,
+      "observed": 366,
       "sample_sufficient": true
     },
     "spread": {
       "required": 200,
-      "observed": 153,
+      "observed": 164,
       "sample_sufficient": false
     },
     "total": {
       "required": 200,
-      "observed": 154,
+      "observed": 165,
       "sample_sufficient": false
     }
   },
