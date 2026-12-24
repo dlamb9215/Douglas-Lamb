@@ -1,13 +1,13 @@
 {
-  "run_id": 51665190747,
-  "run_number": 1348,
+  "run_id": 51667789543,
+  "run_number": 1351,
   "run_attempt": 1,
-  "head_sha": "9dfd057c53e13f42fc02a14c24ffad9c1e4097e8",
+  "head_sha": "d95fd56233bd047baadfab02a6b55945dc403f03",
   "event": "workflow_dispatch",
   "home": "MIN",
   "away": "OKC",
   "game_date": "2026-12-25",
   "trials": "1000000",
   "max_trials": "5000000",
-  "artifact_id": 17801690798
+  "artifact_id": 17801648994
 }
