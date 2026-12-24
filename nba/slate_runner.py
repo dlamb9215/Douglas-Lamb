@@ -281,10 +281,13 @@ def run_slate(game_date: date, output_dir: Path, trials: int = 1_000_000,
                     or "Player-prop command returned no usable player projection records."
                 )
                 (folder / "player-prop-error.txt").write_text(prop_error_message, encoding="utf-8")
-            top_props, qualified_props = _rank_research_props(
+            _ranked_props, qualified_props = _rank_research_props(
                 {team: projection_teams.get(team, []) for team in (away, home)},
                 limit_per_team=4,
             )
+            # User-facing reports are a strict 85% screen: never leak lower
+            # probability candidates into the displayed top-prop section.
+            top_props = qualified_props
             protected_watchlists = prop_payload.get("protected_props_by_team") or {}
             protected_props = {
                 team: (protected_watchlists.get(team) or [])[:3]
