@@ -1,0 +1,168 @@
+"""Run every NFL matchup on an ESPN scoreboard date and publish per-game reports.
+
+Player props and anytime-TD estimates remain research-only unless official
+game-day confirmations, current markets and historical calibration gates pass.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import subprocess
+import sys
+import urllib.parse
+import urllib.request
+from datetime import date, datetime, timezone
+from pathlib import Path
+
+SCOREBOARD = "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard"
+
+
+def fetch_games(game_date: date) -> list[tuple[str, str]]:
+    query = urllib.parse.urlencode({"dates": game_date.strftime("%Y%m%d")})
+    request = urllib.request.Request(
+        f"{SCOREBOARD}?{query}",
+        headers={"Accept": "application/json", "User-Agent": "DougEliteSimulator/1.0"},
+    )
+    with urllib.request.urlopen(request, timeout=30) as response:
+        payload = json.loads(response.read().decode("utf-8"))
+    games = []
+    for event in payload.get("events", []):
+        competitions = event.get("competitions") or []
+        if not competitions:
+            continue
+        competitors = competitions[0].get("competitors") or []
+        teams = {
+            item.get("homeAway"): (item.get("team") or {}).get("abbreviation")
+            for item in competitors
+        }
+        home, away = teams.get("home"), teams.get("away")
+        if home and away:
+            games.append((str(home).upper(), str(away).upper()))
+    if not games:
+        raise RuntimeError(f"ESPN returned no NFL games for {game_date}; refusing to publish an empty slate.")
+    return games
+
+
+def run_command(args: list[str], env: dict[str, str] | None = None) -> str:
+    result = subprocess.run(args, text=True, capture_output=True, env=env, check=False)
+    output = (result.stdout or "") + (("\n" + result.stderr) if result.stderr else "")
+    if result.returncode:
+        raise RuntimeError(f"Command failed ({result.returncode}): {' '.join(args)}\n{output[-3000:]}")
+    return output
+
+
+def run_slate(game_date: date, trials: int, output_dir: Path) -> dict:
+    games = fetch_games(game_date)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    confirmation_path = output_dir / "unconfirmed-game-day.json"
+    confirmation_path.write_text(json.dumps({
+        "source": "No official game-day confirmation payload supplied; projection-only placeholder.",
+        "source_url": "",
+        "checked_at_utc": datetime.now(timezone.utc).isoformat(),
+        "all_inactives_reviewed": False,
+        "players": [],
+    }, indent=2), encoding="utf-8")
+
+    results = []
+    for index, (home, away) in enumerate(games, 1):
+        folder = output_dir / f"{index:02d}-{away.lower()}-at-{home.lower()}"
+        folder.mkdir(parents=True, exist_ok=True)
+        row = {"home": home, "away": away, "status": "failed"}
+        try:
+            team_output = run_command([
+                sys.executable, "main.py", "--home", home, "--away", away,
+                "--trials", str(trials),
+            ])
+            (folder / "team-simulation.txt").write_text(team_output, encoding="utf-8")
+            report_path = folder / "player-props.json"
+            prop_output = run_command([
+                sys.executable, "matchup_player_pipeline.py",
+                "--home", home, "--away", away,
+                "--pool", "player_pool.json",
+                "--confirmations", str(confirmation_path),
+                "--team-stats", "nfl_team_stats.json",
+                "--trials", str(trials),
+                "--game-date", game_date.isoformat(),
+                "--output", str(report_path),
+            ])
+            (folder / "player-prop-status.txt").write_text(prop_output, encoding="utf-8")
+            readable = run_command([
+                sys.executable, "nfl_prop_report.py",
+                "--input", str(report_path),
+                "--output", str(folder / "player-props-85-plus.txt"),
+            ])
+            (folder / "player-props-85-plus.txt").write_text(readable, encoding="utf-8")
+            report = json.loads(report_path.read_text(encoding="utf-8"))
+            row.update({
+                "status": "completed",
+                "projected_players": report.get("eligible_players", 0),
+                "confirmed_players": report.get("confirmed_players", 0),
+                "qualifying_anytime_touchdowns": report.get("anytime_touchdown_85_plus", []),
+                "report": str(report_path.relative_to(output_dir)),
+            })
+        except Exception as exc:
+            row["error"] = f"{type(exc).__name__}: {exc}"
+        results.append(row)
+        print(f"{away} at {home}: {row['status']}", flush=True)
+
+    payload = {
+        "date": game_date.isoformat(),
+        "generated_at_utc": datetime.now(timezone.utc).isoformat(),
+        "schedule_source": "ESPN public NFL scoreboard",
+        "games_found": len(games),
+        "games_completed": sum(item["status"] == "completed" for item in results),
+        "games_failed": sum(item["status"] != "completed" for item in results),
+        "trials_per_game_and_priced_prop": trials,
+        "minimum_display_probability": 85.0,
+        "results": results,
+        "important_note": (
+            "NFL player projections are provisional until official game-day active/inactive "
+            "confirmations are supplied. Anytime-TD estimates use recent rushing/receiving "
+            "touchdown rates and are not calibrated or sportsbook-priced."
+        ),
+    }
+    (output_dir / "nfl-slate-results.json").write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    summary = [
+        f"# Doug's Elite NFL Simulator — {game_date.isoformat()}",
+        f"Games found: {payload['games_found']} | Completed: {payload['games_completed']} | Failed: {payload['games_failed']}",
+        f"Trials: {trials:,} | Display threshold: 85%+ only",
+        "",
+    ]
+    for item in results:
+        summary.extend([f"## {item['away']} at {item['home']}", f"Status: {item['status']}"])
+        if item["status"] == "completed":
+            td = item.get("qualifying_anytime_touchdowns") or []
+            summary.append("Anytime TD 85%+: " + (
+                ", ".join(f"{p.get('player')} ({p.get('probability')}%)" for p in td)
+                if td else "None qualified"
+            ))
+            summary.append(f"Player report: {item['report']}")
+        else:
+            summary.append(f"Error: {item.get('error', 'unknown')}")
+        summary.append("")
+    (output_dir / "nfl-slate-summary.md").write_text("\n".join(summary), encoding="utf-8")
+    return payload
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Run every NFL game on an ESPN scoreboard date.")
+    parser.add_argument("--date", required=True, help="NFL schedule date YYYY-MM-DD")
+    parser.add_argument("--trials", type=int, default=100000)
+    parser.add_argument("--output-dir", default="nfl-slate-results")
+    args = parser.parse_args()
+    if args.trials < 1:
+        parser.error("--trials must be positive")
+    payload = run_slate(date.fromisoformat(args.date), args.trials, Path(args.output_dir))
+    print(json.dumps({
+        "date": payload["date"],
+        "games_found": payload["games_found"],
+        "games_completed": payload["games_completed"],
+        "games_failed": payload["games_failed"],
+    }, indent=2))
+    if payload["games_failed"]:
+        raise SystemExit(1)
+
+
+if __name__ == "__main__":
+    main()
