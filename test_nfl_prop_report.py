@@ -35,7 +35,7 @@ class NflPropReportTests(unittest.TestCase):
         self.assertIn("OVER 87.4%", output)
         self.assertNotIn("OVER 61.2%", output)
         self.assertNotIn("PASSING_YARDS line", output)
-        self.assertIn("85% ONLY", output)
+        self.assertIn("85%+ ONLY", output)
 
     def test_below_threshold_candidates_are_not_displayed(self):
         report = {
