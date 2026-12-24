@@ -140,7 +140,7 @@ def main() -> None:
     payload = json.loads(path.read_text(encoding="utf-8"))
     result = build_correlations(payload, args.history, args.min_shared_games, args.limit)
     payload["prop_correlations"] = result
-    path.write_text(json.dumps(payload, indent=2) + "\\n", encoding="utf-8")
+    path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(result, indent=2))
 
 
