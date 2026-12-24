@@ -1,5 +1,7 @@
 """Readable NFL player-prop report for GitHub Actions summaries.
 
+User-facing output is intentionally restricted to the 85%+ threshold.
+
 Only reports probabilities that were actually simulated against supplied lines.
 Unpriced projections are displayed as projections, never presented as O/U picks.
 """
