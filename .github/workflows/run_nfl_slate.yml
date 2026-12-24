@@ -13,9 +13,6 @@ on:
         required: true
         default: "100000"
         type: string
-  schedule:
-    - cron: "0 14 * * *"
-
 permissions:
   contents: write
 
