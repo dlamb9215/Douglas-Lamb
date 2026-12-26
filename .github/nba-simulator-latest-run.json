@@ -1,13 +1,13 @@
 {
-  "run_id": 51672372806,
-  "run_number": 1353,
+  "run_id": 51991399534,
+  "run_number": 1357,
   "run_attempt": 1,
-  "head_sha": "962ac299c9ba02d25e24b780584ba4114be92725",
+  "head_sha": "f8ab1524a5ef80e8f60946e12a897c48b124eab1",
   "event": "workflow_dispatch",
-  "home": "GSW",
-  "away": "DEN",
-  "game_date": "2026-12-25",
+  "home": "HOU",
+  "away": "OKC",
+  "game_date": "2026-12-27",
   "trials": "1000000",
   "max_trials": "5000000",
-  "artifact_id": 17803551476
+  "artifact_id": 17929545228
 }
