@@ -39,6 +39,24 @@ class NFLWorkloadRedistributionTests(unittest.TestCase):
         )
         self.assertEqual(no_evidence, {})
 
+    def test_role_share_changes_player_specific_target_allocation(self):
+        pool = [
+            {"name":"Out WR","team":"BUF","position":"WR","injury_status":"out","targets_per_game":10},
+            {"name":"High Snap WR","team":"BUF","position":"WR","injury_status":"active","targets_per_game":5,"offense_snap_pct_avg":90},
+            {"name":"Low Snap WR","team":"BUF","position":"WR","injury_status":"active","targets_per_game":5,"offense_snap_pct_avg":30},
+        ]
+        eligible = [
+            {"name":"High Snap WR","team":"BUF","officially_confirmed_starter":True},
+            {"name":"Low Snap WR","team":"BUF","officially_confirmed_starter":True},
+        ]
+        result = build_vacated_workload_multipliers(pool, eligible)
+        self.assertGreater(
+            result["high snap wr"]["target_multiplier"],
+            result["low snap wr"]["target_multiplier"],
+        )
+        self.assertEqual(result["high snap wr"]["role_weight_source"],
+                         "recent offensive snap share")
+
     def test_applies_only_opportunity_linked_stats(self):
         projection = {"projected_stats":{
             "targets":8,"receptions":5,"receiving_yards":60,
