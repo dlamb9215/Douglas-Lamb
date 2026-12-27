@@ -270,7 +270,7 @@ def analyze_matchup(home, away, player_pool, prop_lines=None,
             continue
         if player.get("officially_confirmed_starter") is True:
             multiplier = workload_multipliers.get(
-                str(player.get("name", "")).strip().casefold()
+                f"{str(player.get('team', '')).upper()}:{str(player.get('name', '')).strip().casefold()}"
             )
             if multiplier:
                 projection = apply_workload_multipliers(projection, multiplier)
