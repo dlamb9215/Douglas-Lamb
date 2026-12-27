@@ -453,6 +453,7 @@ def main():
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--confirmations", required=True,
                         help="Fresh JSON file with official game-day active/starter confirmations")
+    parser.add_argument("--pregame-report", default="", help="Optional fresh per-game QB and injury context JSON")
     parser.add_argument("--game-date", default="", help="Matchup date YYYY-MM-DD; defaults to the current America/New_York date")
     parser.add_argument("--team-stats", default="nfl_team_stats.json",
                         help="Current nflverse team defense JSON for opponent adjustment")
@@ -496,6 +497,26 @@ def main():
         confirmations, team_records, line_metadata,
     )
     report["sportsbook_prop_lines"] = line_metadata or {"provided": bool(lines)}
+    if args.pregame_report:
+        with open(args.pregame_report, "r", encoding="utf-8") as handle:
+            pregame_context = json.load(handle)
+        if (pregame_context.get("home") != args.home.upper()
+                or pregame_context.get("away") != args.away.upper()):
+            parser.error("--pregame-report matchup does not match --home/--away")
+        report["pregame_qb_context"] = {
+            "status": "availability context only; no player or scoring adjustment applied",
+            "team_simulation_ready": bool(pregame_context.get("team_simulation_ready", False)),
+            "teams": {
+                team: {
+                    "projected_qb1": details.get("projected_qb1"),
+                    "projected_qb1_available_in_feed": bool(details.get("projected_qb1_available_in_feed", False)),
+                    "official_starting_quarterback_confirmed": bool(details.get("official_starting_quarterback_confirmed", False)),
+                    "quarterback_confirmation_source": details.get("quarterback_confirmation_source"),
+                }
+                for team, details in (pregame_context.get("teams") or {}).items()
+                if team in {args.home.upper(), args.away.upper()} and isinstance(details, dict)
+            },
+        }
     if auto_odds_warning:
         report.setdefault("warnings", []).append(auto_odds_warning)
     if args.prop_ledger:
