@@ -264,6 +264,7 @@ def main():
     print("\nDOUG'S ELITE GAME SIMULATOR")
     print("===========================")
     print(f"{away['name']} AT {home['name']}")
+    print(f"MATCHUP_IDENTITY home={home_code} away={away_code}")
 
     print_matchup_report(database, home_code, away_code)
 
