@@ -69,7 +69,8 @@ def run_command(args: list[str], env: dict[str, str] | None = None) -> str:
 def run_slate(game_date: date, trials: int, output_dir: Path,
               confirmations_dir: Path | None = None,
               availability_impacts_dir: Path | None = None,
-              prop_ledger_path: Path | None = None) -> dict:
+              prop_ledger_path: Path | None = None,
+              pregame_context_dir: Path | None = None) -> dict:
     if prop_ledger_path is not None:
         games = fetch_game_details(game_date)
     else:
@@ -105,6 +106,12 @@ def run_slate(game_date: date, trials: int, output_dir: Path,
                 "--trials", str(trials),
                 "--game-day-confirmations", str(game_confirmation_path),
             ]
+            pregame_context_path = (
+                pregame_context_dir / f"{away.lower()}-at-{home.lower()}.json"
+                if pregame_context_dir is not None else None
+            )
+            if pregame_context_path is not None and pregame_context_path.is_file():
+                team_args.extend(["--pregame-report", str(pregame_context_path)])
             availability_impact_path = (
                 availability_impacts_dir / f"{away.lower()}-at-{home.lower()}.json"
                 if availability_impacts_dir is not None else None
@@ -157,6 +164,11 @@ def run_slate(game_date: date, trials: int, output_dir: Path,
                 "game_day_confirmation_source": (
                     "official per-game confirmation file" if official_confirmation_file
                     else "placeholder — provisional only"
+                ),
+                "pregame_qb_context_status": (
+                    "supplied to team simulator"
+                    if pregame_context_path is not None and pregame_context_path.is_file()
+                    else "not supplied — QB context not integrated for this game"
                 ),
                 "team_score_injury_adjustment_applied": availability_impact_path is not None and availability_impact_path.is_file(),
                 "qualifying_anytime_touchdowns": report.get("anytime_touchdown_85_plus", []),
@@ -244,6 +256,7 @@ def main() -> None:
     parser.add_argument("--confirmations-dir", default="", help="Optional directory of official per-game confirmation JSON files named AWAY-at-HOME.json")
     parser.add_argument("--availability-impacts-dir", default="", help="Optional directory of calibrated player-impact JSON files named AWAY-at-HOME.json")
     parser.add_argument("--prop-ledger", default="", help="Optional shared player-prop forecast CSV ledger")
+    parser.add_argument("--pregame-context-dir", default="", help="Optional directory of validated per-game QB context JSON files named AWAY-at-HOME.json")
     args = parser.parse_args()
     if args.trials < 1:
         parser.error("--trials must be positive")
@@ -252,6 +265,7 @@ def main() -> None:
         Path(args.confirmations_dir) if args.confirmations_dir else None,
         Path(args.availability_impacts_dir) if args.availability_impacts_dir else None,
         Path(args.prop_ledger) if args.prop_ledger else None,
+        Path(args.pregame_context_dir) if args.pregame_context_dir else None,
     )
     print(json.dumps({
         "date": payload["date"],
