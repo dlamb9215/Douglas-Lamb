@@ -239,6 +239,7 @@ def run_slate(game_date: date, trials: int, output_dir: Path,
                 f"| provisional: {item.get('provisional_players', item.get('projected_players', 0))}"
             )
             summary.append(f"Game-day source: {item.get('game_day_confirmation_source', 'unverified')}")
+            summary.append(f"Pregame QB context: {item.get('pregame_qb_context_status', 'not supplied')}")
             summary.append(f"Player report: {item['report']}")
             summary.append(f"Player-prop ledger: {item.get('prop_ledger_status', 'disabled')}")
         else:
