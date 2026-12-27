@@ -156,3 +156,10 @@ Connected the same evidence-based calibration standard to the NFL team forecast 
 - requires each market to clear 500 holdout forecasts, 100 distinct events, positive Brier skill of at least 0.01, better log loss than a base-rate forecast, and expected calibration error no greater than 5%.
 
 The shared NFL decision layer now receives a calibration flag that can only become true when all three team markets clear this gate. Current historical coverage is not assumed: missing or insufficient timestamped settled forecasts keep the gate closed. This does not certify player props or prove ROI/CLV.
+
+
+## Tenth implementation slice — chronological test of the live NBA player-rate blend
+
+Extended the NBA walk-forward backtest to evaluate the live player-projection central estimate itself, not just rolling and season-to-date averages. For each player/stat forecast, the diagnostic recreates the production rate shrinkage (season rate weighted by 8, recent-five rate weighted by the observed recent sample count) and the production minutes blend (65% prior season average, 35% prior-five average). Minutes are evaluated using the same minutes blend. Every forecast uses only games dated before the target game; same-day and future observations remain excluded.
+
+The report now compares this live minutes/rate blend against rolling-last-10 and season-to-date baselines and only recommends it when it beats both on the same chronological observations. This is a diagnostic candidate, not an automatic production change: the live Monte Carlo distribution also samples recent game-level rates and minutes, so central-estimate MAE alone does not validate its tails, over/under probabilities, or correlation structure. CI must pass before accepting this slice. Historical sportsbook odds are still required for market calibration, CLV and ROI.
