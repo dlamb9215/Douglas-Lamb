@@ -178,3 +178,61 @@ def evaluate_ledger(path="player_prop_forecast_ledger.csv"):
         report["status"] = "INSUFFICIENT_HOLDOUT_SAMPLE"
     report["note"] = "Descriptive over-probability evaluation only. No calibration or profitability claim is made; market prices, closing-line value, pushes, and selection policy require separate analysis."
     return report
+
+def append_report_forecasts(
+    report, sport, *, event_id, kickoff_utc, path="player_prop_forecast_ledger.csv"
+):
+    """Extract only sportsbook-lined player props from an NBA/NFL report."""
+    sport = str(sport).upper()
+    if sport not in {"NBA", "NFL"}:
+        raise ValueError("sport must be NBA or NFL")
+    issued_at = report.get("generated_at_utc") or report.get("retrieved_at")
+    matchup = report.get("matchup") or {}
+    home = report.get("home") or matchup.get("home")
+    away = report.get("away") or matchup.get("away")
+    if not home or not away or not issued_at:
+        raise ValueError("report must include matchup teams and a generation timestamp")
+    records = []
+
+    def add(player, team, position, stat, market, status):
+        if not isinstance(market, dict) or market.get("line") is None:
+            return
+        if market.get("over_probability") is None or market.get("under_probability") is None:
+            return
+        quote = market.get("market") or {}
+        records.append({
+            "sport": sport, "event_id": event_id, "kickoff_utc": kickoff_utc,
+            "issued_at_utc": issued_at, "home_team": home, "away_team": away,
+            "player": player, "team": team, "position": position or "",
+            "stat": stat, "line": market["line"],
+            "over_probability": market["over_probability"],
+            "under_probability": market["under_probability"],
+            "push_probability": market.get("push_probability", 0),
+            "over_odds": quote.get("over_odds", market.get("over_odds", "")),
+            "under_odds": quote.get("under_odds", market.get("under_odds", "")),
+            "sportsbook": quote.get("book") or quote.get("source") or "",
+            "quoted_at_utc": quote.get("quoted_at") or quote.get("checked_at_utc") or "",
+            "availability_status": status or "unknown",
+            "bet_eligible": False,
+        })
+
+    if sport == "NFL":
+        for player in report.get("players", []):
+            for prop in player.get("props", []):
+                simulation = prop.get("simulation")
+                if not isinstance(simulation, dict):
+                    continue
+                market = dict(simulation)
+                market["line"] = simulation.get("line")
+                market["market"] = prop.get("market", {})
+                add(player.get("player"), player.get("team"), player.get("position"),
+                    prop.get("stat"), market, player.get("projection_status"))
+    else:
+        for team, players in report.get("teams", {}).items():
+            for player in players:
+                for stat, market in player.get("projections", {}).items():
+                    add(player.get("player"), team, player.get("position"), stat,
+                        market, player.get("injury_status"))
+    result = append_forecasts(records, path)
+    result["records_considered"] = len(records)
+    return result
