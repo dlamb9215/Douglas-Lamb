@@ -96,3 +96,9 @@ The **NFL Simulator Validation and 100K Smoke Run** workflow runs the unit-test 
 The NBA confirmed-lineup player-prop pipeline now computes an optional, conservative vacated-usage scenario from the recent verified game logs of officially OUT players and the game-specific projected minutes of confirmed available teammates. It applies a capped multiplier (default maximum 1.20) only to points, threes, assists, and turnovers. The output labels this as **EXPERIMENTAL_RESEARCH_SCENARIO_NOT_CALIBRATED** and records the source and applied multipliers.
 
 This is a player-prop workload scenario, not a calibrated points-above-replacement estimate. It does not adjust team score projections, does not infer defensive value, and does not unlock BET eligibility. Missing usage evidence means no multiplier is applied. The scenario must be validated on chronological holdouts before any use as a betting edge.
+
+### NFL teammate-absence workload scenario (research-only)
+
+The NFL player-prop pipeline now estimates a conservative vacated-volume scenario from recent nflverse per-game targets and carries for players officially marked OUT. It redistributes a shrunk, capped share only to teammates whose game-day active-starter confirmation passed. Target-linked stats (targets, receptions, receiving yards and receiving TDs) and carry-linked stats (carries, rushing yards and rushing TDs) are scaled separately. The applied factors are included in the matchup report.
+
+This is an experimental workload scenario, not a calibrated EPA/points-above-replacement estimate. It does not alter team scoring, does not promote provisional players to confirmed status, and does not unlock BET eligibility. Missing workload evidence results in no adjustment. Validate on chronological player-prop holdouts before relying on it.
