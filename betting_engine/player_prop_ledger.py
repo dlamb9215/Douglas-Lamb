@@ -146,7 +146,7 @@ def settle_forecast(forecast_id, actual, settled_at_utc, path="player_prop_forec
 
 
 def evaluate_ledger(path="player_prop_forecast_ledger.csv"):
-    from betting_engine.calibration import evaluate_binary_forecasts
+    from betting_engine.calibration import assess_binary_calibration, evaluate_binary_forecasts
     target = Path(path)
     if not target.exists():
         return {"status": "NO_LEDGER", "settled_props": 0, "calibrated": False}
@@ -200,9 +200,39 @@ def evaluate_ledger(path="player_prop_forecast_ledger.csv"):
             "probability_basis": "conditional on a non-push result; pushes are excluded from binary calibration",
         },
     }
-    if len(holdout_rows) < 200:
+    over_rows = []
+    under_rows = []
+    for row in holdout_rows:
+        over = float(row["over_probability"])
+        under = float(row["under_probability"])
+        non_push_total = over + under
+        if non_push_total <= 0:
+            continue
+        over_rows.append({
+            "event_id": row["event_id"],
+            "probability": over / non_push_total,
+            "outcome": int(row["outcome_over"]),
+        })
+        under_rows.append({
+            "event_id": row["event_id"],
+            "probability": under / non_push_total,
+            "outcome": 1 - int(row["outcome_over"]),
+        })
+    report["calibration_release_gate"] = {
+        "over": assess_binary_calibration(over_rows),
+        "under": assess_binary_calibration(under_rows),
+    }
+    report["calibrated"] = (
+        report["calibration_release_gate"]["over"]["ready"]
+        and report["calibration_release_gate"]["under"]["ready"]
+    )
+    if report["calibrated"]:
+        report["status"] = "CALIBRATION_HOLDOUT_GATE_PASSED"
+    elif len(holdout_rows) < 200:
         report["status"] = "INSUFFICIENT_HOLDOUT_SAMPLE"
-    report["note"] = "Descriptive over/under probability evaluation conditional on non-push outcomes. No calibration or profitability claim is made; market prices, closing-line value, pushes, and selection policy require separate analysis."
+    else:
+        report["status"] = "CALIBRATION_HOLDOUT_GATE_NOT_PASSED"
+    report["note"] = "Calibration status is based on a chronological event-level holdout and requires sufficient events, Brier skill over a base-rate forecast, better log loss than baseline, and low calibration error. It is not proof of positive ROI, closing-line value, or overall betting readiness."
     return report
 
 def append_report_forecasts(
