@@ -77,3 +77,9 @@ This is deliberately **not** described as player points-above-replacement. It do
 Added `nfl_workload_redistribution.py` and integrated it into `matchup_player_pipeline.py`. The pipeline estimates recent target/carry volume held by players with official OUT/inactive designations, then redistributes a shrunk share to game-day confirmed active starters on the same team. Each player's allocation is weighted by recent offensive snap share, with observed target/carry volume as fallback, so the adjustment is player-specific rather than a blanket multiplier. Target-linked and carry-linked stats are scaled separately, with a default 1.20 cap. Provisional depth-chart candidates are not recipients. Applied multipliers and the role-weight source are returned in the matchup report.
 
 This is explicitly a research-only workload scenario, not a calibrated EPA or team-points-above-replacement model. It does not alter team scoring or betting eligibility. Missing workload data produces no adjustment. Added focused unit tests and wired them into CI.
+
+## Fifth implementation slice — player-prop forecast ledger
+
+Added `betting_engine/player_prop_ledger.py` with append-only forecast IDs, strict pre-kickoff timestamp checks, duplicate-write protection, one-way settlement, push handling, and chronological event-level holdout evaluation. NBA and NFL player-prop command-line pipelines can optionally write priced projections into the shared ledger when the operator supplies a verified event ID and timezone-aware kickoff timestamp. Added tests for both report adapters and ledger integrity, and wired the tests into CI.
+
+The ledger does not auto-settle, calculate realized ROI or closing-line value, or certify calibration. It records predictions for future evidence-based evaluation; records are currently marked not bet-eligible.
