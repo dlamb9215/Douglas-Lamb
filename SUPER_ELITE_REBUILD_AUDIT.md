@@ -71,3 +71,9 @@ Added `nba/usage_redistribution.py` and integrated it into the confirmed-lineup 
 - emits no multiplier when usage evidence is missing.
 
 This is deliberately **not** described as player points-above-replacement. It does not estimate defense, does not alter team score distributions, and cannot unlock BET eligibility. The usage allocation fraction is a provisional scenario assumption that must be tested on chronological player-prop holdouts before being trusted. Added unit tests and wired them into the main test workflow.
+
+## Fourth implementation slice — NFL teammate-absence workload scenarios
+
+Added `nfl_workload_redistribution.py` and integrated it into `matchup_player_pipeline.py`. The pipeline estimates recent target/carry volume held by players with official OUT/inactive designations, then redistributes a shrunk share to game-day confirmed active starters on the same team. Target-linked and carry-linked stats are scaled separately, with a default 1.20 cap. Provisional depth-chart candidates are not recipients. Applied multipliers are returned in the matchup report.
+
+This is explicitly a research-only workload scenario, not a calibrated EPA or team-points-above-replacement model. It does not alter team scoring or betting eligibility. Missing workload data produces no adjustment. Added focused unit tests and wired them into CI.
