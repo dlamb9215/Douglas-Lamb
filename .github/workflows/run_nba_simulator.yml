@@ -25,15 +25,15 @@ on:
     - cron: "23 12 * * *"
   workflow_dispatch:
     inputs:
-      home: ORL
+      home:
         description: Home team abbreviation
         required: true
-        default: "NYK"
+        default: "ORL"
         type: string
-      away: MIL
+      away:
         description: Away team abbreviation
         required: true
-        default: "BKN"
+        default: "MIL"
         type: string
       spread:
         description: Home spread, e.g. -3.5; blank to skip
