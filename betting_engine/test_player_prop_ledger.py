@@ -4,7 +4,7 @@ import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from betting_engine.player_prop_ledger import append_forecasts, settle_forecast, evaluate_ledger
+from betting_engine.player_prop_ledger import append_forecasts, append_report_forecasts, settle_forecast, evaluate_ledger
 
 
 class PlayerPropLedgerTests(unittest.TestCase):
