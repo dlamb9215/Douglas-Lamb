@@ -147,3 +147,4 @@ The current team-stat file is timestamped 2026-12-22 and passes the 72-hour fres
 ### Defensive box-score history (descriptive, not player defensive value)
 
 The public historical import now retains steals, blocks and personal fouls when the source provides them. Historical player profiles and chronological backtests report steals and blocks (plus turnovers and made threes when available). These are box-score outcome forecasts only; they do not estimate on/off defensive impact, rim deterrence, matchup responsibility or causal defensive points above replacement. Missing source columns remain unavailable and are not converted into zero.
+The descriptive historical player profile also reports minutes-normalized per-36 rates for steals, blocks, turnovers and made threes over the last 10 and 20 imported games. Rates are based only on games with the relevant stat observed and are context, not defensive-impact or betting-edge estimates.
