@@ -204,4 +204,16 @@ class TestPlayerPropBacktest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "cannot both be zero"):
                 evaluate(path)
 
+    def test_rejects_over_and_under_probabilities_above_100_percent(self):
+        row = {"player":"A","stat":"points","projection":20,"actual":21,"line":20.5,
+               "over_probability":65,"under_probability":45}
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "impossible_probabilities.csv"
+            with path.open("w", newline="", encoding="utf-8") as handle:
+                writer = csv.DictWriter(handle, fieldnames=row.keys())
+                writer.writeheader()
+                writer.writerow(row)
+            with self.assertRaisesRegex(ValueError, "exceed 100%"):
+                evaluate(path)
+
 if __name__=="__main__": unittest.main()
