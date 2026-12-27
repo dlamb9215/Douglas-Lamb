@@ -25,12 +25,12 @@ on:
     - cron: "23 12 * * *"
   workflow_dispatch:
     inputs:
-      home:
+      home: ORL
         description: Home team abbreviation
         required: true
         default: "NYK"
         type: string
-      away:
+      away: MIL
         description: Away team abbreviation
         required: true
         default: "BKN"
@@ -55,7 +55,7 @@ on:
         required: true
         default: "5000000"
         type: string
-      game_date:
+      game_date: '2026-12-27'
         description: Matchup date YYYY-MM-DD
         required: true
         default: "2026-12-27"
