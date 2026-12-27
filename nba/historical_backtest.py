@@ -95,19 +95,22 @@ def run(team_csv="nba/data/historical_team_games.csv",
         if d>=cutoff: continue
         vals={k:_float(r,k) for k in ("minutes","points","rebounds","assists")}
         if any(v is None for v in vals.values()): continue
+        for optional in ("steals","blocks","turnovers","three_pm"):
+            vals[optional]=_float(r,optional)
         player_rows.append({**r,"date":d.isoformat(),**vals})
     by_player=defaultdict(list)
     for r in player_rows: by_player[str(r["player"]).strip().casefold()].append(r)
     player_metrics={}
-    for stat in ("minutes","points","rebounds","assists"):
+    for stat in ("minutes","points","rebounds","assists","steals","blocks","turnovers","three_pm"):
         rolling_pairs=[]; season_pairs=[]
         for rows in by_player.values():
             rows.sort(key=lambda x:x["date"])
             prior=[]
             for row in rows:
-                if len(prior)>=min_history:
-                    rolling=mean(x[stat] for x in prior[-10:])
-                    season=mean(x[stat] for x in prior)
+                if row.get(stat) is not None and len([x for x in prior if x.get(stat) is not None])>=min_history:
+                    valid_prior=[x for x in prior if x.get(stat) is not None]
+                    rolling=mean(x[stat] for x in valid_prior[-10:])
+                    season=mean(x[stat] for x in valid_prior)
                     rolling_pairs.append((row[stat],rolling))
                     season_pairs.append((row[stat],season))
                 prior.append(row)
