@@ -4,7 +4,7 @@ import tempfile
 from pathlib import Path
 from datetime import datetime, timezone
 from game_day_confirmations import validate_confirmation_file, confirmed_player_copy
-from matchup_player_pipeline import analyze_matchup, load_prop_lines
+from matchup_player_pipeline import analyze_matchup, load_prop_lines, summarize_pregame_qb_context
 
 
 class TestGameDayConfirmations(unittest.TestCase):
@@ -231,6 +231,43 @@ class TestMatchupPlayerPipeline(unittest.TestCase):
     def test_invalid_same_team_matchup_rejected(self):
         with self.assertRaises(ValueError):
             analyze_matchup("BUF", "BUF", self.pool, confirmations=self.confirmations)
+
+
+    def test_pregame_qb_context_is_preserved_as_availability_only(self):
+        context = {
+            "home": "BUF", "away": "MIA", "team_simulation_ready": True,
+            "teams": {
+                "BUF": {
+                    "projected_qb1": "Home QB",
+                    "projected_qb1_available_in_feed": True,
+                    "official_starting_quarterback_confirmed": False,
+                    "quarterback_confirmation_source": None,
+                },
+                "MIA": {
+                    "projected_qb1": "Away QB",
+                    "projected_qb1_available_in_feed": True,
+                    "official_starting_quarterback_confirmed": True,
+                    "quarterback_confirmation_source": "https://team.example/qb",
+                },
+            },
+        }
+        summary = summarize_pregame_qb_context(context, "BUF", "MIA")
+        self.assertEqual(summary["status"],
+                         "availability context only; no player or scoring adjustment applied")
+        self.assertTrue(summary["team_simulation_ready"])
+        self.assertEqual(summary["teams"]["BUF"]["projected_qb1"], "Home QB")
+        self.assertFalse(summary["teams"]["BUF"]["official_starting_quarterback_confirmed"])
+        self.assertTrue(summary["teams"]["MIA"]["official_starting_quarterback_confirmed"])
+
+    def test_pregame_qb_context_rejects_mismatched_or_incomplete_matchup(self):
+        context = {
+            "home": "BUF", "away": "MIA",
+            "teams": {"BUF": {"projected_qb1": "Home QB"}},
+        }
+        with self.assertRaisesRegex(ValueError, "does not match"):
+            summarize_pregame_qb_context(context, "KC", "MIA")
+        with self.assertRaisesRegex(ValueError, "both matchup teams"):
+            summarize_pregame_qb_context(context, "BUF", "MIA")
 
 
 if __name__ == "__main__":
