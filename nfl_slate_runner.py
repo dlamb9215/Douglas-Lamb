@@ -166,9 +166,9 @@ def run_slate(game_date: date, trials: int, output_dir: Path,
                     else "placeholder — provisional only"
                 ),
                 "pregame_qb_context_status": (
-                    "supplied to team simulator"
+                    "supplied for QB availability gate only; no scoring adjustment applied"
                     if pregame_context_path is not None and pregame_context_path.is_file()
-                    else "not supplied — QB context not integrated for this game"
+                    else "not supplied — QB availability gate unavailable"
                 ),
                 "team_score_injury_adjustment_applied": availability_impact_path is not None and availability_impact_path.is_file(),
                 "qualifying_anytime_touchdowns": report.get("anytime_touchdown_85_plus", []),
