@@ -243,9 +243,14 @@ def analyze_matchup(home, away, player_pool, prop_lines=None,
     except (TypeError, ValueError):
         player_data_ready = False
     projection_failures = []
-    workload_multipliers = build_vacated_workload_multipliers(
-        player_pool["players"], eligible
+    workload_multipliers = (
+        build_vacated_workload_multipliers(player_pool["players"], eligible)
+        if player_data_ready else {}
     )
+    if not player_data_ready:
+        warnings.append(
+            "Skipped teammate-absence workload scenario: player-pool timestamp is stale or invalid."
+        )
     for index, player in enumerate(eligible):
         try:
             projection = project_from_recent_player_data(player)
