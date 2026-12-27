@@ -244,7 +244,7 @@ jobs:
             echo "Enable either ESPN BET or The Odds API, not both."
             exit 1
           fi
-          args=(--home "$HOME_TEAM" --away "$AWAY_TEAM" --trials "$TRIALS" --max-trials "$MAX_TRIALS" --seed "$SEED" --home-rest "$HOME_REST" --away-rest "$AWAY_TRAVEL" --home-travel "$HOME_TRAVEL" --away-travel "$AWAY_TRAVEL" --home-injury-points "$HOME_INJURY" --away-injury-points "$AWAY_INJURY" --game-date "$GAME_DATE" --json-output nba-simulation-results.json)
+          args=(--home "$HOME_TEAM" --away "$AWAY_TEAM" --trials "$TRIALS" --max-trials "$MAX_TRIALS" --seed "$SEED" --home-rest "$HOME_REST" --away-rest "$AWAY_REST" --home-travel "$HOME_TRAVEL" --away-travel "$AWAY_TRAVEL" --home-injury-points "$HOME_INJURY" --away-injury-points "$AWAY_INJURY" --game-date "$GAME_DATE" --json-output nba-simulation-results.json)
           if [ -s availability-impact.json ]; then
             if [ "$HOME_INJURY" != "0" ] || [ "$AWAY_INJURY" != "0" ]; then
               echo "Use either calibrated availability_impact_json or manual injury-point overrides, not both."
