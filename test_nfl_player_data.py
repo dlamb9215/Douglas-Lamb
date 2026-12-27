@@ -11,6 +11,9 @@ class TestNFLPlayerData(unittest.TestCase):
             {"player_id":"P1","player_display_name":"Test Receiver","position":"WR",
              "recent_team":"BUF","season":"2026","week":"7","targets":"8",
              "receptions":"6","receiving_yards":"72","receiving_tds":"0","receiving_epa":"-0.5"},
+            {"player_id":"P1","player_display_name":"Test Receiver","position":"WR",
+             "recent_team":"BUF","season":"2026","week":"6","targets":"7",
+             "receptions":"5","receiving_yards":"61","receiving_tds":"0"},
         ]
         self.rosters = [{"gsis_id":"P1","status":"ACT","team":"BUF"}]
         self.depth = [{"gsis_id":"P1","depth_position":"WR","depth_order":"1"}]
