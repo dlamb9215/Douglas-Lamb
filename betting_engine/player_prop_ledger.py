@@ -1,0 +1,167 @@
+"""Append-only player-prop forecast ledger for chronological evaluation.
+
+Forecasts must be recorded before kickoff with a verified event ID and
+timezone-aware kickoff. Settlement is a separate, one-way operation. The ledger
+tracks predictions; it does not declare a model calibrated or betting-ready.
+"""
+from __future__ import annotations
+
+import csv
+import hashlib
+import math
+from datetime import datetime, timezone
+from pathlib import Path
+
+FIELDS = [
+    "forecast_id", "sport", "event_id", "kickoff_utc", "issued_at_utc",
+    "home_team", "away_team", "player", "team", "position", "stat", "line",
+    "over_probability", "under_probability", "push_probability",
+    "over_odds", "under_odds", "sportsbook", "quoted_at_utc",
+    "availability_status", "bet_eligible", "actual", "outcome_over",
+    "settled_at_utc",
+]
+
+
+def _stamp(value, field):
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"{field} is required")
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise ValueError(f"{field} must be ISO-8601") from exc
+    if parsed.tzinfo is None:
+        raise ValueError(f"{field} must include a timezone")
+    return parsed.astimezone(timezone.utc)
+
+
+def _number(value, field, low=None, high=None):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(f"{field} must be numeric")
+    value = float(value)
+    if not math.isfinite(value) or (low is not None and value < low) or (high is not None and value > high):
+        raise ValueError(f"{field} is outside its valid range")
+    return value
+
+
+def _id(record):
+    parts = "|".join(str(record.get(key, "")) for key in (
+        "sport", "event_id", "player", "team", "stat", "line", "issued_at_utc"
+    ))
+    return hashlib.sha256(parts.encode("utf-8")).hexdigest()
+
+
+def append_forecasts(records, path="player_prop_forecast_ledger.csv"):
+    target = Path(path)
+    existing = {}
+    if target.exists():
+        with target.open(newline="", encoding="utf-8") as handle:
+            for row in csv.DictReader(handle):
+                existing[row["forecast_id"]] = row
+    added = 0
+    for source in records:
+        row = dict(source)
+        if str(row.get("sport", "")).upper() not in {"NBA", "NFL"}:
+            raise ValueError("sport must be NBA or NFL")
+        row["sport"] = str(row["sport"]).upper()
+        for field in ("event_id", "player", "team", "stat", "home_team", "away_team"):
+            if not str(row.get(field, "")).strip():
+                raise ValueError(f"{field} is required")
+        issued = _stamp(row.get("issued_at_utc"), "issued_at_utc")
+        kickoff = _stamp(row.get("kickoff_utc"), "kickoff_utc")
+        if issued >= kickoff:
+            raise ValueError("player-prop forecasts must be issued before kickoff")
+        line = _number(row.get("line"), "line")
+        over = _number(row.get("over_probability"), "over_probability", 0, 100)
+        under = _number(row.get("under_probability"), "under_probability", 0, 100)
+        push = _number(row.get("push_probability", 0), "push_probability", 0, 100)
+        if abs(over + under + push - 100) > 0.15:
+            raise ValueError("over, under and push probabilities must sum to 100")
+        for field in ("over_odds", "under_odds"):
+            value = row.get(field)
+            if value not in (None, ""):
+                _number(value, field)
+                if float(value) == 0:
+                    raise ValueError(f"{field} cannot be zero")
+        quoted = row.get("quoted_at_utc")
+        if quoted:
+            _stamp(quoted, "quoted_at_utc")
+        row["line"] = str(line)
+        row["over_probability"] = str(over)
+        row["under_probability"] = str(under)
+        row["push_probability"] = str(push)
+        row["forecast_id"] = _id(row)
+        row.setdefault("actual", "")
+        row.setdefault("outcome_over", "")
+        row.setdefault("settled_at_utc", "")
+        if row["forecast_id"] in existing:
+            continue
+        existing[row["forecast_id"]] = row
+        added += 1
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with target.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=FIELDS, extrasaction="ignore")
+        writer.writeheader()
+        for row in existing.values():
+            writer.writerow({field: row.get(field, "") for field in FIELDS})
+    return {"added": added, "total": len(existing), "path": str(target)}
+
+
+def settle_forecast(forecast_id, actual, settled_at_utc, path="player_prop_forecast_ledger.csv"):
+    actual = _number(actual, "actual", 0)
+    settled = _stamp(settled_at_utc, "settled_at_utc")
+    target = Path(path)
+    if not target.exists():
+        raise FileNotFoundError(str(target))
+    with target.open(newline="", encoding="utf-8") as handle:
+        rows = list(csv.DictReader(handle))
+    matches = [row for row in rows if row["forecast_id"] == forecast_id]
+    if len(matches) != 1:
+        raise ValueError("forecast_id must identify exactly one forecast")
+    row = matches[0]
+    if row.get("settled_at_utc"):
+        raise ValueError("settled forecasts are immutable")
+    if settled <= _stamp(row["kickoff_utc"], "kickoff_utc"):
+        raise ValueError("settlement must occur after kickoff")
+    line = float(row["line"])
+    row["actual"] = str(actual)
+    row["outcome_over"] = "" if actual == line else ("1" if actual > line else "0")
+    row["settled_at_utc"] = settled.isoformat()
+    with target.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=FIELDS, extrasaction="ignore")
+        writer.writeheader()
+        writer.writerows(rows)
+    return dict(row)
+
+
+def evaluate_ledger(path="player_prop_forecast_ledger.csv"):
+    from betting_engine.calibration import chronological_holdout, evaluate_binary_forecasts
+    target = Path(path)
+    if not target.exists():
+        return {"status": "NO_LEDGER", "settled_props": 0, "calibrated": False}
+    with target.open(newline="", encoding="utf-8") as handle:
+        rows = list(csv.DictReader(handle))
+    settled = [row for row in rows if row.get("settled_at_utc") and row.get("outcome_over") in {"0", "1"}]
+    if not settled:
+        return {"status": "NO_SETTLED_PROPS", "settled_props": 0, "calibrated": False}
+    forecasts = [{
+        "event_id": row["event_id"], "issued_at": row["issued_at_utc"],
+        "probability": float(row["over_probability"]) / 100,
+        "outcome": int(row["outcome_over"]),
+    } for row in settled]
+    report = {"status": "REVIEW_REQUIRED", "settled_props": len(settled), "calibrated": False}
+    try:
+        split = chronological_holdout(forecasts, holdout_fraction=0.2, min_train_events=1)
+        metrics = evaluate_binary_forecasts(split["holdout"])
+        report["chronological_holdout"] = {
+            "development_events": len(split["train_event_ids"]),
+            "holdout_events": len(split["holdout_event_ids"]),
+            "holdout_props": len(split["holdout"]),
+            "metrics": metrics,
+        }
+        if len(split["holdout"]) < 200:
+            report["status"] = "INSUFFICIENT_HOLDOUT_SAMPLE"
+    except ValueError as exc:
+        report["status"] = "INSUFFICIENT_CHRONOLOGICAL_HISTORY"
+        report["evaluation_note"] = str(exc)
+    report["note"] = "Descriptive over-probability evaluation only. No calibration or profitability claim is made; market prices, closing-line value, pushes, and selection policy require separate analysis."
+    return report
