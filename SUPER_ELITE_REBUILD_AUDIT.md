@@ -120,3 +120,15 @@ Extended the third-party NBA historical import to retain steals, blocks and pers
 
 This is a wider descriptive box-score history, not a defensive player-value estimator. Steals and blocks alone do not measure defensive impact; trusted on/off, lineup, matchup and play-level data are still required before estimating defensive points above replacement or feeding defense into team scoring.
 The NBA historical profile now includes minutes-normalized per-36 rates for steals, blocks, turnovers and made threes over last-10 and last-20 windows. These are descriptive rates based on observed values only; they do not estimate on-court defensive impact or causal player value.
+
+
+## Eighth implementation slice — evidence-based calibration release gate
+
+Added a strict release gate to betting_engine/calibration.py and connected it to the shared player-prop forecast ledger. A chronological holdout now passes calibration only when both over and under forecasts independently satisfy all of the following:
+- at least 500 settled non-push forecasts;
+- at least 100 distinct game events;
+- Brier skill of at least 0.01 versus a constant base-rate forecast;
+- log loss better than that base-rate forecast;
+- expected calibration error no greater than 0.05.
+
+The ledger now exposes each metric, threshold and blocker and only sets its calibration flag when both sides pass. This prevents a small or weak historical sample from being treated as calibrated merely because it has been evaluated. Calibration passing is still not a profitability claim: market-price integrity, closing-line value, vig-adjusted ROI, availability and full data readiness remain separate release requirements. Added regression tests for sample-size/event-count enforcement and missing event identity.
