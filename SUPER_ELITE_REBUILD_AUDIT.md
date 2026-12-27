@@ -40,6 +40,12 @@ Added `betting_engine/availability_impact.py` and tests, connected optional payl
 
 **Important limitation:** this first slice does not fabricate player impact values and is not yet wired into either simulator's live feed. The next implementation step is to build the sport-specific replacement-value estimators, integrate this contract before Monte Carlo scoring, and connect NFL player-prop projections. Until those steps and historical holdout tests pass, team and player selections remain research-only / PASS where the existing readiness gates require it.
 
+## Seventh implementation slice — NFL QB context propagation and integrity
+
+The NFL full-slate runner now passes the exact per-game pregame QB context file to both the team simulator and player-prop pipeline. The player-prop report records each team's projected QB1, feed availability, official-starter confirmation, and confirmation source as metadata only. It does not apply an unvalidated QB scoring or player-rate adjustment. The prop pipeline rejects mismatched or incomplete QB context rather than silently publishing partial team metadata. Runner and pipeline tests cover context propagation, matchup integrity, and the distinction between feed availability and official starter confirmation.
+
+This closes a context-propagation gap, not the workload-modeling gap: QB context is not yet a shared player/team distribution input, and there is still no validated QB replacement-value coefficient. Defensive player value also remains unavailable from the current player feed; offensive EPA must not be repurposed as defensive value.
+
 ## Required implementation sequence
 
 1. NBA: derive calibrated replacement-value estimates from player/lineup history; apply availability adjustments before team Monte Carlo; reconcile player-prop and team-score distributions.
