@@ -102,36 +102,67 @@ def run(team_csv="nba/data/historical_team_games.csv",
     for r in player_rows: by_player[str(r["player"]).strip().casefold()].append(r)
     player_metrics={}
     for stat in ("minutes","points","rebounds","assists","steals","blocks","turnovers","three_pm"):
-        rolling_pairs=[]; season_pairs=[]
+        rolling_pairs=[]; season_pairs=[]; live_blend_pairs=[]
         for rows in by_player.values():
             rows.sort(key=lambda x:x["date"])
             prior=[]
             for row in rows:
-                if row.get(stat) is not None and len([x for x in prior if x.get(stat) is not None])>=min_history:
-                    valid_prior=[x for x in prior if x.get(stat) is not None]
+                valid_prior=[x for x in prior if x.get(stat) is not None]
+                if row.get(stat) is not None and len(valid_prior)>=min_history:
                     rolling=mean(x[stat] for x in valid_prior[-10:])
                     season=mean(x[stat] for x in valid_prior)
                     rolling_pairs.append((row[stat],rolling))
                     season_pairs.append((row[stat],season))
+                    if stat == "minutes":
+                        recent5=prior[-5:]
+                        live_prediction=.65*season+.35*mean(x["minutes"] for x in recent5)
+                    else:
+                        recent5=[x for x in prior[-5:] if x.get(stat) is not None]
+                        season_minutes=sum(float(x["minutes"]) for x in valid_prior)
+                        recent_minutes=sum(float(x["minutes"]) for x in recent5)
+                        if season_minutes > 0 and recent_minutes > 0:
+                            season_rate=sum(float(x[stat]) for x in valid_prior)/season_minutes
+                            recent_rate=sum(float(x[stat]) for x in recent5)/recent_minutes
+                            shrunk_rate=(season_rate*8+recent_rate*len(recent5))/(8+len(recent5))
+                            projected_minutes=.65*mean(x["minutes"] for x in valid_prior)+.35*mean(x["minutes"] for x in prior[-5:])
+                            live_prediction=shrunk_rate*projected_minutes
+                        else:
+                            live_prediction=None
+                    if live_prediction is not None:
+                        live_blend_pairs.append((row[stat],live_prediction))
                 prior.append(row)
         rolling_mae = _mae(rolling_pairs)
         season_mae = _mae(season_pairs)
+        live_blend_mae = _mae(live_blend_pairs)
         rolling_wins = bool(rolling_pairs and rolling_mae is not None
                             and season_mae is not None and rolling_mae < season_mae)
+        live_blend_wins = bool(
+            live_blend_pairs and live_blend_mae is not None
+            and (season_mae is None or live_blend_mae < season_mae)
+            and (rolling_mae is None or live_blend_mae < rolling_mae)
+        )
         player_metrics[stat]={
             "samples":len(rolling_pairs),
             "rolling_last_10_mae":rolling_mae,
             "prior_season_to_date_mae":season_mae,
+            "live_minutes_and_rate_blend_mae":live_blend_mae,
+            "live_blend_samples":len(live_blend_pairs),
+            "live_blend_beats_both_baselines":live_blend_wins,
             "rolling_beats_season_baseline":rolling_wins,
             "recommended_baseline":(
+                "live_minutes_and_rate_blend" if live_blend_wins else
                 "rolling_last_10" if rolling_wins else
                 "prior_season_to_date" if season_mae is not None else
                 "insufficient_history"
             ),
-            "selected_baseline_mae":rolling_mae if rolling_wins else season_mae,
+            "selected_baseline_mae":(
+                live_blend_mae if live_blend_wins else
+                rolling_mae if rolling_wins else season_mae
+            ),
             "selection_note":(
+                "Current live minutes/rate blend beats both simple baselines on chronological rows; diagnostic only." if live_blend_wins else
                 "Recent form wins on chronological holdout." if rolling_wins else
-                "Recent form did not beat the season-to-date baseline; retain season baseline." if season_mae is not None else
+                "Live blend and recent form did not beat the season-to-date baseline; retain season baseline." if season_mae is not None else
                 "Insufficient prior samples to select a baseline."
             ),
         }
