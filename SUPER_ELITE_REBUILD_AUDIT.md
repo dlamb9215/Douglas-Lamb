@@ -89,3 +89,5 @@ The ledger does not auto-settle, calculate realized ROI or closing-line value, o
 Extended the nflverse player-data aggregation to retain passing, rushing and receiving EPA per game plus per-field observation counts. Added `nfl_offensive_value.py`, which calculates a research-only position-specific EPA-per-snap rate, 25th-percentile replacement baseline, shrinkage toward the positional median, and a projected-snap adjustment for QB/RB/WR/TE. The matchup player-prop report includes this context when source evidence and minimum peer counts are available.
 
 This is not a causal or calibrated player-value estimate: EPA is context-dependent, defensive value is not modeled, and these figures are not team points above replacement. They are not consumed by team scoring or the calibrated availability-impact contract. Added focused tests and wired them into CI.
+
+The NFL full-slate workflow exposes an opt-in forecast-ledger archive input and passes ESPN event IDs and kickoff timestamps into the player-prop CLI. The resulting CSV is included in the uploaded slate artifact; missing schedule identity or invalid pregame timing blocks the write.
