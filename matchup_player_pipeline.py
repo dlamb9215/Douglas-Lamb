@@ -372,6 +372,10 @@ def analyze_matchup(home, away, player_pool, prop_lines=None,
             "anytime_touchdown": simulate_anytime_touchdown(player, trials=ANYTIME_TD_TRIALS, seed=seed + index),
             "data_note": projection["data_note"],
             "opponent_adjustment": projection.get("opponent_adjustment", {"applied": False}),
+            "teammate_absence_workload_scenario": projection.get(
+                "teammate_absence_workload_scenario",
+                {"applied": False, "status": "NO_ADJUSTMENT"},
+            ),
         })
 
     return {
