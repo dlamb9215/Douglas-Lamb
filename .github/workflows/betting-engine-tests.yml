@@ -31,4 +31,4 @@ jobs:
         with:
           python-version: "3.12"
       - name: Run betting decision tests
-        run: python -m unittest -v betting_engine.test_decision betting_engine.test_integrations betting_engine.test_availability_impact
+        run: python -m unittest -v betting_engine.test_decision betting_engine.test_integrations betting_engine.test_availability_impact betting_engine.test_player_prop_ledger
