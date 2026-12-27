@@ -96,7 +96,9 @@ def build(team_csv="nba/data/historical_team_games.csv",
         players[f"{team}:{name}"]={"team":team,"player":sample[0]["player"],"games":len(sample),
             "last_10":{k:(round(mean(x[k] for x in sample[:10] if x.get(k) is not None),2) if any(x.get(k) is not None for x in sample[:10]) else None) for k in ("minutes","points","rebounds","assists","steals","blocks","turnovers","three_pm")},
             "last_20":{k:(stat(k) if k in ("minutes","points","rebounds","assists") else (round(mean(x[k] for x in sample if x.get(k) is not None),2) if any(x.get(k) is not None for x in sample) else None)) for k in ("minutes","points","rebounds","assists","steals","blocks","turnovers","three_pm")},
-            "sample_dates":[x["game_date"] for x in sample]}
+            "sample_dates":[x["game_date"] for x in sample],
+            "last_10_per36":{k:(round(36*sum(x[k] for x in sample[:10] if x.get(k) is not None)/sum(x["minutes"] for x in sample[:10] if x.get(k) is not None),3) if any(x.get(k) is not None for x in sample[:10]) and sum(x["minutes"] for x in sample[:10] if x.get(k) is not None)>0 else None) for k in ("steals","blocks","turnovers","three_pm")},
+            "last_20_per36":{k:(round(36*sum(x[k] for x in sample if x.get(k) is not None)/sum(x["minutes"] for x in sample if x.get(k) is not None),3) if any(x.get(k) is not None for x in sample) and sum(x["minutes"] for x in sample if x.get(k) is not None)>0 else None) for k in ("steals","blocks","turnovers","three_pm")}}
     manifest_path=Path("nba/data/historical_source_manifest.json")
     try: source_metadata=json.loads(manifest_path.read_text(encoding="utf-8"))
     except (OSError,ValueError,json.JSONDecodeError): source_metadata={"status":"not_imported"}
