@@ -68,8 +68,15 @@ def run_command(args: list[str], env: dict[str, str] | None = None) -> str:
 
 def run_slate(game_date: date, trials: int, output_dir: Path,
               confirmations_dir: Path | None = None,
-              availability_impacts_dir: Path | None = None) -> dict:
-    games = fetch_games(game_date)
+              availability_impacts_dir: Path | None = None,
+              prop_ledger_path: Path | None = None) -> dict:
+    if prop_ledger_path is not None:
+        games = fetch_game_details(game_date)
+    else:
+        games = [
+            {"home": home, "away": away, "event_id": "", "kickoff_utc": ""}
+            for home, away in fetch_games(game_date)
+        ]
     output_dir.mkdir(parents=True, exist_ok=True)
     confirmation_path = output_dir / "unconfirmed-game-day.json"
     confirmation_path.write_text(json.dumps({
@@ -81,7 +88,8 @@ def run_slate(game_date: date, trials: int, output_dir: Path,
     }, indent=2), encoding="utf-8")
 
     results = []
-    for index, (home, away) in enumerate(games, 1):
+    for index, game in enumerate(games, 1):
+        home, away = game["home"], game["away"]
         folder = output_dir / f"{index:02d}-{away.lower()}-at-{home.lower()}"
         folder.mkdir(parents=True, exist_ok=True)
         row = {"home": home, "away": away, "status": "failed"}
@@ -106,7 +114,7 @@ def run_slate(game_date: date, trials: int, output_dir: Path,
             team_output = run_command(team_args)
             (folder / "team-simulation.txt").write_text(team_output, encoding="utf-8")
             report_path = folder / "player-props.json"
-            prop_output = run_command([
+            prop_args = [
                 sys.executable, "matchup_player_pipeline.py",
                 "--home", home, "--away", away,
                 "--pool", "player_pool.json",
@@ -115,7 +123,14 @@ def run_slate(game_date: date, trials: int, output_dir: Path,
                 "--trials", str(trials),
                 "--game-date", game_date.isoformat(),
                 "--output", str(report_path),
-            ])
+            ]
+            if prop_ledger_path is not None and game.get("event_id") and game.get("kickoff_utc"):
+                prop_args.extend([
+                    "--prop-ledger", str(prop_ledger_path),
+                    "--event-id", str(game["event_id"]),
+                    "--kickoff-utc", str(game["kickoff_utc"]),
+                ])
+            prop_output = run_command(prop_args)
             (folder / "player-prop-status.txt").write_text(prop_output, encoding="utf-8")
             readable = run_command([
                 sys.executable, "nfl_prop_report.py",
@@ -187,6 +202,7 @@ def main() -> None:
     parser.add_argument("--output-dir", default="nfl-slate-results")
     parser.add_argument("--confirmations-dir", default="", help="Optional directory of official per-game confirmation JSON files named AWAY-at-HOME.json")
     parser.add_argument("--availability-impacts-dir", default="", help="Optional directory of calibrated player-impact JSON files named AWAY-at-HOME.json")
+    parser.add_argument("--prop-ledger", default="", help="Optional shared player-prop forecast CSV ledger")
     args = parser.parse_args()
     if args.trials < 1:
         parser.error("--trials must be positive")
@@ -194,6 +210,7 @@ def main() -> None:
         date.fromisoformat(args.date), args.trials, Path(args.output_dir),
         Path(args.confirmations_dir) if args.confirmations_dir else None,
         Path(args.availability_impacts_dir) if args.availability_impacts_dir else None,
+        Path(args.prop_ledger) if args.prop_ledger else None,
     )
     print(json.dumps({
         "date": payload["date"],
