@@ -18,6 +18,11 @@ on:
         required: false
         default: '{}'
         type: string
+      archive_prop_forecasts:
+        description: Append priced player-prop forecasts to a CSV artifact for later settlement and calibration
+        required: false
+        default: false
+        type: boolean
 permissions:
   contents: write
 
@@ -79,10 +84,15 @@ jobs:
           TRIALS: ${{ inputs.trials || '100000' }}
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
           NFL_PROP_BOOKMAKER: draftkings
+          ARCHIVE_PROP_FORECASTS: ${{ inputs.archive_prop_forecasts }}
         run: |
           set -euo pipefail
           if [ -z "$GAME_DATE" ]; then GAME_DATE="$(TZ=America/New_York date +%F)"; fi
-          python nfl_slate_runner.py --date "$GAME_DATE" --trials "$TRIALS" --output-dir nfl-slate-results --confirmations-dir nfl-confirmations --availability-impacts-dir nfl-availability-impacts
+          ARGS=(--date "$GAME_DATE" --trials "$TRIALS" --output-dir nfl-slate-results --confirmations-dir nfl-confirmations --availability-impacts-dir nfl-availability-impacts)
+          if [[ "$ARCHIVE_PROP_FORECASTS" == "true" ]]; then
+            ARGS+=(--prop-ledger nfl-slate-results/player-prop-forecasts.csv)
+          fi
+          python nfl_slate_runner.py "${ARGS[@]}"
       - name: Upload full-slate reports
         if: always()
         uses: actions/upload-artifact@v4
