@@ -438,7 +438,12 @@ def main():
     parser.add_argument("--team-stats", default="nfl_team_stats.json",
                         help="Current nflverse team defense JSON for opponent adjustment")
     parser.add_argument("--output", default="matchup-player-report.json")
+    parser.add_argument("--prop-ledger", default="", help="Optional append-only player-prop forecast CSV ledger")
+    parser.add_argument("--event-id", default="", help="Verified unique game/event identifier; required with --prop-ledger")
+    parser.add_argument("--kickoff-utc", default="", help="Verified timezone-aware kickoff timestamp; required with --prop-ledger")
     args = parser.parse_args()
+    if args.prop_ledger and (not args.event_id or not args.kickoff_utc):
+        parser.error("--prop-ledger requires both --event-id and --kickoff-utc")
     pool = load_player_pool(args.pool)
     lines = {}
     line_metadata = None
@@ -474,6 +479,12 @@ def main():
     report["sportsbook_prop_lines"] = line_metadata or {"provided": bool(lines)}
     if auto_odds_warning:
         report.setdefault("warnings", []).append(auto_odds_warning)
+    if args.prop_ledger:
+        from betting_engine.player_prop_ledger import append_report_forecasts
+        report["player_prop_ledger"] = append_report_forecasts(
+            report, "NFL", event_id=args.event_id,
+            kickoff_utc=args.kickoff_utc, path=args.prop_ledger,
+        )
     with open(args.output, "w", encoding="utf-8") as handle:
         json.dump(report, handle, indent=2)
     print(f"Matchup: {args.away.upper()} at {args.home.upper()}")
