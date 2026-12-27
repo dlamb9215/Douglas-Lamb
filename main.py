@@ -285,7 +285,7 @@ def main():
             for qb in details.get("quarterback_depth_chart", []):
                 print(f"  #{qb.get('depth_order')} {qb.get('name')} | roster: {qb.get('roster_status')} | injury: {qb.get('injury_status')}")
             print(f"Reported injuries: {details.get('reported_injuries', [])}")
-        print("Final game-day inactives and starting QBs: NOT CONFIRMED")
+        print("Final game-day inactives: NOT CONFIRMED by this pregame report; QB confirmation is shown per team above.")
         print("Player props: BLOCKED")
         print("Team scoring injury adjustment: NOT MODELED")
     else:
