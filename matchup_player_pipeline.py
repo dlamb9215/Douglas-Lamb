@@ -15,6 +15,7 @@ from zoneinfo import ZoneInfo
 from game_day_confirmations import validate_confirmation_file, confirmed_player_copy
 from betting_engine.integrations import evaluate_two_way_market
 from nfl_player_prop_odds import fetch_nfl_player_prop_lines
+from nfl_workload_redistribution import build_vacated_workload_multipliers, apply_workload_multipliers
 
 from player_prop_simulator import (
     project_from_recent_player_data,
@@ -242,6 +243,9 @@ def analyze_matchup(home, away, player_pool, prop_lines=None,
     except (TypeError, ValueError):
         player_data_ready = False
     projection_failures = []
+    workload_multipliers = build_vacated_workload_multipliers(
+        player_pool["players"], eligible
+    )
     for index, player in enumerate(eligible):
         try:
             projection = project_from_recent_player_data(player)
@@ -259,6 +263,12 @@ def analyze_matchup(home, away, player_pool, prop_lines=None,
                 "reason": reason,
             })
             continue
+        if player.get("officially_confirmed_starter") is True:
+            multiplier = workload_multipliers.get(
+                str(player.get("name", "")).strip().casefold()
+            )
+            if multiplier:
+                projection = apply_workload_multipliers(projection, multiplier)
         projection = apply_opponent_adjustment(
             projection, player, home, away, team_records
         )
@@ -371,6 +381,9 @@ def analyze_matchup(home, away, player_pool, prop_lines=None,
         "confirmed_players": sum(1 for item in reports if item.get("officially_confirmed_starter")),
         "blocked_players": blocked + projection_failures,
         "projection_failures": projection_failures,
+        "teammate_absence_workload_scenarios": {
+            name: value for name, value in workload_multipliers.items()
+        },
         "players": reports,
         "anytime_touchdown_85_plus": [
             item["anytime_touchdown"] for item in reports
