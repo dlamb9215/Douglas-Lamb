@@ -131,6 +131,8 @@ def run_slate(game_date: date, trials: int, output_dir: Path,
                 "--game-date", game_date.isoformat(),
                 "--output", str(report_path),
             ]
+            if pregame_context_path is not None and pregame_context_path.is_file():
+                prop_args.extend(["--pregame-report", str(pregame_context_path)])
             if prop_ledger_path is not None and game.get("event_id") and game.get("kickoff_utc"):
                 prop_args.extend([
                     "--prop-ledger", str(prop_ledger_path),
