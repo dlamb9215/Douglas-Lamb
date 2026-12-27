@@ -143,8 +143,8 @@ jobs:
         if: github.event_name == 'workflow_dispatch'
         shell: bash
         env:
-          HOME_TEAM: ${{ inputs.home || 'KC' }}
-          AWAY_TEAM: ${{ inputs.away || 'NE' }}
+          HOME_TEAM: ${{ inputs.home }}
+          AWAY_TEAM: ${{ inputs.away }}
         run: |
           HOME_TEAM="${HOME_TEAM^^}"
           AWAY_TEAM="${AWAY_TEAM^^}"
@@ -163,7 +163,7 @@ jobs:
           AWAY_QB="$(jq -r '.away_qb_confirmed // empty' game-config.json)"
           HOME_SOURCE="$(jq -r '.home_qb_source // empty' game-config.json)"
           AWAY_SOURCE="$(jq -r '.away_qb_source // empty' game-config.json)"
-          python pregame_context.py --home "${{ inputs.home || 'KC' }}" --away "${{ inputs.away || 'NE' }}" --input player_pool.json --weather-input nfl-weather.json --home-qb-confirmed "$HOME_QB" --away-qb-confirmed "$AWAY_QB" --home-qb-source "$HOME_SOURCE" --away-qb-source "$AWAY_SOURCE" --output pregame-context.json
+          python pregame_context.py --home "${{ inputs.home }}" --away "${{ inputs.away }}" --input player_pool.json --weather-input nfl-weather.json --home-qb-confirmed "$HOME_QB" --away-qb-confirmed "$AWAY_QB" --home-qb-source "$HOME_SOURCE" --away-qb-source "$AWAY_SOURCE" --output pregame-context.json
 
       - name: Validate fresh pregame context
         if: github.event_name != 'workflow_dispatch'
@@ -203,7 +203,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch'
         shell: bash
         run: |
-          ARGS=(--home "${{ inputs.home || 'KC' }}" --away "${{ inputs.away || 'NE' }}" --trials "${{ inputs.trials || '100000' }}" --pregame-report pregame-context.json --game-day-confirmations game_day_confirmations.json)
+          ARGS=(--home "${{ inputs.home }}" --away "${{ inputs.away }}" --trials "${{ inputs.trials || '100000' }}" --pregame-report pregame-context.json --game-day-confirmations game_day_confirmations.json)
           if [[ -s availability-impact.json ]]; then ARGS+=(--availability-impact-json availability-impact.json); fi
           SPREAD="$(jq -r '.spread // empty' game-config.json)"
           TOTAL="$(jq -r '.total // empty' game-config.json)"
@@ -240,8 +240,8 @@ jobs:
         if: github.event_name == 'workflow_dispatch'
         shell: bash
         env:
-          HOME_TEAM: ${{ inputs.home || 'KC' }}
-          AWAY_TEAM: ${{ inputs.away || 'NE' }}
+          HOME_TEAM: ${{ inputs.home }}
+          AWAY_TEAM: ${{ inputs.away }}
           GAME_DATE: ${{ inputs.game_date || '' }}
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
           NFL_PROP_BOOKMAKER: draftkings
@@ -267,7 +267,7 @@ jobs:
           {
             echo "# Doug's Elite Game Simulator"
             echo ""
-            echo "- Matchup: ${{ inputs.away || 'NE' }} at ${{ inputs.home || 'KC' }}"
+            echo "- Matchup: ${{ inputs.away }} at ${{ inputs.home }}"
             echo "- Trials requested: ${{ inputs.trials || '100000' }}"
             echo "- Game date: ${{ inputs.game_date || '2026-12-21' }}"
             echo "- Workflow run: ${{ github.run_id }}"
