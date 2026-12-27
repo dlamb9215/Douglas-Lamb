@@ -102,6 +102,28 @@ class PlayerPropLedgerTests(unittest.TestCase):
         )
         self.assertEqual(result["added"], 1)
 
+    def test_holdout_groups_all_forecasts_from_same_game(self):
+        now = datetime.now(timezone.utc)
+        first = dict(self.record)
+        second = dict(self.record, player="Second Receiver",
+                      issued_at_utc=(now+timedelta(minutes=5)).isoformat())
+        later = dict(
+            self.record, event_id="BUF-NYJ-2026W18",
+            kickoff_utc=(now+timedelta(days=7)).isoformat(),
+            issued_at_utc=(now+timedelta(days=7)-timedelta(hours=2)).isoformat(),
+        )
+        append_forecasts([first, second, later], self.path)
+        with self.path.open(newline="", encoding="utf-8") as handle:
+            ids = [row["forecast_id"] for row in csv.DictReader(handle)]
+        settled_at = (now+timedelta(days=8)).isoformat()
+        for forecast_id in ids:
+            settle_forecast(forecast_id, 70, settled_at, self.path)
+        result = evaluate_ledger(self.path)
+        holdout = result["chronological_holdout"]
+        self.assertEqual(holdout["development_events"], 1)
+        self.assertEqual(holdout["holdout_events"], 1)
+        self.assertEqual(holdout["holdout_props"], 1)
+
     def test_evaluation_does_not_claim_calibration_without_sample(self):
         result = evaluate_ledger(self.path)
         self.assertFalse(result["calibrated"])
