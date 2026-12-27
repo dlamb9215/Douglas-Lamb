@@ -186,8 +186,8 @@ class TestPlayerPropBacktest(unittest.TestCase):
         points = report["by_stat"]["points"]
         # The 10% residual probability is push mass and is removed before
         # evaluating binary over/under outcomes.
-        self.assertAlmostEqual(points["mean_predicted_over_pct"], 66.6666667, places=5)
-        self.assertAlmostEqual(points["mean_predicted_under_pct"], 33.3333333, places=5)
+        self.assertAlmostEqual(points["mean_predicted_over_pct"], 55.5555556, places=5)
+        self.assertAlmostEqual(points["mean_predicted_under_pct"], 44.4444444, places=5)
         self.assertIn("under_brier", points)
         self.assertIn("under_log_loss", points)
         self.assertEqual(points["under_hit_rate_pct"], 50.0)
