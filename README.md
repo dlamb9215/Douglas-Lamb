@@ -102,3 +102,16 @@ This is a player-prop workload scenario, not a calibrated points-above-replaceme
 The NFL player-prop pipeline now estimates a conservative vacated-volume scenario from recent nflverse per-game targets and carries for players officially marked OUT. It redistributes a shrunk, capped share only to teammates whose game-day active-starter confirmation passed. Each teammate's allocation is weighted by recent offensive snap share (with observed target/carry volume as fallback), so the adjustment is player-specific rather than an identical blanket boost. Target-linked stats (targets, receptions, receiving yards and receiving TDs) and carry-linked stats (carries, rushing yards and rushing TDs) are scaled separately. The applied factors are included in the matchup report.
 
 This is an experimental workload scenario, not a calibrated EPA/points-above-replacement estimate. It does not alter team scoring, does not promote provisional players to confirmed status, and does not unlock BET eligibility. Missing workload evidence results in no adjustment. Validate on chronological player-prop holdouts before relying on it.
+
+### Player-prop forecast ledger
+
+Both the NBA and NFL player-prop CLIs can optionally append sportsbook-lined projections to an immutable-by-forecast-ID CSV ledger. Supply `--prop-ledger`, `--event-id`, and a verified timezone-aware `--kickoff-utc` together. Forecasts issued at or after kickoff are rejected; repeat writes are deduplicated. Settlements are separate and one-way, and pushes are excluded from binary over/under calibration. The ledger supports chronological event-level holdout evaluation through `betting_engine.player_prop_ledger.evaluate_ledger`.
+
+Example:
+
+```bash
+python matchup_player_pipeline.py --home BUF --away MIA --confirmations game-day-confirmations.json --prop-ledger player-props.csv --event-id BUF-MIA-2026W17 --kickoff-utc 2026-12-27T18:00:00Z
+python -m nba.player_props --home BOS --away NYK --date 2026-12-27 --lineups-json confirmed-lineups.json --prop-ledger player-props.csv --event-id BOS-NYK-2026-12-27 --kickoff-utc 2026-12-27T19:30:00Z
+```
+
+The ledger records forecasts; it does not automatically settle player results, measure closing-line value, calculate realized betting ROI, or certify calibration. The current pipeline intentionally records `bet_eligible=false` until independent historical review approves a market-specific model.
