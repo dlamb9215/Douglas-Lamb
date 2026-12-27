@@ -108,7 +108,7 @@ def run(team_csv="nba/data/historical_team_games.csv",
             valid_prior=[]
             prior_stat_sum=0.0
             prior_minutes_sum=0.0
-            for row in rows:
+            for row_index,row in enumerate(rows):
                 if row.get(stat) is not None and len(valid_prior)>=min_history:
                     recent10=valid_prior[-10:]
                     rolling=mean(x[stat] for x in recent10)
@@ -124,7 +124,7 @@ def run(team_csv="nba/data/historical_team_games.csv",
                         recent_minutes=sum(float(x["minutes"]) for x in recent5)
                         recent_rate=sum(float(x[stat]) for x in recent5)/max(1e-9,recent_minutes)
                         shrunk_rate=(season_rate*8+recent_rate*len(recent5))/(8+len(recent5))
-                        recent_all=rows[max(0, rows.index(row)-4):rows.index(row)]
+                        recent_all=rows[max(0,row_index-5):row_index]
                         projected_minutes=.65*(prior_minutes_sum/len(valid_prior))+.35*mean(x["minutes"] for x in recent_all)
                         live_prediction=shrunk_rate*projected_minutes if recent_minutes>0 else None
                     if live_prediction is not None:
