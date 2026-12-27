@@ -213,6 +213,7 @@ def append_report_forecasts(
                     continue
                 market = dict(simulation)
                 market["line"] = simulation.get("line")
+                market["market"] = prop.get("market", {})
                 add(player.get("player"), player.get("team"), player.get("position"),
                     prop.get("stat"), market, player.get("projection_status"))
     else:
