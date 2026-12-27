@@ -52,7 +52,9 @@ def run_command(args: list[str], env: dict[str, str] | None = None) -> str:
     return output
 
 
-def run_slate(game_date: date, trials: int, output_dir: Path) -> dict:
+def run_slate(game_date: date, trials: int, output_dir: Path,
+              confirmations_dir: Path | None = None,
+              availability_impacts_dir: Path | None = None) -> dict:
     games = fetch_games(game_date)
     output_dir.mkdir(parents=True, exist_ok=True)
     confirmation_path = output_dir / "unconfirmed-game-day.json"
@@ -70,17 +72,31 @@ def run_slate(game_date: date, trials: int, output_dir: Path) -> dict:
         folder.mkdir(parents=True, exist_ok=True)
         row = {"home": home, "away": away, "status": "failed"}
         try:
-            team_output = run_command([
+            game_confirmation_path = (
+                confirmations_dir / f"{away.lower()}-at-{home.lower()}.json"
+                if confirmations_dir is not None else None
+            )
+            if game_confirmation_path is None or not game_confirmation_path.is_file():
+                game_confirmation_path = confirmation_path
+            team_args = [
                 sys.executable, "main.py", "--home", home, "--away", away,
                 "--trials", str(trials),
-            ])
+                "--game-day-confirmations", str(game_confirmation_path),
+            ]
+            availability_impact_path = (
+                availability_impacts_dir / f"{away.lower()}-at-{home.lower()}.json"
+                if availability_impacts_dir is not None else None
+            )
+            if availability_impact_path is not None and availability_impact_path.is_file():
+                team_args.extend(["--availability-impact-json", str(availability_impact_path)])
+            team_output = run_command(team_args)
             (folder / "team-simulation.txt").write_text(team_output, encoding="utf-8")
             report_path = folder / "player-props.json"
             prop_output = run_command([
                 sys.executable, "matchup_player_pipeline.py",
                 "--home", home, "--away", away,
                 "--pool", "player_pool.json",
-                "--confirmations", str(confirmation_path),
+                "--confirmations", str(game_confirmation_path),
                 "--team-stats", "nfl_team_stats.json",
                 "--trials", str(trials),
                 "--game-date", game_date.isoformat(),
@@ -98,6 +114,11 @@ def run_slate(game_date: date, trials: int, output_dir: Path) -> dict:
                 "status": "completed",
                 "projected_players": report.get("eligible_players", 0),
                 "confirmed_players": report.get("confirmed_players", 0),
+                "game_day_confirmation_source": (
+                    "official per-game confirmation file" if game_confirmation_path != confirmation_path
+                    else "placeholder — provisional only"
+                ),
+                "team_score_injury_adjustment_applied": availability_impact_path is not None and availability_impact_path.is_file(),
                 "qualifying_anytime_touchdowns": report.get("anytime_touchdown_85_plus", []),
                 "report": str(report_path.relative_to(output_dir)),
             })
@@ -150,10 +171,16 @@ def main() -> None:
     parser.add_argument("--date", required=True, help="NFL schedule date YYYY-MM-DD")
     parser.add_argument("--trials", type=int, default=100000)
     parser.add_argument("--output-dir", default="nfl-slate-results")
+    parser.add_argument("--confirmations-dir", default="", help="Optional directory of official per-game confirmation JSON files named AWAY-at-HOME.json")
+    parser.add_argument("--availability-impacts-dir", default="", help="Optional directory of calibrated player-impact JSON files named AWAY-at-HOME.json")
     args = parser.parse_args()
     if args.trials < 1:
         parser.error("--trials must be positive")
-    payload = run_slate(date.fromisoformat(args.date), args.trials, Path(args.output_dir))
+    payload = run_slate(
+        date.fromisoformat(args.date), args.trials, Path(args.output_dir),
+        Path(args.confirmations_dir) if args.confirmations_dir else None,
+        Path(args.availability_impacts_dir) if args.availability_impacts_dir else None,
+    )
     print(json.dumps({
         "date": payload["date"],
         "games_found": payload["games_found"],
