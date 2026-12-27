@@ -162,8 +162,22 @@ def assess_binary_calibration(
         raise ValueError("max_expected_calibration_error must be between 0 and 1")
     if not 0 <= min_brier_skill < 1:
         raise ValueError("min_brier_skill must be between 0 and 1")
-    metrics = evaluate_binary_forecasts(forecasts)
     event_ids = {str(row.get("event_id", "")).strip() for row in forecasts}
+    if not forecasts:
+        return {
+            "ready": False, "sample_size": 0, "event_count": 0,
+            "brier_score": None, "base_rate_brier_score": None,
+            "brier_skill": None, "log_loss": None,
+            "base_rate_log_loss": None, "expected_calibration_error": None,
+            "thresholds": {
+                "min_samples": min_samples, "min_events": min_events,
+                "min_brier_skill": min_brier_skill,
+                "max_expected_calibration_error": max_expected_calibration_error,
+            },
+            "blockers": ["no eligible holdout forecasts for this market"],
+            "note": "No forecasts are not evidence of calibration or betting readiness.",
+        }
+    metrics = evaluate_binary_forecasts(forecasts)
     if "" in event_ids:
         raise ValueError("every calibration forecast requires an event_id")
     prevalence = metrics["positive_rate"]
