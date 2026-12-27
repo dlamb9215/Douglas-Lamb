@@ -134,7 +134,7 @@ def settle_forecast(forecast_id, actual, settled_at_utc, path="player_prop_forec
 
 
 def evaluate_ledger(path="player_prop_forecast_ledger.csv"):
-    from betting_engine.calibration import chronological_holdout, evaluate_binary_forecasts
+    from betting_engine.calibration import evaluate_binary_forecasts
     target = Path(path)
     if not target.exists():
         return {"status": "NO_LEDGER", "settled_props": 0, "calibrated": False}
@@ -143,85 +143,36 @@ def evaluate_ledger(path="player_prop_forecast_ledger.csv"):
     settled = [row for row in rows if row.get("settled_at_utc") and row.get("outcome_over") in {"0", "1"}]
     if not settled:
         return {"status": "NO_SETTLED_PROPS", "settled_props": 0, "calibrated": False}
+    events = {}
+    for row in settled:
+        event_id = row["event_id"]
+        kickoff = _stamp(row["kickoff_utc"], "kickoff_utc")
+        if event_id in events and events[event_id]["kickoff"] != kickoff:
+            raise ValueError(f"event {event_id} has inconsistent kickoff timestamps")
+        events.setdefault(event_id, {"kickoff": kickoff, "rows": []})["rows"].append(row)
+    ordered = sorted(events.items(), key=lambda item: (item[1]["kickoff"], item[0]))
+    report = {"status": "REVIEW_REQUIRED", "settled_props": len(settled), "calibrated": False}
+    if len(ordered) < 2:
+        report["status"] = "INSUFFICIENT_CHRONOLOGICAL_HISTORY"
+        report["evaluation_note"] = "At least two distinct settled game events are required for an event-level chronological holdout."
+        return report
+    holdout_count = max(1, math.ceil(len(ordered) * 0.2))
+    development, holdout = ordered[:-holdout_count], ordered[-holdout_count:]
+    holdout_rows = [row for _, event in holdout for row in event["rows"]]
     forecasts = [{
-        "event_id": row["event_id"], "issued_at": row["issued_at_utc"],
         "probability": float(row["over_probability"]) / 100,
         "outcome": int(row["outcome_over"]),
-    } for row in settled]
-    report = {"status": "REVIEW_REQUIRED", "settled_props": len(settled), "calibrated": False}
-    try:
-        split = chronological_holdout(forecasts, holdout_fraction=0.2, min_train_events=1)
-        metrics = evaluate_binary_forecasts(split["holdout"])
-        report["chronological_holdout"] = {
-            "development_events": len(split["train_event_ids"]),
-            "holdout_events": len(split["holdout_event_ids"]),
-            "holdout_props": len(split["holdout"]),
-            "metrics": metrics,
-        }
-        if len(split["holdout"]) < 200:
-            report["status"] = "INSUFFICIENT_HOLDOUT_SAMPLE"
-    except ValueError as exc:
-        report["status"] = "INSUFFICIENT_CHRONOLOGICAL_HISTORY"
-        report["evaluation_note"] = str(exc)
+    } for row in holdout_rows]
+    report["chronological_holdout"] = {
+        "split_basis": "game kickoff time; all forecasts from one game remain in the same partition",
+        "development_events": len(development),
+        "holdout_events": len(holdout),
+        "development_through_kickoff_utc": development[-1][1]["kickoff"].isoformat(),
+        "holdout_from_kickoff_utc": holdout[0][1]["kickoff"].isoformat(),
+        "holdout_props": len(holdout_rows),
+        "metrics": evaluate_binary_forecasts(forecasts),
+    }
+    if len(holdout_rows) < 200:
+        report["status"] = "INSUFFICIENT_HOLDOUT_SAMPLE"
     report["note"] = "Descriptive over-probability evaluation only. No calibration or profitability claim is made; market prices, closing-line value, pushes, and selection policy require separate analysis."
     return report
-
-def append_report_forecasts(
-    report, sport, *, event_id, kickoff_utc, path="player_prop_forecast_ledger.csv"
-):
-    """Extract only sportsbook-lined player props from an NBA/NFL report."""
-    sport = str(sport).upper()
-    if sport not in {"NBA", "NFL"}:
-        raise ValueError("sport must be NBA or NFL")
-    issued_at = report.get("generated_at_utc") or report.get("retrieved_at")
-    home = report.get("home") or report.get("matchup", {}).get("home")
-    away = report.get("away") or report.get("matchup", {}).get("away")
-    if sport == "NFL":
-        home = report.get("matchup", {}).get("home", home)
-        away = report.get("matchup", {}).get("away", away)
-    if not home or not away or not issued_at:
-        raise ValueError("report must include matchup teams and a generation timestamp")
-    records = []
-
-    def add(player, team, position, stat, market, status):
-        if not isinstance(market, dict) or market.get("line") is None:
-            return
-        if market.get("over_probability") is None or market.get("under_probability") is None:
-            return
-        quote = market.get("market") or {}
-        records.append({
-            "sport": sport, "event_id": event_id, "kickoff_utc": kickoff_utc,
-            "issued_at_utc": issued_at, "home_team": home, "away_team": away,
-            "player": player, "team": team, "position": position or "",
-            "stat": stat, "line": market["line"],
-            "over_probability": market["over_probability"],
-            "under_probability": market["under_probability"],
-            "push_probability": market.get("push_probability", 0),
-            "over_odds": quote.get("over_odds", market.get("over_odds", "")),
-            "under_odds": quote.get("under_odds", market.get("under_odds", "")),
-            "sportsbook": quote.get("book") or quote.get("source") or report.get("player_prop_odds", {}).get("provider", ""),
-            "quoted_at_utc": quote.get("quoted_at") or quote.get("checked_at_utc") or "",
-            "availability_status": status or "unknown",
-            "bet_eligible": False,
-        })
-
-    if sport == "NFL":
-        for player in report.get("players", []):
-            for prop in player.get("props", []):
-                simulation = prop.get("simulation")
-                if not isinstance(simulation, dict):
-                    continue
-                market = dict(simulation)
-                market["line"] = simulation.get("line")
-                market["market"] = prop.get("market", {})
-                add(player.get("player"), player.get("team"), player.get("position"),
-                    prop.get("stat"), market, player.get("projection_status"))
-    else:
-        for team, players in report.get("teams", {}).items():
-            for player in players:
-                for stat, market in player.get("projections", {}).items():
-                    add(player.get("player"), team, player.get("position"), stat,
-                        market, player.get("injury_status"))
-    result = append_forecasts(records, path)
-    result["records_considered"] = len(records)
-    return result
