@@ -70,6 +70,18 @@ class HistoricalImportTests(unittest.TestCase):
         self.assertEqual(venue[("2026-12-01","BOS","NY")]["NY"],"false")
         self.assertNotIn(("2026-12-01","GS","NO"),venue)
 
+    def test_get_retries_transient_503_then_succeeds(self):
+        import io
+        import urllib.error
+        from unittest.mock import call
+        from nba.historical_import import _get
+        response = io.BytesIO(b"recovered")
+        failure = urllib.error.HTTPError("https://example.test/data", 503, "busy", {}, None)
+        with patch("nba.historical_import.urllib.request.urlopen", side_effect=[failure, response]), \
+             patch("nba.historical_import.time.sleep") as sleep:
+            self.assertEqual(_get("https://example.test/data", retries=3), b"recovered")
+        sleep.assert_called_once_with(1)
+
     def test_future_rows_excluded(self):
         readme="[NBA game log](csv/NBA_players_game_log_2025-26_as_of_2026-12-15.csv)"
         rows=["Date,Player,ID,Team,Opp,Pos,Season,Points,Rebounds,Assists,Minutes"]
