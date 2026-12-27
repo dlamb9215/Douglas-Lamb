@@ -78,6 +78,31 @@ jobs:
         run: python nfl_data.py
       - name: Refresh current player, roster, depth-chart and injury data
         run: python refresh_player_data.py --weeks 5 --output player_pool.json
+      - name: Build per-game pregame QB and injury context
+        run: |
+          python - <<'PY'
+          import json
+          from datetime import date
+          from pathlib import Path
+          from nfl_slate_runner import fetch_game_details
+          from pregame_context import build_pregame_report
+
+          pool = json.loads(Path("player_pool.json").read_text(encoding="utf-8"))
+          game_date = date.fromisoformat("${{ inputs.game_date }}") if "${{ inputs.game_date }}" else date.fromisoformat(
+              __import__("subprocess").check_output(
+                  ["bash", "-lc", "TZ=America/New_York date +%F"], text=True
+              ).strip()
+          )
+          output = Path("nfl-pregame-context")
+          output.mkdir(parents=True, exist_ok=True)
+          games = fetch_game_details(game_date)
+          for game in games:
+              report = build_pregame_report(pool, game["home"], game["away"])
+              target = output / f'{game["away"].lower()}-at-{game["home"].lower()}.json'
+              target.write_text(json.dumps(report, indent=2), encoding="utf-8")
+              print(f'Prepared {game["away"]} at {game["home"]}: '
+                    f'QB context ready={report["team_simulation_ready"]}')
+          PY
       - name: Run every NFL game and generate 85%+ player / anytime-TD report
         env:
           GAME_DATE: ${{ inputs.game_date || '' }}
@@ -88,7 +113,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "$GAME_DATE" ]; then GAME_DATE="$(TZ=America/New_York date +%F)"; fi
-          ARGS=(--date "$GAME_DATE" --trials "$TRIALS" --output-dir nfl-slate-results --confirmations-dir nfl-confirmations --availability-impacts-dir nfl-availability-impacts)
+          ARGS=(--date "$GAME_DATE" --trials "$TRIALS" --output-dir nfl-slate-results --confirmations-dir nfl-confirmations --availability-impacts-dir nfl-availability-impacts --pregame-context-dir nfl-pregame-context)
           if [[ "$ARCHIVE_PROP_FORECASTS" == "true" ]]; then
             ARGS+=(--prop-ledger nfl-slate-results/player-prop-forecasts.csv)
           fi
