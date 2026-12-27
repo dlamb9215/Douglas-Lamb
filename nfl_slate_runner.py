@@ -149,6 +149,12 @@ def run_slate(game_date: date, trials: int, output_dir: Path,
                 ),
                 "team_score_injury_adjustment_applied": availability_impact_path is not None and availability_impact_path.is_file(),
                 "qualifying_anytime_touchdowns": report.get("anytime_touchdown_85_plus", []),
+                "player_prop_ledger": report.get("player_prop_ledger"),
+                "prop_ledger_status": (
+                    "recorded" if report.get("player_prop_ledger") else
+                    "skipped — missing ESPN event ID or kickoff" if prop_ledger_path is not None else
+                    "disabled"
+                ),
                 "report": str(report_path.relative_to(output_dir)),
             })
         except Exception as exc:
