@@ -15,8 +15,9 @@ Branch: `integration/super-elite-rebuild-20261227`
 ### NFL
 
 - The root `main.py` remains a team-level simulator, while separate `player_prop_simulator.py` and `matchup_player_pipeline.py` modules generate player projections and props.
-- The NFL player-prop simulator converts analyst-supplied workload and efficiency assumptions into player means, then uses normal-approximation distributions. Its own documentation says dispersion requires historical calibration.
-- The matchup pipeline uses the refreshed player pool, opponent adjustments, and game-day confirmations when supplied. The full-slate runner currently writes a placeholder confirmation file, so its player projections are not official-active-confirmed.
+- The NFL player-prop pipeline uses recent nflverse player data, opponent adjustments, and game-day confirmations when supplied. Its volume and efficiency projections still have provisional assumptions and need better workload estimation.
+- The NFL prop distribution engine has now been upgraded from one normal approximation to Poisson / negative-binomial count distributions and moment-matched lognormal yardage distributions. Empirical player-game dispersion is used when available; fallback dispersion remains provisional.
+- The full-slate runner now accepts per-game official confirmation files and calibrated availability-impact files. If no confirmation file is supplied, it still writes a placeholder and labels those player projections provisional.
 - Weekly player/depth/injury context is available, but snap-weighted injury exposure is explicitly a sensitivity indicator, not a calibrated point deduction.
 - The team scoring baseline is a transparent blend of team points-for and opponent points-allowed, plus a shrunk yardage adjustment and home-field adjustment; it is not empirically calibrated.
 - NFL player props and team scoring are separate and do not share one availability/workload simulation. The current drive simulation is a possession-level approximation, not a play-by-play engine.
@@ -29,7 +30,7 @@ Branch: `integration/super-elite-rebuild-20261227`
 
 ## First implementation slice
 
-Added `betting_engine/availability_impact.py` and tests, and connected optional payload consumption to both `nba/simulator.py` and NFL `main.py`. This is a strict, cross-sport contract for translating *already calibrated* player points-above-replacement into team-score deltas. It:
+Added `betting_engine/availability_impact.py` and tests, connected optional payload consumption to both `nba/simulator.py` and NFL `main.py`, wired per-game payloads through the NBA and NFL slate workflows, and improved the NFL player-prop distribution layer. The shared contract translates *already calibrated* player points-above-replacement into team-score deltas. It:
 - requires fresh, timestamped, matchup-specific inputs;
 - requires explicit absence probability for questionable/doubtful players;
 - treats OUT/INACTIVE as absent and AVAILABLE/PROBABLE as available;
