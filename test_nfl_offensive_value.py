@@ -24,6 +24,18 @@ class NFLOffensiveValueTests(unittest.TestCase):
         self.assertGreater(estimate["offensive_epa_above_replacement"], 0)
         self.assertFalse(result["bet_eligible"])
 
+    def test_wr_value_uses_receiving_epa_not_rushing_epa(self):
+        baseline = estimate_offensive_epa_above_replacement(self._players())
+        altered = self._players()
+        for player in altered:
+            player["rushing_epa_per_game"] = 9999.0
+            player["epa_observations_by_field"]["rushing_epa"] = 0
+        changed = estimate_offensive_epa_above_replacement(altered)
+        self.assertEqual(
+            baseline["players"]["BUF:receiver 5"]["offensive_epa_above_replacement"],
+            changed["players"]["BUF:receiver 5"]["offensive_epa_above_replacement"],
+        )
+
     def test_insufficient_position_peers_fails_closed(self):
         result = estimate_offensive_epa_above_replacement(
             self._players()[:4], minimum_position_peers=5
