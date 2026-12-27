@@ -89,7 +89,7 @@ class NFLFullSlateRunnerTests(unittest.TestCase):
             self.assertEqual(team_args[team_args.index("--pregame-report") + 1], str(context_file))
             self.assertEqual(
                 result["results"][0]["pregame_qb_context_status"],
-                "supplied to team simulator",
+                "supplied for QB availability gate only; no scoring adjustment applied",
             )
 
     def test_optional_prop_ledger_receives_verified_espn_event_and_kickoff(self):
