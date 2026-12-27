@@ -1301,7 +1301,7 @@ def build_matchup_player_projections(home: str, away: str, game_date: date, seas
         "warnings": warnings,
         "limitations": [
             "Only players explicitly present in the supplied confirmed lineup/minutes file are projected.",
-            "Historical per-minute rates remain a statistical baseline; usage, matchup-position defense, role changes and teammate-absence impact are not automatically inferred.",
+            "Historical per-minute rates remain a statistical baseline; matchup-position defense and role changes are not fully modeled. A capped teammate-absence usage scenario is experimental, uncalibrated, and limited to points/threes/assists/turnovers.",
             "Questionable, Doubtful and Out players are excluded; players absent from the report are not guaranteed to play.",
             "No sportsbook player-prop lines are included unless supplied separately.",
         ],
