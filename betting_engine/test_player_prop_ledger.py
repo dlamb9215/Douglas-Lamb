@@ -131,6 +131,8 @@ class PlayerPropLedgerTests(unittest.TestCase):
         self.assertEqual(holdout["development_events"], 1)
         self.assertEqual(holdout["holdout_events"], 1)
         self.assertEqual(holdout["holdout_props"], 1)
+        self.assertEqual(holdout["metrics"]["over"]["sample_size"], 1)
+        self.assertEqual(holdout["metrics"]["under"]["sample_size"], 1)
 
     def test_evaluation_does_not_claim_calibration_without_sample(self):
         result = evaluate_ledger(self.path)
