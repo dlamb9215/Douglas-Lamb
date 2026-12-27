@@ -37,6 +37,14 @@ class PlayerPropLedgerTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             append_forecasts([bad], self.path)
 
+    def test_rejects_quote_timestamp_after_forecast_issuance(self):
+        bad = dict(
+            self.record,
+            quoted_at_utc=(datetime.now(timezone.utc)+timedelta(minutes=1)).isoformat(),
+        )
+        with self.assertRaises(ValueError):
+            append_forecasts([bad], self.path)
+
     def test_rejects_noncomplementary_probabilities(self):
         bad = dict(self.record, under_probability=40.0)
         with self.assertRaises(ValueError):
