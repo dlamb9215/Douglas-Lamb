@@ -89,6 +89,9 @@ class NFLFullSlateRunnerTests(unittest.TestCase):
             team_args = next(args for args in captured if "main.py" in args)
             self.assertIn("--pregame-report", team_args)
             self.assertEqual(team_args[team_args.index("--pregame-report") + 1], str(context_file))
+            prop_args = next(args for args in captured if "matchup_player_pipeline.py" in args)
+            self.assertIn("--pregame-report", prop_args)
+            self.assertEqual(prop_args[prop_args.index("--pregame-report") + 1], str(context_file))
             self.assertEqual(
                 result["results"][0]["pregame_qb_context_status"],
                 "supplied for QB availability gate only; no scoring adjustment applied",
