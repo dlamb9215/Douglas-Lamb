@@ -42,12 +42,12 @@ on:
       home:
         description: Home team abbreviation
         required: true
-        default: "KC"
+        default: "DAL"
         type: string
       away:
         description: Away team abbreviation
         required: true
-        default: "SF"
+        default: "JAX"
         type: string
       trials:
         description: Simulation trials
