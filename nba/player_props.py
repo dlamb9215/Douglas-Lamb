@@ -1192,10 +1192,14 @@ def build_matchup_player_projections(home: str, away: str, game_date: date, seas
     )
 
     teams = {}
+    from nba.usage_redistribution import derive_vacated_usage_multipliers
     for team_code in team_codes:
         roster = rosters[team_code]
-        projections = []
         lineup = confirmed_lineups["teams"].get(team_code, {})
+        game_logs_by_name = {}
+        player_by_name = {}
+        minutes_by_name = {}
+        out_names = set()
         for player in roster:
             player_team_code = ALIASES.get(str(player.get("team_code") or "").upper(),
                                            str(player.get("team_code") or "").upper())
@@ -1204,30 +1208,78 @@ def build_matchup_player_projections(home: str, away: str, game_date: date, seas
                     f"Skipped {player.get('name', 'unknown')} from {team_code}: roster entry is explicitly tagged {player_team_code}."
                 )
                 continue
-            if _player_name_key(player.get("name", "")) in EXCLUDED_PLAYER_NAMES:
-                warnings.append(f"Excluded {player.get('name')} ({team_code}) by explicit simulator exclusion.")
+            name = str(player.get("name", "")).strip()
+            name_key = _player_name_key(name)
+            if not name or name_key in EXCLUDED_PLAYER_NAMES or not player.get("active"):
                 continue
-            if not player["active"]:
+            status = status_map.get((team_code, name_key))
+            try:
+                time.sleep(0.25)
+                games = fetch_player_gamelog(
+                    player["id"], season, game_date,
+                    player.get("gamelog_provider", "NBA Stats"),
+                    player.get("team_code"),
+                )
+                game_logs_by_name[name_key] = games
+                player_by_name[name_key] = player
+                if _is_out_status(status):
+                    out_names.add(name)
+                    continue
+                lineup_entry = next(
+                    (value for lineup_name, value in lineup.items()
+                     if _player_name_key(str(lineup_name)) == name_key),
+                    None,
+                )
+                minutes, _, lineup_error = confirmed_minutes(lineup_entry)
+                if lineup_error:
+                    continue
+                minutes_by_name[name_key] = minutes
+            except (RuntimeError, ValueError) as exc:
+                warnings.append(f"Skipped {name} ({team_code}) while building usage context: {exc}")
+        usage_multipliers = derive_vacated_usage_multipliers(
+            [{"name": player["name"]} for player in player_by_name.values()],
+            game_logs_by_name,
+            out_player_names=out_names,
+            projected_minutes=minutes_by_name,
+        )
+        projections = []
+        for name_key, player in player_by_name.items():
+            if name_key in out_names or name_key not in minutes_by_name:
                 continue
-            status = status_map.get((team_code, _player_name_key(player["name"])))
-            if _is_out_status(status):
-                continue
-            lineup_entry = next((value for name, value in lineup.items()
-                                 if str(name).casefold() == player["name"].casefold()), None)
+            lineup_entry = next(
+                (value for lineup_name, value in lineup.items()
+                 if _player_name_key(str(lineup_name)) == name_key),
+                None,
+            )
             minutes, minutes_sd, lineup_error = confirmed_minutes(lineup_entry)
             if lineup_error:
                 warnings.append(f"Withheld {player['name']} ({team_code}): {lineup_error}.")
                 continue
             try:
-                time.sleep(0.25)
-                games = fetch_player_gamelog(player["id"], season, game_date, player.get("gamelog_provider", "NBA Stats"), player.get("team_code"))
                 player_lines = _player_lines_for_team(lines_by_player or {}, team_code, player["name"])
-                projection = project_player(player, games, status, trials,
-                    seed + int(player["id"]) % 100000, player_lines, minutes, minutes_sd)
+                projection = project_player(
+                    player, game_logs_by_name[name_key],
+                    status_map.get((team_code, name_key)), trials,
+                    seed + int(player["id"]) % 100000, player_lines,
+                    minutes, minutes_sd,
+                    stat_rate_multipliers=usage_multipliers.get(name_key),
+                )
                 if projection:
+                    if name_key in usage_multipliers:
+                        projection["teammate_absence_usage_adjustment"] = {
+                            "applied": True,
+                            "source": "recent verified player game logs plus official NBA OUT designation",
+                            "rate_multipliers": usage_multipliers[name_key],
+                            "status": "EXPERIMENTAL_RESEARCH_SCENARIO_NOT_CALIBRATED",
+                        }
                     projections.append(projection)
             except (RuntimeError, ValueError) as exc:
                 warnings.append(f"Skipped {player['name']} ({team_code}): {exc}")
+        if usage_multipliers:
+            warnings.append(
+                f"{team_code}: applied capped research-only vacated-usage scenario to "
+                f"{len(usage_multipliers)} active players; this is not a calibrated team-score impact."
+            )
         teams[team_code] = sorted(projections, key=lambda row: row["projected_minutes"], reverse=True)
         if len(projections) < 5:
             warnings.append(f"{team_code} produced only {len(projections)} eligible player projections; lineup/roster feed may be incomplete.")
