@@ -59,3 +59,15 @@ Added `betting_engine/calibration.py` with:
 - explicit interpretation that metrics are evaluation diagnostics, not a self-certification of calibration.
 
 Added unit tests covering temporal separation, event grouping, invalid inputs, probability metrics, and score residual metrics. This is an evaluation foundation only: the repository's historical forecast ledger still needs to be populated with immutable pregame predictions and settled outcomes, then run through rolling/chronological holdouts. No betting edge or ROI claim is made from these utilities.
+
+## Third implementation slice — NBA teammate-absence usage scenarios
+
+Added `nba/usage_redistribution.py` and integrated it into the confirmed-lineup NBA player-prop path. The pipeline now:
+- fetches recent, current-team-verified game logs for eligible rostered players, including officially OUT players needed to measure vacated usage;
+- estimates a simple usage proxy from field-goal attempts, free-throw attempts and turnovers per 36 minutes;
+- compares the recent usage volume of OUT players with active players' confirmed projected minutes;
+- applies a conservative, capped (maximum 1.20 by default) research multiplier to active-player points, threes, assists and turnovers;
+- records the source, applied multipliers and explicit uncalibrated status in each affected projection;
+- emits no multiplier when usage evidence is missing.
+
+This is deliberately **not** described as player points-above-replacement. It does not estimate defense, does not alter team score distributions, and cannot unlock BET eligibility. The usage allocation fraction is a provisional scenario assumption that must be tested on chronological player-prop holdouts before being trusted. Added unit tests and wired them into the main test workflow.
