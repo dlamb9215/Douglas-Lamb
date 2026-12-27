@@ -142,6 +142,8 @@ def _aggregate_stats(stat_rows, season, last_n_weeks):
                 "targets": ("targets",), "receptions": ("receptions",),
                 "receiving_yards": ("receiving_yards",),
                 "receiving_tds": ("receiving_tds", "receiving_touchdowns"),
+                "passing_epa": ("passing_epa",), "rushing_epa": ("rushing_epa",),
+                "receiving_epa": ("receiving_epa",),
             }[stat])) for r in selected), 2)
         stat_fields = {
             "passing_attempts": ("attempts", "passing_attempts"),
