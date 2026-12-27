@@ -56,9 +56,9 @@ on:
         default: "5000000"
         type: string
       game_date:
-        description: Matchup date YYYY-MM-DD
+        description: Matchup date YYYY-MM-DD; blank uses the current Eastern date
         required: true
-        default: "2026-12-27"
+        default: ""
         type: string
       run_all_games:
         description: Simulate every game on the selected NBA schedule date
