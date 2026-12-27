@@ -139,12 +139,23 @@ def run_slate(game_date: date, trials: int, output_dir: Path,
             ])
             (folder / "player-props-85-plus.txt").write_text(readable, encoding="utf-8")
             report = json.loads(report_path.read_text(encoding="utf-8"))
+            projected_players = int(report.get("eligible_players", 0) or 0)
+            confirmed_players = int(report.get("confirmed_players", 0) or 0)
+            official_confirmation_file = game_confirmation_path != confirmation_path
             row.update({
                 "status": "completed",
-                "projected_players": report.get("eligible_players", 0),
-                "confirmed_players": report.get("confirmed_players", 0),
+                "projected_players": projected_players,
+                "confirmed_players": confirmed_players,
+                "provisional_players": max(0, projected_players - confirmed_players),
+                "player_projection_readiness": (
+                    "PARTIALLY_CONFIRMED — REMAINING PLAYERS PROVISIONAL"
+                    if official_confirmation_file and confirmed_players > 0 and confirmed_players < projected_players
+                    else "OFFICIAL STARTERS CONFIRMED"
+                    if official_confirmation_file and confirmed_players > 0
+                    else "PROVISIONAL — NO OFFICIALLY CONFIRMED ACTIVE STARTERS"
+                ),
                 "game_day_confirmation_source": (
-                    "official per-game confirmation file" if game_confirmation_path != confirmation_path
+                    "official per-game confirmation file" if official_confirmation_file
                     else "placeholder — provisional only"
                 ),
                 "team_score_injury_adjustment_applied": availability_impact_path is not None and availability_impact_path.is_file(),
@@ -196,6 +207,12 @@ def run_slate(game_date: date, trials: int, output_dir: Path,
                 ", ".join(f"{p.get('player')} ({p.get('probability')}%)" for p in td)
                 if td else "None qualified"
             ))
+            summary.append(
+                f"Player readiness: {item.get('player_projection_readiness', 'PROVISIONAL — STATUS NOT VERIFIED')} "
+                f"| officially confirmed: {item.get('confirmed_players', 0)} "
+                f"| provisional: {item.get('provisional_players', item.get('projected_players', 0))}"
+            )
+            summary.append(f"Game-day source: {item.get('game_day_confirmation_source', 'unverified')}")
             summary.append(f"Player report: {item['report']}")
             summary.append(f"Player-prop ledger: {item.get('prop_ledger_status', 'disabled')}")
         else:
