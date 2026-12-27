@@ -91,3 +91,7 @@ Extended the nflverse player-data aggregation to retain passing, rushing and rec
 This is not a causal or calibrated player-value estimate: EPA is context-dependent, defensive value is not modeled, and these figures are not team points above replacement. They are not consumed by team scoring or the calibrated availability-impact contract. Added focused tests and wired them into CI.
 
 The NFL full-slate workflow exposes an opt-in forecast-ledger archive input and passes ESPN event IDs and kickoff timestamps into the player-prop CLI. The resulting CSV is included in the uploaded slate artifact; missing schedule identity or invalid pregame timing blocks the write.
+
+## Ledger integrity follow-up
+
+Forecast IDs are idempotent, but a repeated write with the same identity and issuance timestamp must also be byte-for-byte consistent in its prediction, quote and availability fields. The ledger now rejects conflicting rewrites instead of silently keeping the first version. A new prediction must use a new issuance timestamp / forecast ID. A regression test covers this behavior.
