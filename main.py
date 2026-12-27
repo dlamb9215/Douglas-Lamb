@@ -275,7 +275,13 @@ def main():
         print(f"Retrieved: {pregame_report.get('retrieved_at_utc')}")
         for team_code in (home_code, away_code):
             details = pregame_report["teams"][team_code]
-            print(f"\n{team_code} quarterback depth chart (not confirmed starters):")
+            print(f"\n{team_code} projected QB1: {details.get('projected_qb1') or 'UNAVAILABLE'}")
+            print(
+                f"  Selection: {details.get('qb_selection_reason', 'unknown')} | "
+                f"active in fresh feed: {details.get('projected_qb1_available_in_feed', False)} | "
+                f"official starter confirmed: {details.get('official_starting_quarterback_confirmed', False)}"
+            )
+            print(f"{team_code} quarterback depth chart:")
             for qb in details.get("quarterback_depth_chart", []):
                 print(f"  #{qb.get('depth_order')} {qb.get('name')} | roster: {qb.get('roster_status')} | injury: {qb.get('injury_status')}")
             print(f"Reported injuries: {details.get('reported_injuries', [])}")
