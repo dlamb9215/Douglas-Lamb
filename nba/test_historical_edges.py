@@ -30,6 +30,8 @@ class HistoricalEdgesTests(unittest.TestCase):
             self.assertEqual(result["players"]["BOS:test player"]["last_10"]["points"],20)
             self.assertEqual(result["players"]["BOS:test player"]["last_10"]["steals"],3)
             self.assertEqual(result["players"]["BOS:test player"]["last_20"]["blocks"],2)
+            self.assertEqual(result["players"]["BOS:test player"]["last_10_per36"]["steals"],3.375)
+            self.assertEqual(result["players"]["BOS:test player"]["last_20_per36"]["blocks"],2.25)
     def test_recent_box_score_metrics_and_score_variance_are_summarized(self):
         with tempfile.TemporaryDirectory() as d:
             team=Path(d)/"teams.csv"
