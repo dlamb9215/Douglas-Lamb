@@ -114,10 +114,27 @@ def run(team_csv="nba/data/historical_team_games.csv",
                     rolling_pairs.append((row[stat],rolling))
                     season_pairs.append((row[stat],season))
                 prior.append(row)
+        rolling_mae = _mae(rolling_pairs)
+        season_mae = _mae(season_pairs)
+        rolling_wins = bool(rolling_pairs and rolling_mae is not None
+                            and season_mae is not None and rolling_mae < season_mae)
         player_metrics[stat]={
-            "samples":len(rolling_pairs),"rolling_last_10_mae":_mae(rolling_pairs),
-            "prior_season_to_date_mae":_mae(season_pairs),
-            "rolling_beats_season_baseline":bool(rolling_pairs and _mae(rolling_pairs)<_mae(season_pairs))}
+            "samples":len(rolling_pairs),
+            "rolling_last_10_mae":rolling_mae,
+            "prior_season_to_date_mae":season_mae,
+            "rolling_beats_season_baseline":rolling_wins,
+            "recommended_baseline":(
+                "rolling_last_10" if rolling_wins else
+                "prior_season_to_date" if season_mae is not None else
+                "insufficient_history"
+            ),
+            "selected_baseline_mae":rolling_mae if rolling_wins else season_mae,
+            "selection_note":(
+                "Recent form wins on chronological holdout." if rolling_wins else
+                "Recent form did not beat the season-to-date baseline; retain season baseline." if season_mae is not None else
+                "Insufficient prior samples to select a baseline."
+            ),
+        }
     report={
       "status":"ready" if team_score_pairs or any(v["samples"] for v in player_metrics.values()) else "insufficient_history",
       "as_of_exclusive":cutoff.isoformat(),"method":"chronological walk-forward; no same-day or future rows used",
