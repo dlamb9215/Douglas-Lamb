@@ -65,6 +65,33 @@ class NFLFullSlateRunnerTests(unittest.TestCase):
             self.assertEqual(row["game_day_confirmation_source"], "official per-game confirmation file")
             self.assertTrue(row["team_score_injury_adjustment_applied"])
 
+    def test_per_game_pregame_qb_context_is_passed_to_team_simulator(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            context_dir = root / "pregame"
+            context_dir.mkdir()
+            context_file = context_dir / "mia-at-buf.json"
+            context_file.write_text(json.dumps({
+                "home": "BUF", "away": "MIA",
+                "teams": {"BUF": {}, "MIA": {}},
+            }), encoding="utf-8")
+            captured = []
+            with (
+                patch("nfl_slate_runner.fetch_games", return_value=[("BUF", "MIA")]),
+                patch("nfl_slate_runner.run_command", side_effect=self._mock_command(captured)),
+            ):
+                result = run_slate(
+                    date(2026, 12, 27), 100000, root / "output",
+                    pregame_context_dir=context_dir,
+                )
+            team_args = next(args for args in captured if "main.py" in args)
+            self.assertIn("--pregame-report", team_args)
+            self.assertEqual(team_args[team_args.index("--pregame-report") + 1], str(context_file))
+            self.assertEqual(
+                result["results"][0]["pregame_qb_context_status"],
+                "supplied to team simulator",
+            )
+
     def test_optional_prop_ledger_receives_verified_espn_event_and_kickoff(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
