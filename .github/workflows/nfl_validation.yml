@@ -18,6 +18,7 @@ on:
       - "test_nfl_workload_redistribution.py"
       - "test_nfl_offensive_value.py"
       - "test_nfl_slate_runner.py"
+      - "test_nfl_prop_report.py"
       - "nfl_team_stats.json"
       - "player_pool.json"
       - "test_*.py"
