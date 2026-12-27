@@ -161,10 +161,22 @@ def evaluate_ledger(path="player_prop_forecast_ledger.csv"):
     holdout_count = max(1, math.ceil(len(ordered) * 0.2))
     development, holdout = ordered[:-holdout_count], ordered[-holdout_count:]
     holdout_rows = [row for _, event in holdout for row in event["rows"]]
-    forecasts = [{
-        "probability": float(row["over_probability"]) / 100,
-        "outcome": int(row["outcome_over"]),
-    } for row in holdout_rows]
+    over_forecasts = []
+    under_forecasts = []
+    for row in holdout_rows:
+        over = float(row["over_probability"])
+        under = float(row["under_probability"])
+        non_push_total = over + under
+        if non_push_total <= 0:
+            continue
+        over_forecasts.append({
+            "probability": over / non_push_total,
+            "outcome": int(row["outcome_over"]),
+        })
+        under_forecasts.append({
+            "probability": under / non_push_total,
+            "outcome": 1 - int(row["outcome_over"]),
+        })
     report["chronological_holdout"] = {
         "split_basis": "game kickoff time; all forecasts from one game remain in the same partition",
         "development_events": len(development),
@@ -172,7 +184,11 @@ def evaluate_ledger(path="player_prop_forecast_ledger.csv"):
         "development_through_kickoff_utc": development[-1][1]["kickoff"].isoformat(),
         "holdout_from_kickoff_utc": holdout[0][1]["kickoff"].isoformat(),
         "holdout_props": len(holdout_rows),
-        "metrics": evaluate_binary_forecasts(forecasts),
+        "metrics": {
+            "over": evaluate_binary_forecasts(over_forecasts),
+            "under": evaluate_binary_forecasts(under_forecasts),
+            "probability_basis": "conditional on a non-push result; pushes are excluded from binary calibration",
+        },
     }
     if len(holdout_rows) < 200:
         report["status"] = "INSUFFICIENT_HOLDOUT_SAMPLE"
