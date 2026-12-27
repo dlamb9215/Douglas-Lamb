@@ -41,7 +41,7 @@ class NFLWorkloadRedistributionTests(unittest.TestCase):
 
     def test_role_share_changes_player_specific_target_allocation(self):
         pool = [
-            {"name":"Out WR","team":"BUF","position":"WR","injury_status":"out","targets_per_game":10},
+            {"name":"Out WR","team":"BUF","position":"WR","injury_status":"out","targets_per_game":2},
             {"name":"High Snap WR","team":"BUF","position":"WR","injury_status":"active","targets_per_game":5,"offense_snap_pct_avg":90},
             {"name":"Low Snap WR","team":"BUF","position":"WR","injury_status":"active","targets_per_game":5,"offense_snap_pct_avg":30},
         ]
