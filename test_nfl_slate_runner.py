@@ -60,6 +60,30 @@ class NFLFullSlateRunnerTests(unittest.TestCase):
             self.assertEqual(row["game_day_confirmation_source"], "official per-game confirmation file")
             self.assertTrue(row["team_score_injury_adjustment_applied"])
 
+    def test_optional_prop_ledger_receives_verified_espn_event_and_kickoff(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            captured = []
+            details = [{
+                "home":"BUF","away":"MIA","event_id":"401999999",
+                "kickoff_utc":"2026-12-27T18:00:00Z",
+            }]
+            with (
+                patch("nfl_slate_runner.fetch_game_details", return_value=details),
+                patch("nfl_slate_runner.run_command", side_effect=self._mock_command(captured)),
+            ):
+                run_slate(
+                    date(2026, 12, 27), 100000, root / "output",
+                    prop_ledger_path=root / "player-props.csv",
+                )
+            prop_args = next(args for args in captured if "matchup_player_pipeline.py" in args)
+            self.assertIn("--prop-ledger", prop_args)
+            self.assertEqual(prop_args[prop_args.index("--event-id") + 1], "401999999")
+            self.assertEqual(
+                prop_args[prop_args.index("--kickoff-utc") + 1],
+                "2026-12-27T18:00:00Z",
+            )
+
     def test_missing_game_confirmation_uses_placeholder_and_stays_provisional(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
