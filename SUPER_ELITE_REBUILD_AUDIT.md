@@ -6,21 +6,20 @@ Branch: `integration/super-elite-rebuild-20261227`
 
 ### NBA
 
-- A dedicated player-prop engine exists in `nba/player_props.py`; the slate runner invokes it separately from the team simulator.
-- Official NBA injury reports are fetched and roster-cross-checked.
-- Confirmed lineup validation exists and requires five confirmed available starters per team for bet-eligible player props.
-- Projected lineup support exists for provisional research output.
-- The team simulator's automatic injury report is fetched **after** the initial team simulation. The report is used for readiness/availability gating, but its injury rows do not change `home_points` or `away_points`.
-- Team score changes currently come only from manually supplied `--home-injury-points` / `--away-injury-points`, which are not derived from the official injury report.
-- Therefore NBA player availability and team scoring are not yet joined into one coherent game model.
+- A dedicated player-prop engine exists in `nba/player_props.py`; the full-slate runner invokes it separately from the team simulator.
+- Official NBA injury reports are fetched before the team simulation and roster-cross-checked.
+- Confirmed lineup validation requires five confirmed available starters per team for bet-eligible player props; projected lineup support is research-only.
+- The team simulator does not translate official injury rows into `home_points` / `away_points`; only manually supplied injury-point values affect team scoring.
+- Player props and team scoring therefore use separate availability/impact pathways and are not yet one coherent game model.
 
 ### NFL
 
-- The current root `main.py` is a team-level simulator. Its README explicitly says player props are not part of the active engine.
-- Weekly player/depth/injury context is available, but the reported snap-weighted injury exposure is explicitly a sensitivity indicator, not a calibrated point deduction.
-- The scoring baseline is a transparent blend of team points-for and opponent points-allowed, plus a shrunk yardage adjustment and home-field adjustment. The README says this scoring adjustment is not empirically calibrated.
-- Final official inactives and confirmed starters are not fully integrated into the scoring model.
-- The current drive simulation is a possession-level approximation, not a play-by-play engine.
+- The root `main.py` remains a team-level simulator, while separate `player_prop_simulator.py` and `matchup_player_pipeline.py` modules generate player projections and props.
+- The NFL player-prop simulator converts analyst-supplied workload and efficiency assumptions into player means, then uses normal-approximation distributions. Its own documentation says dispersion requires historical calibration.
+- The matchup pipeline uses the refreshed player pool, opponent adjustments, and game-day confirmations when supplied. The full-slate runner currently writes a placeholder confirmation file, so its player projections are not official-active-confirmed.
+- Weekly player/depth/injury context is available, but snap-weighted injury exposure is explicitly a sensitivity indicator, not a calibrated point deduction.
+- The team scoring baseline is a transparent blend of team points-for and opponent points-allowed, plus a shrunk yardage adjustment and home-field adjustment; it is not empirically calibrated.
+- NFL player props and team scoring are separate and do not share one availability/workload simulation. The current drive simulation is a possession-level approximation, not a play-by-play engine.
 
 ### Shared betting controls
 
@@ -30,7 +29,7 @@ Branch: `integration/super-elite-rebuild-20261227`
 
 ## First implementation slice
 
-Added `betting_engine/availability_impact.py` and tests. This is a strict, cross-sport contract for translating *already calibrated* player points-above-replacement into team-score deltas. It:
+Added `betting_engine/availability_impact.py` and tests, and connected optional payload consumption to both `nba/simulator.py` and NFL `main.py`. This is a strict, cross-sport contract for translating *already calibrated* player points-above-replacement into team-score deltas. It:
 - requires fresh, timestamped, matchup-specific inputs;
 - requires explicit absence probability for questionable/doubtful players;
 - treats OUT/INACTIVE as absent and AVAILABLE/PROBABLE as available;
