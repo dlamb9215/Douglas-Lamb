@@ -57,6 +57,11 @@ class NFLFullSlateRunnerTests(unittest.TestCase):
             self.assertEqual(result["games_completed"], 1)
             row = result["results"][0]
             self.assertEqual(row["confirmed_players"], 5)
+            self.assertEqual(row["provisional_players"], 2)
+            self.assertEqual(
+                row["player_projection_readiness"],
+                "PARTIALLY_CONFIRMED — REMAINING PLAYERS PROVISIONAL",
+            )
             self.assertEqual(row["game_day_confirmation_source"], "official per-game confirmation file")
             self.assertTrue(row["team_score_injury_adjustment_applied"])
 
@@ -98,6 +103,11 @@ class NFLFullSlateRunnerTests(unittest.TestCase):
             confirmation_path = Path(team_args[team_args.index("--game-day-confirmations") + 1])
             self.assertTrue(confirmation_path.name.startswith("unconfirmed"))
             self.assertEqual(result["results"][0]["game_day_confirmation_source"], "placeholder — provisional only")
+            self.assertEqual(
+                result["results"][0]["player_projection_readiness"],
+                "PROVISIONAL — NO OFFICIALLY CONFIRMED ACTIVE STARTERS",
+            )
+            self.assertEqual(result["results"][0]["provisional_players"], 7)
             self.assertFalse(result["results"][0]["team_score_injury_adjustment_applied"])
 
 
