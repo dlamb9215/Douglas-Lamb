@@ -105,32 +105,34 @@ def run(team_csv="nba/data/historical_team_games.csv",
         rolling_pairs=[]; season_pairs=[]; live_blend_pairs=[]
         for rows in by_player.values():
             rows.sort(key=lambda x:x["date"])
-            prior=[]
+            valid_prior=[]
+            prior_stat_sum=0.0
+            prior_minutes_sum=0.0
             for row in rows:
-                valid_prior=[x for x in prior if x.get(stat) is not None]
                 if row.get(stat) is not None and len(valid_prior)>=min_history:
-                    rolling=mean(x[stat] for x in valid_prior[-10:])
-                    season=mean(x[stat] for x in valid_prior)
+                    recent10=valid_prior[-10:]
+                    rolling=mean(x[stat] for x in recent10)
+                    season=prior_stat_sum/len(valid_prior)
                     rolling_pairs.append((row[stat],rolling))
                     season_pairs.append((row[stat],season))
                     if stat == "minutes":
-                        recent5=prior[-5:]
+                        recent5=valid_prior[-5:]
                         live_prediction=.65*season+.35*mean(x["minutes"] for x in recent5)
                     else:
-                        recent5=[x for x in prior[-5:] if x.get(stat) is not None]
-                        season_minutes=sum(float(x["minutes"]) for x in valid_prior)
+                        recent5=valid_prior[-5:]
+                        season_rate=prior_stat_sum/max(1e-9,prior_minutes_sum)
                         recent_minutes=sum(float(x["minutes"]) for x in recent5)
-                        if season_minutes > 0 and recent_minutes > 0:
-                            season_rate=sum(float(x[stat]) for x in valid_prior)/season_minutes
-                            recent_rate=sum(float(x[stat]) for x in recent5)/recent_minutes
-                            shrunk_rate=(season_rate*8+recent_rate*len(recent5))/(8+len(recent5))
-                            projected_minutes=.65*mean(x["minutes"] for x in valid_prior)+.35*mean(x["minutes"] for x in prior[-5:])
-                            live_prediction=shrunk_rate*projected_minutes
-                        else:
-                            live_prediction=None
+                        recent_rate=sum(float(x[stat]) for x in recent5)/max(1e-9,recent_minutes)
+                        shrunk_rate=(season_rate*8+recent_rate*len(recent5))/(8+len(recent5))
+                        recent_all=rows[max(0, rows.index(row)-4):rows.index(row)]
+                        projected_minutes=.65*(prior_minutes_sum/len(valid_prior))+.35*mean(x["minutes"] for x in recent_all)
+                        live_prediction=shrunk_rate*projected_minutes if recent_minutes>0 else None
                     if live_prediction is not None:
                         live_blend_pairs.append((row[stat],live_prediction))
-                prior.append(row)
+                if row.get(stat) is not None:
+                    valid_prior.append(row)
+                    prior_stat_sum+=float(row[stat])
+                    prior_minutes_sum+=float(row["minutes"])
         rolling_mae = _mae(rolling_pairs)
         season_mae = _mae(season_pairs)
         live_blend_mae = _mae(live_blend_pairs)
