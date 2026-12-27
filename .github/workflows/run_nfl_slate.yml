@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       game_date:
-        description: NFL schedule date (YYYY-MM-DD)
-        required: true
-        default: "2026-12-25"
+        description: NFL schedule date (YYYY-MM-DD); blank uses the current Eastern date
+        required: false
+        default: ""
         type: string
       trials:
         description: Monte Carlo trials per game and priced player prop
