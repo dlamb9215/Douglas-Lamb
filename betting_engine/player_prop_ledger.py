@@ -84,7 +84,9 @@ def append_forecasts(records, path="player_prop_forecast_ledger.csv"):
                     raise ValueError(f"{field} cannot be zero")
         quoted = row.get("quoted_at_utc")
         if quoted:
-            _stamp(quoted, "quoted_at_utc")
+            quote_stamp = _stamp(quoted, "quoted_at_utc")
+            if quote_stamp > issued or quote_stamp >= kickoff:
+                raise ValueError("sportsbook quote must be timestamped no later than forecast issuance and before kickoff")
         row["line"] = str(line)
         row["over_probability"] = str(over)
         row["under_probability"] = str(under)
