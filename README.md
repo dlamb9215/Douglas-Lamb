@@ -115,3 +115,9 @@ python -m nba.player_props --home BOS --away NYK --date 2026-12-27 --lineups-jso
 ```
 
 The ledger records forecasts; it does not automatically settle player results, measure closing-line value, calculate realized betting ROI, or certify calibration. The current pipeline intentionally records `bet_eligible=false` until independent historical review approves a market-specific model.
+
+### NFL offensive EPA-above-replacement context (research-only)
+
+The refreshed nflverse player pool now retains passing, rushing and receiving EPA fields and counts source observations by field. The NFL player-prop report includes a position-specific offensive EPA-per-snap estimate, a 25th-percentile replacement baseline, empirical-Bayes shrinkage toward the positional median, and an expected-snap adjustment. QB, RB, WR and TE use different EPA components. Estimates are withheld when the position-relevant EPA evidence or minimum peer sample is missing.
+
+These values are **research-only**: EPA attribution is context-dependent, defensive player value is not estimated, and the estimates are not calibrated team points above replacement. They are not passed into team scoring, the availability-impact contract, or BET eligibility.
