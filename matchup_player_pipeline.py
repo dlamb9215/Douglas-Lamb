@@ -443,6 +443,31 @@ def analyze_matchup(home, away, player_pool, prop_lines=None,
     }
 
 
+def summarize_pregame_qb_context(pregame_context, home, away):
+    """Validate and retain matchup-specific QB availability context without score adjustments."""
+    home, away = str(home).upper(), str(away).upper()
+    if not isinstance(pregame_context, dict):
+        raise ValueError("Pregame QB context must be a JSON object.")
+    if pregame_context.get("home") != home or pregame_context.get("away") != away:
+        raise ValueError("Pregame QB context matchup does not match the requested matchup.")
+    teams = pregame_context.get("teams")
+    if not isinstance(teams, dict) or any(not isinstance(teams.get(team), dict) for team in (home, away)):
+        raise ValueError("Pregame QB context must contain records for both matchup teams.")
+    return {
+        "status": "availability context only; no player or scoring adjustment applied",
+        "team_simulation_ready": bool(pregame_context.get("team_simulation_ready", False)),
+        "teams": {
+            team: {
+                "projected_qb1": teams[team].get("projected_qb1"),
+                "projected_qb1_available_in_feed": bool(teams[team].get("projected_qb1_available_in_feed", False)),
+                "official_starting_quarterback_confirmed": bool(teams[team].get("official_starting_quarterback_confirmed", False)),
+                "quarterback_confirmation_source": teams[team].get("quarterback_confirmation_source"),
+            }
+            for team in (home, away)
+        },
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description="Doug's Elite Game Simulator player-prop pipeline")
     parser.add_argument("--home", required=True)
@@ -500,23 +525,12 @@ def main():
     if args.pregame_report:
         with open(args.pregame_report, "r", encoding="utf-8") as handle:
             pregame_context = json.load(handle)
-        if (pregame_context.get("home") != args.home.upper()
-                or pregame_context.get("away") != args.away.upper()):
-            parser.error("--pregame-report matchup does not match --home/--away")
-        report["pregame_qb_context"] = {
-            "status": "availability context only; no player or scoring adjustment applied",
-            "team_simulation_ready": bool(pregame_context.get("team_simulation_ready", False)),
-            "teams": {
-                team: {
-                    "projected_qb1": details.get("projected_qb1"),
-                    "projected_qb1_available_in_feed": bool(details.get("projected_qb1_available_in_feed", False)),
-                    "official_starting_quarterback_confirmed": bool(details.get("official_starting_quarterback_confirmed", False)),
-                    "quarterback_confirmation_source": details.get("quarterback_confirmation_source"),
-                }
-                for team, details in (pregame_context.get("teams") or {}).items()
-                if team in {args.home.upper(), args.away.upper()} and isinstance(details, dict)
-            },
-        }
+        try:
+            report["pregame_qb_context"] = summarize_pregame_qb_context(
+                pregame_context, args.home, args.away
+            )
+        except ValueError as exc:
+            parser.error(str(exc))
     if auto_odds_warning:
         report.setdefault("warnings", []).append(auto_odds_warning)
     if args.prop_ledger:
