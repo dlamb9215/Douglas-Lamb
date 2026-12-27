@@ -64,7 +64,7 @@ def build_vacated_workload_multipliers(
         target_weights = _share_weights(active_receivers, "targets_per_game")
         carry_weights = _share_weights(active_rbs, "carries_per_game")
         for index, player in enumerate(active_receivers):
-            key = str(player.get("name", "")).strip().casefold()
+            key = f"{team}:{str(player.get('name', '')).strip().casefold()}"
             baseline_targets = _volume(player, "targets_per_game")
             added_targets = out_targets * float(redistribution_fraction) * target_weights[index]
             target_multiplier = (
