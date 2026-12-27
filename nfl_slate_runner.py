@@ -183,6 +183,18 @@ def run_slate(game_date: date, trials: int, output_dir: Path,
         "games_found": len(games),
         "games_completed": sum(item["status"] == "completed" for item in results),
         "games_failed": sum(item["status"] != "completed" for item in results),
+        "games_with_official_confirmation_files": sum(
+            item.get("game_day_confirmation_source") == "official per-game confirmation file"
+            for item in results
+        ),
+        "games_without_official_confirmation_files": sum(
+            item.get("game_day_confirmation_source") != "official per-game confirmation file"
+            for item in results
+        ),
+        "games_with_zero_confirmed_active_starters": sum(
+            item.get("confirmed_players", 0) == 0 for item in results
+            if item.get("status") == "completed"
+        ),
         "trials_per_game_and_priced_prop": trials,
         "minimum_display_probability": 85.0,
         "results": results,
@@ -196,7 +208,9 @@ def run_slate(game_date: date, trials: int, output_dir: Path,
     summary = [
         f"# Doug's Elite NFL Simulator — {game_date.isoformat()}",
         f"Games found: {payload['games_found']} | Completed: {payload['games_completed']} | Failed: {payload['games_failed']}",
+        f"Official confirmation files: {payload['games_with_official_confirmation_files']} | Missing: {payload['games_without_official_confirmation_files']} | Zero confirmed starters: {payload['games_with_zero_confirmed_active_starters']}",
         f"Trials: {trials:,} | Display threshold: 85%+ only",
+        "Completed simulation status does not mean player availability is confirmed or props are bet-eligible.",
         "",
     ]
     for item in results:
