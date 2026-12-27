@@ -13,7 +13,7 @@ class NFLOffensiveValueTests(unittest.TestCase):
                 "offense_snaps_per_game": 40 + index,
                 "receiving_epa_per_game": epa * (40 + index),
                 "rushing_epa_per_game": 0.0,
-                "epa_observations": 5,
+                "epa_observations": 5, "epa_observations_by_field": {"receiving_epa":5,"rushing_epa":5},
             })
         return rows
 
