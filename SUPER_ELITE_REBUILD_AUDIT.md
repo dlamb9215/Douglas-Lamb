@@ -132,3 +132,15 @@ Added a strict release gate to betting_engine/calibration.py and connected it to
 - expected calibration error no greater than 0.05.
 
 The ledger now exposes each metric, threshold and blocker and only sets its calibration flag when both sides pass. This prevents a small or weak historical sample from being treated as calibrated merely because it has been evaluated. Calibration passing is still not a profitability claim: market-price integrity, closing-line value, vig-adjusted ROI, availability and full data readiness remain separate release requirements. Added regression tests for sample-size/event-count enforcement and missing event identity.
+
+
+## Ninth implementation slice — NFL team-market chronological calibration gate
+
+Connected the same evidence-based calibration standard to the NFL team forecast ledger used by the root NFL simulator. The evaluator now:
+- partitions settled games chronologically by kickoff, with the latest pregame forecast retained once per unique event;
+- excludes forecasts without timezone-aware kickoff and pregame issuance timestamps;
+- keeps all outcomes from an event in one holdout partition;
+- independently evaluates moneyline, spread and total probabilities on the holdout, excluding ties/pushes from binary scoring;
+- requires each market to clear 500 holdout forecasts, 100 distinct events, positive Brier skill of at least 0.01, better log loss than a base-rate forecast, and expected calibration error no greater than 5%.
+
+The shared NFL decision layer now receives a calibration flag that can only become true when all three team markets clear this gate. Current historical coverage is not assumed: missing or insufficient timestamped settled forecasts keep the gate closed. This does not certify player props or prove ROI/CLV.
