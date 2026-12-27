@@ -192,7 +192,7 @@ def evaluate_ledger(path="player_prop_forecast_ledger.csv"):
     }
     if len(holdout_rows) < 200:
         report["status"] = "INSUFFICIENT_HOLDOUT_SAMPLE"
-    report["note"] = "Descriptive over-probability evaluation only. No calibration or profitability claim is made; market prices, closing-line value, pushes, and selection policy require separate analysis."
+    report["note"] = "Descriptive over/under probability evaluation conditional on non-push outcomes. No calibration or profitability claim is made; market prices, closing-line value, pushes, and selection policy require separate analysis."
     return report
 
 def append_report_forecasts(
