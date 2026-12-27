@@ -3,7 +3,7 @@ import unittest
 from betting_engine.calibration import (
     chronological_holdout,
     evaluate_binary_forecasts,
-    evaluate_score_forecasts,
+    evaluate_score_forecasts, assess_binary_calibration,
 )
 
 
