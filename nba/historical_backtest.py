@@ -106,6 +106,7 @@ def run(team_csv="nba/data/historical_team_games.csv",
         for rows in by_player.values():
             rows.sort(key=lambda x:x["date"])
             valid_prior=[]
+            prior_rows=[]
             prior_stat_sum=0.0
             prior_minutes_sum=0.0
             for row_index,row in enumerate(rows):
@@ -119,13 +120,13 @@ def run(team_csv="nba/data/historical_team_games.csv",
                         recent5=valid_prior[-5:]
                         live_prediction=.65*season+.35*mean(x["minutes"] for x in recent5)
                     else:
-                        recent5=valid_prior[-5:]
+                        recent_rows=prior_rows[-5:]
+                        recent5=[x for x in recent_rows if x.get(stat) is not None]
                         season_rate=prior_stat_sum/max(1e-9,prior_minutes_sum)
                         recent_minutes=sum(float(x["minutes"]) for x in recent5)
                         recent_rate=sum(float(x[stat]) for x in recent5)/max(1e-9,recent_minutes)
                         shrunk_rate=(season_rate*8+recent_rate*len(recent5))/(8+len(recent5))
-                        recent_all=rows[max(0,row_index-5):row_index]
-                        projected_minutes=.65*(prior_minutes_sum/len(valid_prior))+.35*mean(x["minutes"] for x in recent_all)
+                        projected_minutes=.65*(prior_minutes_sum/len(valid_prior))+.35*mean(x["minutes"] for x in recent_rows)
                         live_prediction=shrunk_rate*projected_minutes if recent_minutes>0 else None
                     if live_prediction is not None:
                         live_blend_pairs.append((row[stat],live_prediction))
@@ -133,6 +134,7 @@ def run(team_csv="nba/data/historical_team_games.csv",
                     valid_prior.append(row)
                     prior_stat_sum+=float(row[stat])
                     prior_minutes_sum+=float(row["minutes"])
+                prior_rows.append(row)
         rolling_mae = _mae(rolling_pairs)
         season_mae = _mae(season_pairs)
         live_blend_mae = _mae(live_blend_pairs)
