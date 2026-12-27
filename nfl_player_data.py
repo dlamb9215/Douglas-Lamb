@@ -161,7 +161,14 @@ def _aggregate_stats(stat_rows, season, last_n_weeks):
             "receiving_epa": ("receiving_epa",),
         }
         for stat, aliases in stat_fields.items():
-            values = [_float(row, *aliases) for row in selected]
+            if stat.endswith("_epa"):
+                # Missing EPA observations are unknown, not zero-value games.
+                values = [
+                    _float(row, *aliases) for row in selected
+                    if _first(row, *aliases) not in (None, "")
+                ]
+            else:
+                values = [_float(row, *aliases) for row in selected]
             entry[stat + "_per_game"] = round(sum(values) / max(1, len(values)), 2)
             entry[stat + "_stddev_per_game"] = round(pstdev(values), 2) if len(values) > 1 else 0.0
         entry["epa_observations"] = sum(
