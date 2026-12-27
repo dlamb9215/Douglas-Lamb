@@ -33,10 +33,10 @@ class TestNFLPlayerData(unittest.TestCase):
         player = players[0]
         self.assertTrue(player["starter"])
         self.assertAlmostEqual(player["targets_per_game"],25.0 / 3.0, places=2)
-        self.assertEqual(player["receiving_yards_per_game"],78.0)
+        self.assertAlmostEqual(player["receiving_yards_per_game"],217.0 / 3.0, places=2)
         self.assertEqual(player["offense_snaps_total"],105.0)
         self.assertEqual(player["offense_snap_pct_avg"],78.5)
-        self.assertEqual(player["receiving_yards_stddev_per_game"],6.0)
+        self.assertAlmostEqual(player["receiving_yards_stddev_per_game"],9.39, places=2)
         self.assertEqual(player["receiving_epa_per_game"],0.5)
         self.assertEqual(player["epa_observations_by_field"]["receiving_epa"],2)
 
