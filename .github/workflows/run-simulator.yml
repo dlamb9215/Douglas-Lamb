@@ -93,7 +93,7 @@ jobs:
           config = json.loads(raw) if raw else {}
           if not isinstance(config, dict): raise SystemExit("game_config_json must be a JSON object")
           with open("game-config.json", "w", encoding="utf-8") as handle: json.dump(config, handle, indent=2)
-          for key, filename in (("game_day_confirmations_json", "game_day_confirmations.json"), ("player_prop_lines_json", "player_prop_lines.json")):
+          for key, filename in (("game_day_confirmations_json", "game_day_confirmations.json"), ("player_prop_lines_json", "player_prop_lines.json"), ("availability_impact_json", "availability-impact.json")):
               payload = config.get(key)
               if payload is not None:
                   if not isinstance(payload, dict): raise SystemExit(f"{key} must be a JSON object")
@@ -176,6 +176,7 @@ jobs:
         shell: bash
         run: |
           ARGS=(--home "${{ inputs.home || 'KC' }}" --away "${{ inputs.away || 'NE' }}" --trials "${{ inputs.trials || '100000' }}" --pregame-report pregame-context.json --game-day-confirmations game_day_confirmations.json)
+          if [[ -s availability-impact.json ]]; then ARGS+=(--availability-impact-json availability-impact.json); fi
           SPREAD="$(jq -r '.spread // empty' game-config.json)"
           TOTAL="$(jq -r '.total // empty' game-config.json)"
           HOME_ODDS="$(jq -r '.home_odds // empty' game-config.json)"
