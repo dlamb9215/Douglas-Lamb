@@ -45,6 +45,12 @@ class PlayerPropLedgerTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             append_forecasts([bad], self.path)
 
+    def test_rejects_conflicting_rewrite_of_existing_forecast_id(self):
+        append_forecasts([self.record], self.path)
+        revised = dict(self.record, over_probability=60.0, under_probability=40.0)
+        with self.assertRaisesRegex(ValueError, "conflicting rewrite"):
+            append_forecasts([revised], self.path)
+
     def test_rejects_noncomplementary_probabilities(self):
         bad = dict(self.record, under_probability=40.0)
         with self.assertRaises(ValueError):
