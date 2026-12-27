@@ -24,6 +24,12 @@ class HistoricalBacktestTests(unittest.TestCase):
             self.assertEqual(result["players"]["points"]["samples"],3)
             self.assertEqual(result["players"]["steals"]["samples"],3)
             self.assertEqual(result["players"]["blocks"]["samples"],3)
+            self.assertIn(result["players"]["steals"]["recommended_baseline"],
+                          {"rolling_last_10", "prior_season_to_date"})
+            self.assertEqual(result["players"]["steals"]["selected_baseline_mae"],
+                             result["players"]["steals"]["prior_season_to_date_mae"]
+                             if not result["players"]["steals"]["rolling_beats_season_baseline"]
+                             else result["players"]["steals"]["rolling_last_10_mae"])
             self.assertEqual(result["as_of_exclusive"],"2026-01-09")
             self.assertTrue(out.exists())
     def test_verified_home_road_split_backtest_uses_only_prior_venue_games(self):
