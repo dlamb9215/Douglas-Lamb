@@ -194,6 +194,7 @@ def analyze_matchup(home, away, player_pool, prop_lines=None,
     confirmations = confirmations or {}
     eligible = []
     blocked = []
+    warnings = []
     for player in player_pool["players"]:
         if player.get("team") not in {home, away}:
             continue
@@ -411,7 +412,7 @@ def analyze_matchup(home, away, player_pool, prop_lines=None,
             "calibration_ready": False,
             "note": "All priced player props are evaluated by the shared engine. Calibration remains blocked until a time-ordered, out-of-sample player-prop ledger is validated.",
         },
-        "warnings": [
+        "warnings": warnings + [
             "Projections include officially confirmed starters plus active-roster players in the top two depth-chart slots; provisional players are labeled and are not bet-eligible.",
             "Only fresh official game-day confirmations can clear the active-starter betting gate; depth-chart projections alone do not.",
             "Recent per-game production is opponent-adjusted with a capped, shrunk defense factor; this adjustment is provisional.",
