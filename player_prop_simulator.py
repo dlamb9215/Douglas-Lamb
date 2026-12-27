@@ -123,7 +123,10 @@ def simulate_player_prop(projection, stat, line, trials=100000, seed=42,
         empirical_sd = projection["projected_stats"].get(stat + "_stddev")
     if empirical_sd is not None:
         sd = _number("standard_deviation", empirical_sd, 0.01, 1000)
-        dispersion_source = "empirical player-game standard deviation"
+        dispersion_source = (
+            "caller-supplied standard deviation" if standard_deviation is not None
+            else "empirical player-game standard deviation"
+        )
     elif stat in count_stats:
         sd = math.sqrt(max(mean, 0.0))
         dispersion_source = "Poisson fallback; empirical dispersion unavailable"
