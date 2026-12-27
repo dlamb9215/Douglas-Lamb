@@ -162,6 +162,11 @@ def _aggregate_stats(stat_rows, season, last_n_weeks):
             values = [_float(row, *aliases) for row in selected]
             entry[stat + "_per_game"] = round(sum(values) / max(1, len(values)), 2)
             entry[stat + "_stddev_per_game"] = round(pstdev(values), 2) if len(values) > 1 else 0.0
+        entry["epa_observations"] = sum(
+            1 for row in selected
+            if any(_first(row, field) not in (None, "") for field in
+                   ("passing_epa", "rushing_epa", "receiving_epa"))
+        )
         entry["weeks_in_sample"] = weeks[-last_n_weeks:]
         result.append(entry)
     return result
