@@ -300,6 +300,15 @@ def analyze_matchup(home, away, player_pool, prop_lines=None,
                     standard_deviation=projection["projected_stats"].get(stat + "_stddev"),
                 )
                 item["simulation"] = simulation
+                quote = quote_metadata or {}
+                item["market"] = {
+                    "over_odds": over_odds if over_odds is not None else "",
+                    "under_odds": under_odds if under_odds is not None else "",
+                    "book": (line_input.get("source") if isinstance(line_input, dict) else None)
+                            or quote.get("source", ""),
+                    "quoted_at": (line_input.get("quoted_at_utc") if isinstance(line_input, dict) else None)
+                                 or quote.get("checked_at_utc", ""),
+                }
                 if over_odds is not None and under_odds is not None:
                     quote = quote_metadata or {}
                     line_quote_source = line_input.get("source") if isinstance(line_input, dict) else None
