@@ -14,7 +14,7 @@ on:
         default: "100000"
         type: string
       game_config_json:
-        description: 'Optional JSON with game_day_confirmations_by_game_json and availability_impacts_by_game_json objects keyed by AWAY@HOME.'
+        description: 'Optional JSON with game_day_confirmations_by_game_json, availability_impacts_by_game_json and confirmed_qbs_by_game_json objects keyed by AWAY@HOME.'
         required: false
         default: '{}'
         type: string
@@ -54,6 +54,7 @@ jobs:
           for key, folder in (
               ("game_day_confirmations_by_game_json", Path("nfl-confirmations")),
               ("availability_impacts_by_game_json", Path("nfl-availability-impacts")),
+              ("confirmed_qbs_by_game_json", Path("nfl-qb-confirmations")),
           ):
               mapping = config.get(key) or {}
               if not isinstance(mapping, dict):
@@ -97,7 +98,25 @@ jobs:
           output.mkdir(parents=True, exist_ok=True)
           games = fetch_game_details(game_date)
           for game in games:
-              report = build_pregame_report(pool, game["home"], game["away"])
+              matchup_key = f'{game["away"].lower()}-at-{game["home"].lower()}'
+              qb_file = Path("nfl-qb-confirmations") / f"{matchup_key}.json"
+              qb_data = json.loads(qb_file.read_text(encoding="utf-8")) if qb_file.is_file() else {}
+              confirmed_qbs = {
+                  team: name for team, name in (
+                      (game["home"], qb_data.get("home_qb_confirmed")),
+                      (game["away"], qb_data.get("away_qb_confirmed")),
+                  ) if name
+              }
+              qb_sources = {
+                  team: source for team, source in (
+                      (game["home"], qb_data.get("home_qb_source")),
+                      (game["away"], qb_data.get("away_qb_source")),
+                  ) if source
+              }
+              report = build_pregame_report(
+                  pool, game["home"], game["away"],
+                  confirmed_qbs=confirmed_qbs, qb_sources=qb_sources,
+              )
               target = output / f'{game["away"].lower()}-at-{game["home"].lower()}.json'
               target.write_text(json.dumps(report, indent=2), encoding="utf-8")
               print(f'Prepared {game["away"]} at {game["home"]}: '
