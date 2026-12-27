@@ -90,3 +90,9 @@ This is an integration contract, not an automatic player-impact estimator. When 
 ## Automated validation workflow
 
 The **NFL Simulator Validation and 100K Smoke Run** workflow runs the unit-test suite and a reproducible 100,000-trial pregame-gated smoke matchup (default: Atlanta home vs Cincinnati away) after relevant pushes to `main`. It can also be started manually from GitHub Actions with home team, away team, and trial-count inputs. Successful or partial reports are uploaded as the `nfl-simulator-validation-and-results` artifact.
+
+### NBA teammate-absence usage scenario (research-only)
+
+The NBA confirmed-lineup player-prop pipeline now computes an optional, conservative vacated-usage scenario from the recent verified game logs of officially OUT players and the game-specific projected minutes of confirmed available teammates. It applies a capped multiplier (default maximum 1.20) only to points, threes, assists, and turnovers. The output labels this as **EXPERIMENTAL_RESEARCH_SCENARIO_NOT_CALIBRATED** and records the source and applied multipliers.
+
+This is a player-prop workload scenario, not a calibrated points-above-replacement estimate. It does not adjust team score projections, does not infer defensive value, and does not unlock BET eligibility. Missing usage evidence means no multiplier is applied. The scenario must be validated on chronological holdouts before any use as a betting edge.
