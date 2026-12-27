@@ -28,12 +28,12 @@ on:
       home:
         description: Home team abbreviation
         required: true
-        default: "LAL"
+        default: ""
         type: string
       away:
         description: Away team abbreviation
         required: true
-        default: "MEM"
+        default: ""
         type: string
       spread:
         description: Home spread, e.g. -3.5; blank to skip
@@ -81,6 +81,28 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install dependencies
+      - name: Reject missing or duplicate matchup inputs
+        if: github.event_name == 'workflow_dispatch' && inputs.run_all_games != true
+        env:
+          HOME_TEAM: ${{ inputs.home }}
+          AWAY_TEAM: ${{ inputs.away }}
+        run: |
+          set -euo pipefail
+          HOME_TEAM="$(printf '%s' "$HOME_TEAM" | tr '[:lower:]' '[:upper:]' | xargs)"
+          AWAY_TEAM="$(printf '%s' "$AWAY_TEAM" | tr '[:lower:]' '[:upper:]' | xargs)"
+          if [[ -z "$HOME_TEAM" || -z "$AWAY_TEAM" ]]; then
+            echo "::error::Enter both home and away NBA team abbreviations. No default matchup will be substituted."
+            exit 1
+          fi
+          if [[ "$HOME_TEAM" == "$AWAY_TEAM" ]]; then
+            echo "::error::Home and away teams must be different."
+            exit 1
+          fi
+          if [[ ! "$HOME_TEAM" =~ ^[A-Z]{2,3}$ || ! "$AWAY_TEAM" =~ ^[A-Z]{2,3}$ ]]; then
+            echo "::error::Use valid NBA team abbreviations (2-3 letters)."
+            exit 1
+          fi
+          echo "Verified requested matchup: $AWAY_TEAM at $HOME_TEAM"
         run: python -m pip install --upgrade pip -r requirements-nba.txt PyYAML
       - name: Run NBA and shared betting-engine tests
         run: python -m unittest -v nba.test_historical_edges nba.test_historical_import nba.test_historical_backtest nba.test_historical_player_profiles nba.test_simulator nba.test_backtest nba.test_data_quality nba.test_data_hub nba.test_schedule nba.test_odds nba.test_espn_odds nba.test_injuries nba.test_player_props nba.test_prop_correlations nba.test_player_prop_odds nba.test_player_props_backtest nba.test_player_prop_ledger nba.test_settle_player_prop_ledger nba.test_prediction_ledger nba.test_settle_ledger betting_engine.test_decision betting_engine.test_integrations nba.test_slate_runner
