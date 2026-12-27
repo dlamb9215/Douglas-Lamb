@@ -16,6 +16,7 @@ from game_day_confirmations import validate_confirmation_file, confirmed_player_
 from betting_engine.integrations import evaluate_two_way_market
 from nfl_player_prop_odds import fetch_nfl_player_prop_lines
 from nfl_workload_redistribution import build_vacated_workload_multipliers, apply_workload_multipliers
+from nfl_offensive_value import estimate_offensive_epa_above_replacement
 
 from player_prop_simulator import (
     project_from_recent_player_data,
@@ -244,6 +245,9 @@ def analyze_matchup(home, away, player_pool, prop_lines=None,
     except (TypeError, ValueError):
         player_data_ready = False
     projection_failures = []
+    offensive_value_context = estimate_offensive_epa_above_replacement(
+        player_pool["players"]
+    )
     workload_multipliers = (
         build_vacated_workload_multipliers(player_pool["players"], eligible)
         if player_data_ready else {}
@@ -386,6 +390,10 @@ def analyze_matchup(home, away, player_pool, prop_lines=None,
                 "teammate_absence_workload_scenario",
                 {"applied": False, "status": "NO_ADJUSTMENT"},
             ),
+            "offensive_epa_value_context": offensive_value_context["players"].get(
+                f"{str(player.get('team', '')).upper()}:{str(player.get('name', '')).strip().casefold()}",
+                {"status": "UNAVAILABLE_OR_INSUFFICIENT_EPA_DATA"},
+            ),
         })
 
     return {
@@ -403,6 +411,7 @@ def analyze_matchup(home, away, player_pool, prop_lines=None,
         "teammate_absence_workload_scenarios": {
             name: value for name, value in workload_multipliers.items()
         },
+        "offensive_epa_value_context": offensive_value_context,
         "players": reports,
         "anytime_touchdown_85_plus": [
             item["anytime_touchdown"] for item in reports
@@ -427,6 +436,7 @@ def analyze_matchup(home, away, player_pool, prop_lines=None,
             "Recent per-game production is opponent-adjusted with a capped, shrunk defense factor; this adjustment is provisional.",
             "A prop probability is only produced when a sportsbook line is supplied; vig-free edge and EV require both sides of the price.",
             "Officially OUT teammate target/carry volume may produce a role-weighted, capped research scenario for confirmed starters; it remains uncalibrated and is not a team-score impact.",
+            "Position-specific offensive EPA-above-replacement context is shown only when nflverse EPA and snap evidence are present; it is research-only and never changes team scoring or betting eligibility.",
             "Count props use Poisson/negative-binomial distributions and yardage props use moment-matched lognormal distributions; fallback dispersion remains provisional pending historical calibration.",
             (f"{len(projection_failures)} player(s) were skipped individually because recent game history was unavailable; remaining players continued normally." if projection_failures else "No player projection was skipped for missing recent game history."),
         ],
