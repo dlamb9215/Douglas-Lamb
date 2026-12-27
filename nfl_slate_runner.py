@@ -197,6 +197,7 @@ def run_slate(game_date: date, trials: int, output_dir: Path,
                 if td else "None qualified"
             ))
             summary.append(f"Player report: {item['report']}")
+            summary.append(f"Player-prop ledger: {item.get('prop_ledger_status', 'disabled')}")
         else:
             summary.append(f"Error: {item.get('error', 'unknown')}")
         summary.append("")
