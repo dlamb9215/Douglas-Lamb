@@ -500,10 +500,16 @@ def main():
         report.setdefault("warnings", []).append(auto_odds_warning)
     if args.prop_ledger:
         from betting_engine.player_prop_ledger import append_report_forecasts
-        report["player_prop_ledger"] = append_report_forecasts(
-            report, "NFL", event_id=args.event_id,
-            kickoff_utc=args.kickoff_utc, path=args.prop_ledger,
-        )
+        try:
+            report["player_prop_ledger"] = append_report_forecasts(
+                report, "NFL", event_id=args.event_id,
+                kickoff_utc=args.kickoff_utc, path=args.prop_ledger,
+            )
+        except (OSError, ValueError) as exc:
+            report["player_prop_ledger"] = {"status": "rejected", "error": str(exc)}
+            report.setdefault("warnings", []).append(
+                f"Player-prop ledger write rejected; simulation report retained: {exc}"
+            )
     with open(args.output, "w", encoding="utf-8") as handle:
         json.dump(report, handle, indent=2)
     print(f"Matchup: {args.away.upper()} at {args.home.upper()}")
