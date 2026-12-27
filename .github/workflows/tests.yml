@@ -22,7 +22,7 @@ jobs:
       - name: Compile all simulator modules
         run: python -m compileall -q .
       - name: Run NFL simulator tests
-        run: python -m unittest -v test_simulator test_pregame_context test_nfl_player_data test_player_availability test_player_prop_simulator test_matchup_player_pipeline test_nfl_slate_runner test_nfl_weather test_injury_exposure test_nfl_forecast_ledger test_calibration betting_engine.test_calibration test_market_data
+        run: python -m unittest -v test_simulator test_pregame_context test_nfl_player_data test_player_availability test_player_prop_simulator test_matchup_player_pipeline test_nfl_workload_redistribution test_nfl_slate_runner test_nfl_weather test_injury_exposure test_nfl_forecast_ledger test_calibration betting_engine.test_calibration test_market_data
       - name: Run NBA simulator and backtest tests
         run: python -m unittest -v nba.test_simulator nba.test_backtest nba.test_data_quality nba.test_schedule nba.test_odds nba.test_injuries nba.test_player_props nba.test_player_props_backtest nba.test_usage_redistribution betting_engine.test_availability_impact
       - name: Run NHL simulator and game-day readiness tests
