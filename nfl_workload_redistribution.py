@@ -17,6 +17,21 @@ def _volume(player, key):
     return value if math.isfinite(value) and value > 0 else 0.0
 
 
+def _share_weights(players, fallback_key):
+    """Use recent snap share as role evidence, falling back to observed volume."""
+    raw = []
+    for player in players:
+        snap = player.get("offense_snap_pct_avg")
+        if isinstance(snap, (int, float)) and not isinstance(snap, bool) and math.isfinite(float(snap)) and float(snap) > 0:
+            raw.append(float(snap))
+        else:
+            raw.append(_volume(player, fallback_key))
+    total = sum(raw)
+    if total <= 0:
+        return [0.0 for _ in players]
+    return [value / total for value in raw]
+
+
 def build_vacated_workload_multipliers(
     player_pool: list[dict],
     confirmed_eligible: list[dict],
@@ -24,7 +39,7 @@ def build_vacated_workload_multipliers(
     redistribution_fraction: float = 0.5,
     maximum_multiplier: float = 1.2,
 ) -> dict[str, dict[str, float]]:
-    """Estimate receiving/carry volume redistribution within the same team."""
+    """Allocate a shrunk share of OUT volume using each active player's role share."""
     if not isinstance(redistribution_fraction, (int, float)) or isinstance(redistribution_fraction, bool) or not 0 <= redistribution_fraction <= 1:
         raise ValueError("redistribution_fraction must be between 0 and 1")
     if not isinstance(maximum_multiplier, (int, float)) or isinstance(maximum_multiplier, bool) or not 1 <= maximum_multiplier <= 1.5:
@@ -46,22 +61,37 @@ def build_vacated_workload_multipliers(
                             if p.get("position") in {"RB", "WR", "TE"}
                             and (team, str(p.get("name", "")).strip().casefold()) in confirmed]
         active_rbs = [p for p in active_receivers if p.get("position") == "RB"]
-        active_targets = sum(_volume(p, "targets_per_game") for p in active_receivers)
-        active_carries = sum(_volume(p, "carries_per_game") for p in active_rbs)
-        target_multiplier = (
-            min(float(maximum_multiplier), 1 + float(redistribution_fraction) * out_targets / active_targets)
-            if out_targets > 0 and active_targets > 0 else 1.0
-        )
-        carry_multiplier = (
-            min(float(maximum_multiplier), 1 + float(redistribution_fraction) * out_carries / active_carries)
-            if out_carries > 0 and active_carries > 0 else 1.0
-        )
-        for player in active_receivers:
+        target_weights = _share_weights(active_receivers, "targets_per_game")
+        carry_weights = _share_weights(active_rbs, "carries_per_game")
+        for index, player in enumerate(active_receivers):
             key = str(player.get("name", "")).strip().casefold()
-            result[key] = {
-                "target_multiplier": round(target_multiplier, 4),
-                "carry_multiplier": round(carry_multiplier if player.get("position") == "RB" else 1.0, 4),
-            }
+            baseline_targets = _volume(player, "targets_per_game")
+            added_targets = out_targets * float(redistribution_fraction) * target_weights[index]
+            target_multiplier = (
+                min(float(maximum_multiplier), 1.0 + added_targets / baseline_targets)
+                if baseline_targets > 0 else 1.0
+            )
+            carry_multiplier = 1.0
+            if player.get("position") == "RB":
+                rb_index = active_rbs.index(player)
+                baseline_carries = _volume(player, "carries_per_game")
+                added_carries = out_carries * float(redistribution_fraction) * carry_weights[rb_index]
+                if baseline_carries > 0:
+                    carry_multiplier = min(
+                        float(maximum_multiplier), 1.0 + added_carries / baseline_carries
+                    )
+            if target_multiplier > 1 or carry_multiplier > 1:
+                result[key] = {
+                    "target_multiplier": round(target_multiplier, 4),
+                    "carry_multiplier": round(carry_multiplier, 4),
+                    "target_volume_share": round(target_weights[index], 4),
+                    "role_weight_source": (
+                        "recent offensive snap share"
+                        if isinstance(player.get("offense_snap_pct_avg"), (int, float))
+                        and float(player["offense_snap_pct_avg"]) > 0
+                        else "recent target/carry volume fallback"
+                    ),
+                }
     return result
 
 
