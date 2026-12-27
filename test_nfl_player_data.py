@@ -7,10 +7,10 @@ class TestNFLPlayerData(unittest.TestCase):
         self.stats = [
             {"player_id":"P1","player_display_name":"Test Receiver","position":"WR",
              "recent_team":"BUF","season":"2026","week":"8","targets":"10",
-             "receptions":"7","receiving_yards":"84","receiving_tds":"1"},
+             "receptions":"7","receiving_yards":"84","receiving_tds":"1","receiving_epa":"1.5"},
             {"player_id":"P1","player_display_name":"Test Receiver","position":"WR",
              "recent_team":"BUF","season":"2026","week":"7","targets":"8",
-             "receptions":"6","receiving_yards":"72","receiving_tds":"0"},
+             "receptions":"6","receiving_yards":"72","receiving_tds":"0","receiving_epa":"-0.5"},
         ]
         self.rosters = [{"gsis_id":"P1","status":"ACT","team":"BUF"}]
         self.depth = [{"gsis_id":"P1","depth_position":"WR","depth_order":"1"}]
@@ -34,6 +34,8 @@ class TestNFLPlayerData(unittest.TestCase):
         self.assertEqual(player["offense_snaps_total"],105.0)
         self.assertEqual(player["offense_snap_pct_avg"],78.5)
         self.assertEqual(player["receiving_yards_stddev_per_game"],6.0)
+        self.assertEqual(player["receiving_epa_per_game"],0.5)
+        self.assertEqual(player["epa_observations_by_field"]["receiving_epa"],2)
 
     def test_2025_plus_depth_chart_schema_is_read_correctly(self):
         self.depth = [{
