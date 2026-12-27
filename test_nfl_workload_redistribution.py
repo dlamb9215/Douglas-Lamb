@@ -21,8 +21,8 @@ class NFLWorkloadRedistributionTests(unittest.TestCase):
             {"name":"Unconfirmed WR","team":"BUF","officially_confirmed_starter":False},
         ]
         result = build_vacated_workload_multipliers(pool, eligible)
-        self.assertGreater(result["active wr"]["target_multiplier"], 1)
-        self.assertGreater(result["active rb"]["carry_multiplier"], 1)
+        self.assertGreater(result["BUF:active wr"]["target_multiplier"], 1)
+        self.assertGreater(result["BUF:active rb"]["carry_multiplier"], 1)
         self.assertNotIn("unconfirmed wr", result)
 
     def test_caps_multipliers_and_does_not_invent_volume(self):
@@ -32,7 +32,7 @@ class NFLWorkloadRedistributionTests(unittest.TestCase):
         ]
         eligible = [{"name":"Active WR","team":"BUF","officially_confirmed_starter":True}]
         result = build_vacated_workload_multipliers(pool, eligible, maximum_multiplier=1.15)
-        self.assertEqual(result["active wr"]["target_multiplier"], 1.15)
+        self.assertEqual(result["BUF:active wr"]["target_multiplier"], 1.15)
         no_evidence = build_vacated_workload_multipliers(
             [{"name":"Out WR","team":"BUF","position":"WR","injury_status":"out"}],
             eligible,
@@ -51,10 +51,10 @@ class NFLWorkloadRedistributionTests(unittest.TestCase):
         ]
         result = build_vacated_workload_multipliers(pool, eligible)
         self.assertGreater(
-            result["high snap wr"]["target_multiplier"],
-            result["low snap wr"]["target_multiplier"],
+            result["BUF:high snap wr"]["target_multiplier"],
+            result["BUF:low snap wr"]["target_multiplier"],
         )
-        self.assertEqual(result["high snap wr"]["role_weight_source"],
+        self.assertEqual(result["BUF:high snap wr"]["role_weight_source"],
                          "recent offensive snap share")
 
     def test_applies_only_opportunity_linked_stats(self):
