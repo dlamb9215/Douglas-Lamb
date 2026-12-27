@@ -36,6 +36,7 @@ class NFLOffensiveValueTests(unittest.TestCase):
     def test_missing_epa_observations_are_not_inferred(self):
         players = self._players()
         players[0]["epa_observations"] = 0
+        players[0]["epa_observations_by_field"] = {"receiving_epa": 0, "rushing_epa": 0}
         result = estimate_offensive_epa_above_replacement(players)
         self.assertNotIn("BUF:receiver 0", result["players"])
 
