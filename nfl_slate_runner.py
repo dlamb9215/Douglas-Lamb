@@ -18,7 +18,7 @@ from pathlib import Path
 SCOREBOARD = "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard"
 
 
-def fetch_games(game_date: date) -> list[tuple[str, str]]:
+def _fetch_scoreboard_events(game_date: date) -> list[dict]:
     query = urllib.parse.urlencode({"dates": game_date.strftime("%Y%m%d")})
     request = urllib.request.Request(
         f"{SCOREBOARD}?{query}",
@@ -38,10 +38,24 @@ def fetch_games(game_date: date) -> list[tuple[str, str]]:
         }
         home, away = teams.get("home"), teams.get("away")
         if home and away:
-            games.append((str(home).upper(), str(away).upper()))
+            games.append({
+                "home": str(home).upper(), "away": str(away).upper(),
+                "event_id": str(event.get("id") or ""),
+                "kickoff_utc": str(event.get("date") or ""),
+            })
     if not games:
         raise RuntimeError(f"ESPN returned no NFL games for {game_date}; refusing to publish an empty slate.")
     return games
+
+
+def fetch_game_details(game_date: date) -> list[dict]:
+    """Return ESPN matchup identity and kickoff timestamps for audit ledgers."""
+    return _fetch_scoreboard_events(game_date)
+
+
+def fetch_games(game_date: date) -> list[tuple[str, str]]:
+    """Compatibility matchup list used by existing callers."""
+    return [(game["home"], game["away"]) for game in _fetch_scoreboard_events(game_date)]
 
 
 def run_command(args: list[str], env: dict[str, str] | None = None) -> str:
