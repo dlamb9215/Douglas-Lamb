@@ -14,8 +14,8 @@ from statistics import median
 POSITION_FIELDS = {
     "QB": ("passing_epa_per_game", "rushing_epa_per_game"),
     "RB": ("rushing_epa_per_game", "receiving_epa_per_game"),
-    "WR": ("receiving_epa_per_game", "rushing_epa_per_game"),
-    "TE": ("receiving_epa_per_game", "rushing_epa_per_game"),
+    "WR": ("receiving_epa_per_game",),
+    "TE": ("receiving_epa_per_game",),
 }
 
 
@@ -76,8 +76,8 @@ def estimate_offensive_epa_above_replacement(
         raw_fields = {
             "QB": ("passing_epa", "rushing_epa"),
             "RB": ("rushing_epa", "receiving_epa"),
-            "WR": ("receiving_epa", "rushing_epa"),
-            "TE": ("receiving_epa", "rushing_epa"),
+            "WR": ("receiving_epa",),
+            "TE": ("receiving_epa",),
         }[position]
         if not isinstance(observations, dict) or any(
             not isinstance(observations.get(field), int) or observations[field] < 1
