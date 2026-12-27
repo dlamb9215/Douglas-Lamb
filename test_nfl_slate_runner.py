@@ -15,9 +15,11 @@ class NFLFullSlateRunnerTests(unittest.TestCase):
             if "matchup_player_pipeline.py" in args:
                 output = Path(args[args.index("--output") + 1])
                 output.parent.mkdir(parents=True, exist_ok=True)
+                confirmation_path = Path(args[args.index("--confirmations") + 1])
+                confirmed = 0 if confirmation_path.name.startswith("unconfirmed") else 5
                 output.write_text(json.dumps({
                     "eligible_players": 7,
-                    "confirmed_players": 5,
+                    "confirmed_players": confirmed,
                     "anytime_touchdown_85_plus": [],
                 }), encoding="utf-8")
             elif "nfl_prop_report.py" in args:
