@@ -72,7 +72,17 @@ def estimate_offensive_epa_above_replacement(
             continue
         if not _finite(snaps) or float(snaps) <= 0:
             continue
-        if not isinstance(player.get("epa_observations"), int) or player["epa_observations"] < 1:
+        observations = player.get("epa_observations_by_field")
+        raw_fields = {
+            "QB": ("passing_epa", "rushing_epa"),
+            "RB": ("rushing_epa", "receiving_epa"),
+            "WR": ("receiving_epa", "rushing_epa"),
+            "TE": ("receiving_epa", "rushing_epa"),
+        }[position]
+        if not isinstance(observations, dict) or any(
+            not isinstance(observations.get(field), int) or observations[field] < 1
+            for field in raw_fields
+        ):
             continue
         epa_fields = [player.get(field) for field in fields]
         if not all(_finite(value) for value in epa_fields):
