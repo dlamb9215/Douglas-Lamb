@@ -1825,7 +1825,12 @@ def main():
     parser.add_argument("--lineups-json", default="", help="Confirmed game-specific lineups and minutes")
     parser.add_argument("--provisional", action="store_true", help="Emit historical-baseline player projections without confirmed lineups; never betting eligible")
     parser.add_argument("--projected-lineups-json", default="", help="Unconfirmed projected starters/rotation and minutes; research-only, never betting eligible")
+    parser.add_argument("--prop-ledger", default="", help="Optional append-only player-prop forecast CSV ledger")
+    parser.add_argument("--event-id", default="", help="Verified unique game/event identifier; required with --prop-ledger")
+    parser.add_argument("--kickoff-utc", default="", help="Verified timezone-aware kickoff timestamp; required with --prop-ledger")
     args = parser.parse_args()
+    if args.prop_ledger and (not args.event_id or not args.kickoff_utc):
+        parser.error("--prop-ledger requires both --event-id and --kickoff-utc")
     lines = {}
     if args.lines_json:
         raw_lines = json.loads(Path(args.lines_json).read_text(encoding="utf-8"))
@@ -1868,6 +1873,12 @@ def main():
     from nba.historical_edges import attach_player_profiles
     result = attach_player_profiles(result)
     result["player_prop_odds"] = odds_metadata
+    if args.prop_ledger:
+        from betting_engine.player_prop_ledger import append_report_forecasts
+        result["player_prop_ledger"] = append_report_forecasts(
+            result, "NBA", event_id=args.event_id,
+            kickoff_utc=args.kickoff_utc, path=args.prop_ledger,
+        )
     if odds_metadata.get("status") != "available":
         result.setdefault("warnings", []).append(
             "No verified two-sided DraftKings player-prop lines were retrieved; model projections may still be shown without sportsbook comparisons."
