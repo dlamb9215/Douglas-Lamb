@@ -96,6 +96,16 @@ def append_forecasts(records, path="player_prop_forecast_ledger.csv"):
         row.setdefault("outcome_over", "")
         row.setdefault("settled_at_utc", "")
         if row["forecast_id"] in existing:
+            prior = existing[row["forecast_id"]]
+            immutable_fields = (
+                "over_probability", "under_probability", "push_probability",
+                "over_odds", "under_odds", "sportsbook", "quoted_at_utc",
+                "availability_status", "bet_eligible",
+            )
+            if any(str(prior.get(field, "")) != str(row.get(field, "")) for field in immutable_fields):
+                raise ValueError(
+                    "conflicting rewrite for an existing forecast ID; issue a new forecast timestamp instead"
+                )
             continue
         existing[row["forecast_id"]] = row
         added += 1
