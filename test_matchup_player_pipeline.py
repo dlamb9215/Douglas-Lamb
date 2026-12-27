@@ -93,6 +93,49 @@ class TestMatchupPlayerPipeline(unittest.TestCase):
         self.assertTrue(any(prop.get("opponent_adjusted_projection") is not None
                             for prop in player["props"]))
 
+    def test_officially_out_teammate_usage_adjusts_only_confirmed_active_receiver(self):
+        pool = dict(self.pool)
+        pool["players"] = [
+            dict(self.pool["players"][0], targets_per_game=8.0),
+            {
+                "name": "Unavailable Receiver", "team": "BUF", "position": "WR",
+                "status": "out", "injury_status": "out", "roster_status": "act",
+                "depth_order": 1, "games": 5, "targets_per_game": 8.0,
+                "receptions_per_game": 5.0, "receiving_yards_per_game": 60.0,
+                "receiving_tds_per_game": 0.3,
+            },
+        ]
+        report = analyze_matchup(
+            "BUF", "MIA", pool, trials=1000, confirmations=self.confirmations
+        )
+        receiver = report["players"][0]
+        self.assertTrue(receiver["teammate_absence_workload_scenario"]["applied"])
+        self.assertGreater(
+            receiver["props"][2]["opponent_adjusted_projection"], 72.0
+        )
+        self.assertEqual(
+            receiver["teammate_absence_workload_scenario"]["status"],
+            "EXPERIMENTAL_RESEARCH_SCENARIO_NOT_CALIBRATED",
+        )
+
+    def test_stale_player_pool_skips_teammate_absence_adjustment(self):
+        pool = dict(self.pool)
+        pool["retrieved_at_utc"] = "2020-01-01T00:00:00+00:00"
+        pool["players"] = [
+            dict(self.pool["players"][0], roster_status="act", depth_order=1,
+                 injury_status="active"),
+            {
+                "name": "Unavailable Receiver", "team": "BUF", "position": "WR",
+                "injury_status": "out", "games": 5, "targets_per_game": 8.0,
+            },
+        ]
+        confirmations = dict(self.confirmations)
+        report = analyze_matchup(
+            "BUF", "MIA", pool, trials=1000, confirmations=confirmations
+        )
+        self.assertEqual(report["teammate_absence_workload_scenarios"], {})
+        self.assertTrue(any("stale or invalid" in warning for warning in report["warnings"]))
+
     def test_confirmed_player_gets_recent_baseline(self):
         report = analyze_matchup("BUF", "MIA", self.pool,
                                  trials=5000, confirmations=self.confirmations)
