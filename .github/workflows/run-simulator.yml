@@ -48,12 +48,12 @@ on:
       home:
         description: Home team abbreviation
         required: true
-        default: "DAL"
+        default: ""
         type: string
       away:
         description: Away team abbreviation
         required: true
-        default: "JAX"
+        default: ""
         type: string
       trials:
         description: Simulation trials
@@ -106,6 +106,28 @@ jobs:
                   with open(filename, "w", encoding="utf-8") as handle: json.dump(payload, handle, indent=2)
           PY
 
+      - name: Reject missing or duplicate matchup inputs
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          HOME_TEAM: ${{ inputs.home }}
+          AWAY_TEAM: ${{ inputs.away }}
+        run: |
+          set -euo pipefail
+          HOME_TEAM="$(printf '%s' "$HOME_TEAM" | tr '[:lower:]' '[:upper:]' | xargs)"
+          AWAY_TEAM="$(printf '%s' "$AWAY_TEAM" | tr '[:lower:]' '[:upper:]' | xargs)"
+          if [[ -z "$HOME_TEAM" || -z "$AWAY_TEAM" ]]; then
+            echo "::error::Enter both home and away NFL team abbreviations. No default matchup will be substituted."
+            exit 1
+          fi
+          if [[ "$HOME_TEAM" == "$AWAY_TEAM" ]]; then
+            echo "::error::Home and away teams must be different."
+            exit 1
+          fi
+          if [[ ! "$HOME_TEAM" =~ ^[A-Z]{2,3}$ || ! "$AWAY_TEAM" =~ ^[A-Z]{2,3}$ ]]; then
+            echo "::error::Use valid NFL team abbreviations (2-3 letters)."
+            exit 1
+          fi
+          echo "Verified requested matchup: $AWAY_TEAM at $HOME_TEAM"
       - name: Refresh current-season NFL team statistics
         env:
           GITHUB_TOKEN: ${{ github.token }}
