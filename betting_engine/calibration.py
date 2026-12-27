@@ -140,3 +140,75 @@ def evaluate_score_forecasts(rows: Iterable[dict[str, Any]]) -> dict[str, Any]:
         "rmse": round(math.sqrt(sum(x*x for x in residuals) / n), 4),
         "interpretation": "Positive bias means forecasts run high; metrics are descriptive and not a calibration guarantee.",
     }
+
+
+def assess_binary_calibration(
+    rows: Iterable[dict[str, Any]], *, min_samples: int = 500,
+    min_events: int = 100, max_expected_calibration_error: float = 0.05,
+    min_brier_skill: float = 0.01,
+) -> dict[str, Any]:
+    """Apply a conservative release gate to genuinely out-of-sample forecasts.
+
+    Callers must pass forecasts from a chronological holdout only. A large
+    sample is not sufficient: Brier score must beat a constant base-rate
+    forecast, log loss must also improve, and expected calibration error must
+    remain within tolerance. This is a calibration gate, not a profitability
+    or CLV test.
+    """
+    forecasts = list(rows)
+    if min_samples < 1 or min_events < 1:
+        raise ValueError("minimum sample and event counts must be positive")
+    if not 0 < max_expected_calibration_error < 1:
+        raise ValueError("max_expected_calibration_error must be between 0 and 1")
+    if not 0 <= min_brier_skill < 1:
+        raise ValueError("min_brier_skill must be between 0 and 1")
+    metrics = evaluate_binary_forecasts(forecasts)
+    event_ids = {str(row.get("event_id", "")).strip() for row in forecasts}
+    if "" in event_ids:
+        raise ValueError("every calibration forecast requires an event_id")
+    prevalence = metrics["positive_rate"]
+    baseline_brier = prevalence * (1.0 - prevalence)
+    eps = 1e-15
+    baseline_log_loss = -(
+        prevalence * math.log(max(eps, prevalence))
+        + (1.0 - prevalence) * math.log(max(eps, 1.0 - prevalence))
+    )
+    brier_skill = (
+        1.0 - metrics["brier_score"] / baseline_brier
+        if baseline_brier > 0 else float("-inf")
+    )
+    ece = sum(
+        item["count"] / metrics["sample_size"]
+        * abs(item["mean_predicted_probability"] - item["observed_frequency"])
+        for item in metrics["reliability_bins"]
+    )
+    blockers = []
+    if metrics["sample_size"] < min_samples:
+        blockers.append(f"holdout sample {metrics['sample_size']} is below {min_samples}")
+    if len(event_ids) < min_events:
+        blockers.append(f"holdout events {len(event_ids)} is below {min_events}")
+    if not math.isfinite(brier_skill) or brier_skill < min_brier_skill:
+        blockers.append("Brier skill does not clear the minimum improvement over the base-rate forecast")
+    if metrics["log_loss"] >= baseline_log_loss:
+        blockers.append("log loss does not beat the constant base-rate forecast")
+    if ece > max_expected_calibration_error:
+        blockers.append("expected calibration error exceeds the permitted tolerance")
+    return {
+        "ready": not blockers,
+        "sample_size": metrics["sample_size"],
+        "event_count": len(event_ids),
+        "brier_score": metrics["brier_score"],
+        "base_rate_brier_score": round(baseline_brier, 6),
+        "brier_skill": round(brier_skill, 6) if math.isfinite(brier_skill) else None,
+        "log_loss": metrics["log_loss"],
+        "base_rate_log_loss": round(baseline_log_loss, 6),
+        "expected_calibration_error": round(ece, 6),
+        "thresholds": {
+            "min_samples": min_samples,
+            "min_events": min_events,
+            "min_brier_skill": min_brier_skill,
+            "max_expected_calibration_error": max_expected_calibration_error,
+        },
+        "blockers": blockers,
+        "note": "Chronological holdout calibration only; this does not establish positive ROI, closing-line value, or betting readiness.",
+    }
