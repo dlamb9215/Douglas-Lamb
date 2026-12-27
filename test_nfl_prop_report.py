@@ -37,6 +37,30 @@ class NflPropReportTests(unittest.TestCase):
         self.assertNotIn("PASSING_YARDS line", output)
         self.assertIn("85%+ ONLY", output)
 
+    def test_research_epa_and_workload_context_are_labeled_unqualified(self):
+        report = {
+            "matchup":{"home":"BUF","away":"MIA"},
+            "players":[{
+                "player":"Example WR","team":"BUF","position":"WR",
+                "projection_status":"OFFICIALLY CONFIRMED ACTIVE STARTER",
+                "offensive_epa_value_context":{
+                    "status":"RESEARCH_ONLY_NOT_CALIBRATED",
+                    "offensive_epa_above_replacement":1.25,
+                    "projected_snaps":48,
+                },
+                "teammate_absence_workload_scenario":{
+                    "applied":True,"target_multiplier":1.1,
+                    "carry_multiplier":1.0,"role_weight_source":"recent offensive snap share",
+                },
+                "props":[],
+            }],
+        }
+        output = render_report(report)
+        self.assertIn("1.25 EPA above positional replacement", output)
+        self.assertIn("NOT calibrated and not a team-score adjustment", output)
+        self.assertIn("Experimental teammate-absence workload", output)
+        self.assertIn("not calibrated", output)
+
     def test_below_threshold_candidates_are_not_displayed(self):
         report = {
             "matchup": {"home": "BUF", "away": "MIA"},
