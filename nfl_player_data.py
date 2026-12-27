@@ -167,6 +167,10 @@ def _aggregate_stats(stat_rows, season, last_n_weeks):
             if any(_first(row, field) not in (None, "") for field in
                    ("passing_epa", "rushing_epa", "receiving_epa"))
         )
+        entry["epa_observations_by_field"] = {
+            field: sum(1 for row in selected if _first(row, field) not in (None, ""))
+            for field in ("passing_epa", "rushing_epa", "receiving_epa")
+        }
         entry["weeks_in_sample"] = weeks[-last_n_weeks:]
         result.append(entry)
     return result
