@@ -40,8 +40,6 @@ NBA_TEAM_IDS = {
     "TOR": "1610612761", "UTAH": "1610612762", "WSH": "1610612764",
 }
 EXCLUDED_STATUSES = {"out"}
-# Explicit user-requested exclusion: never roster, project, or simulate this player.
-EXCLUDED_PLAYER_NAMES = {"rj barrett"}
 MIN_GAMES = 5
 MIN_AVERAGE_MINUTES = 10.0
 
@@ -1210,7 +1208,7 @@ def build_matchup_player_projections(home: str, away: str, game_date: date, seas
                 continue
             name = str(player.get("name", "")).strip()
             name_key = _player_name_key(name)
-            if not name or name_key in EXCLUDED_PLAYER_NAMES or not player.get("active"):
+            if not name or not player.get("active"):
                 continue
             status = status_map.get((team_code, name_key))
             try:
@@ -1526,9 +1524,6 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
                 warnings.append(f"{team_code} projected lineup contains names not found on the NBA roster; ignored: {', '.join(unknown_names)}")
         eligible_players = []
         for player in roster:
-            if _player_name_key(player.get("name", "")) in EXCLUDED_PLAYER_NAMES:
-                warnings.append(f"Excluded {player.get('name')} ({team_code}) by explicit simulator exclusion.")
-                continue
             if not player.get("active", False):
                 continue
             projected_entry = next((entry for name, entry in projected_roster.items()
