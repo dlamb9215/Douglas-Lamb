@@ -55,9 +55,11 @@ class HistoricalImportTests(unittest.TestCase):
         self.assertAlmostEqual(float(bos["off_rating"]),125.0,places=1)
         self.assertAlmostEqual(float(bos["efg_pct"]),.6,places=2)
         self.assertAlmostEqual(float(bos["orb_pct"]),2/9,places=2)
-        player=next(row for row in csv.DictReader((Path(d)/"historical_player_games.csv").open()) if row["player"]=="Player A")
-        self.assertEqual(float(player["steals"]),2.0)
-        self.assertEqual(float(player["blocks"]),1.0)
+            with (Path(d)/"historical_player_games.csv").open() as handle:
+                players=list(csv.DictReader(handle))
+            player=next(row for row in players if row["player"]=="Player A")
+            self.assertEqual(float(player["steals"]),2.0)
+            self.assertEqual(float(player["blocks"]),1.0)
 
     def test_venue_map_requires_completed_non_neutral_espn_event(self):
         from datetime import date
