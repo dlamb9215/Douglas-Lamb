@@ -59,6 +59,49 @@ class PlayerPropLedgerTests(unittest.TestCase):
         with self.path.open(newline="", encoding="utf-8") as handle:
             return next(csv.DictReader(handle))["forecast_id"]
 
+    def test_report_adapter_records_only_priced_nfl_props(self):
+        report = {
+            "generated_at_utc": self.record["issued_at_utc"],
+            "matchup": {"home":"BUF","away":"MIA"},
+            "players": [{
+                "player":"Example Receiver","team":"BUF","position":"WR",
+                "projection_status":"OFFICIALLY CONFIRMED ACTIVE STARTER",
+                "props":[
+                    {"stat":"receiving_yards","simulation":{
+                        "line":64.5,"over_probability":55.0,
+                        "under_probability":45.0,"push_probability":0.0,
+                    }},
+                    {"stat":"receptions","opponent_adjusted_projection":5.0},
+                ],
+            }],
+        }
+        result = append_report_forecasts(
+            report, "NFL", event_id="BUF-MIA-2026W17",
+            kickoff_utc=self.record["kickoff_utc"], path=self.path,
+        )
+        self.assertEqual(result["records_considered"], 1)
+        self.assertEqual(result["added"], 1)
+
+    def test_report_adapter_records_nba_market_projection(self):
+        report = {
+            "home":"BOS","away":"NYK",
+            "retrieved_at":self.record["issued_at_utc"],
+            "teams":{"BOS":[{
+                "player":"Example Guard","position":"G",
+                "injury_status":"Available",
+                "projections":{"points":{
+                    "line":22.5,"over_probability":54.0,
+                    "under_probability":46.0,"push_probability":0.0,
+                    "market":{"book":"ExampleBook","quoted_at":self.record["issued_at_utc"]},
+                }},
+            }]},
+        }
+        result = append_report_forecasts(
+            report, "NBA", event_id="BOS-NYK-2026-12-27",
+            kickoff_utc=self.record["kickoff_utc"], path=self.path,
+        )
+        self.assertEqual(result["added"], 1)
+
     def test_evaluation_does_not_claim_calibration_without_sample(self):
         result = evaluate_ledger(self.path)
         self.assertFalse(result["calibrated"])
