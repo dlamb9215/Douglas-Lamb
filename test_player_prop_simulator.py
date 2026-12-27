@@ -44,5 +44,50 @@ class TestPlayerPropSimulator(unittest.TestCase):
         self.assertEqual(result["projected_stats"]["receiving_yards"],74.0)
         self.assertEqual(result["projected_stats"]["targets"],8.5)
 
+    def test_yardage_uses_nonnegative_moment_matched_lognormal(self):
+        projection = project_player_stats(
+            self.wr, self.workload,
+            {"catch_rate": 0.7, "yards_per_reception": 12.0},
+        )
+        result = simulate_player_prop(
+            projection, "receiving_yards", 70.5, trials=50000, seed=101
+        )
+        self.assertEqual(result["distribution"], "lognormal")
+        self.assertGreaterEqual(result["p05"], 0)
+        self.assertAlmostEqual(result["simulated_mean"], 75.6, delta=1.0)
+
+    def test_empirical_overdispersion_uses_negative_binomial_for_counts(self):
+        projection = {
+            "player": "Test RB",
+            "projected_stats": {"carries": 15.0, "carries_stddev": 6.0},
+        }
+        result = simulate_player_prop(
+            projection, "carries", 14.5, trials=50000, seed=202
+        )
+        self.assertEqual(result["distribution"], "negative_binomial")
+        self.assertEqual(result["dispersion_source"], "empirical player-game standard deviation")
+        self.assertAlmostEqual(result["simulated_mean"], 15.0, delta=0.25)
+
+    def test_count_stat_uses_poisson_when_variance_is_not_overdispersed(self):
+        projection = {"player": "Test QB", "projected_stats": {"completions": 24.0}}
+        result = simulate_player_prop(
+            projection, "completions", 23.5, trials=50000, seed=303
+        )
+        self.assertEqual(result["distribution"], "poisson")
+        self.assertAlmostEqual(result["simulated_mean"], 24.0, delta=0.25)
+
+    def test_empirical_dispersion_changes_tail_probability(self):
+        projection = {"player": "Test WR", "projected_stats": {"receiving_yards": 80.0}}
+        narrow = simulate_player_prop(
+            projection, "receiving_yards", 100.0, trials=50000, seed=404,
+            standard_deviation=10.0,
+        )
+        wide = simulate_player_prop(
+            projection, "receiving_yards", 100.0, trials=50000, seed=404,
+            standard_deviation=35.0,
+        )
+        self.assertNotEqual(narrow["over_probability"], wide["over_probability"])
+        self.assertGreater(wide["p95"], narrow["p95"])
+
 if __name__ == '__main__':
     unittest.main()
