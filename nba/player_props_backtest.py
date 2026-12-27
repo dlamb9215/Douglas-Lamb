@@ -74,6 +74,10 @@ def evaluate(path):
                 raise ValueError(f"Unsupported stat on CSV row {row_number}: {stat}")
             if not 0 <= over_probability <= 100 or not 0 <= under_probability <= 100:
                 raise ValueError(f"Over/under probability outside 0-100 on CSV row {row_number}")
+            if over_probability + under_probability > 100.000001:
+                raise ValueError(
+                    f"Over and under probabilities exceed 100% before push mass on CSV row {row_number}"
+                )
             if actual == line:
                 continue  # pushes are excluded from binary over/under calibration
             nonpush_probability = over_probability + under_probability
