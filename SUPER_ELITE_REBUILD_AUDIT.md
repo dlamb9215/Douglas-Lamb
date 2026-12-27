@@ -113,3 +113,9 @@ The latest chronological NBA historical evaluation reported 6,034 team-score obs
 The same CI data-quality report found current team data for all 30 NBA teams, refreshed 3.78 hours before the check, but several optional features were absent for every team: recent/home/road pace and offensive/defensive ratings, three-point percentage, and opponent three-point volume/accuracy. Because these features are missing, do not interpret the current backtest as validation of a fully featured lineup-adjusted model.
 
 No verified historical sportsbook-line/odds archive is available to establish CLV, vig-adjusted ROI, or market-specific probability calibration. The official injury feeds also do not automatically produce calibrated player impact values. These remain explicit release blockers for any betting-ready claim.
+
+## Seventh implementation slice — NBA defensive box-score history
+
+Extended the third-party NBA historical import to retain steals, blocks and personal fouls when supplied. Historical player context now exposes last-10/last-20 steals, blocks, turnovers and made threes where observed, and the chronological player backtest evaluates these additional stats without filling missing values with zero. Added importer, profile and backtest regression tests.
+
+This is a wider descriptive box-score history, not a defensive player-value estimator. Steals and blocks alone do not measure defensive impact; trusted on/off, lineup, matchup and play-level data are still required before estimating defensive points above replacement or feeding defense into team scoring.
