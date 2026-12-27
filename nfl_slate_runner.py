@@ -151,7 +151,8 @@ def run_slate(game_date: date, trials: int, output_dir: Path,
                 "qualifying_anytime_touchdowns": report.get("anytime_touchdown_85_plus", []),
                 "player_prop_ledger": report.get("player_prop_ledger"),
                 "prop_ledger_status": (
-                    "recorded" if report.get("player_prop_ledger") else
+                    "recorded" if report.get("player_prop_ledger", {}).get("records_considered", 0) > 0 else
+                    "no sportsbook-lined props to archive" if report.get("player_prop_ledger") else
                     "skipped — missing ESPN event ID or kickoff" if prop_ledger_path is not None else
                     "disabled"
                 ),
