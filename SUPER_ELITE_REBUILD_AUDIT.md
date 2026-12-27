@@ -95,3 +95,21 @@ The NFL full-slate workflow exposes an opt-in forecast-ledger archive input and 
 ## Ledger integrity follow-up
 
 Forecast IDs are idempotent, but a repeated write with the same identity and issuance timestamp must also be byte-for-byte consistent in its prediction, quote and availability fields. The ledger now rejects conflicting rewrites instead of silently keeping the first version. A new prediction must use a new issuance timestamp / forecast ID. A regression test covers this behavior.
+
+## CI verification snapshot — 2026-12-27
+
+The current draft branch completed its latest GitHub Actions checks successfully:
+- shared betting-engine tests: passed;
+- NBA simulator and backtest tests: passed;
+- NBA workflow lint, YAML validation, data-quality check and CLI smoke test: passed;
+- full cross-sport unit-test workflow: passed;
+- NFL pregame-gated 100,000-trial validation workflow: passed;
+- NBA workflow's focused 201-test suite: passed.
+
+The NBA CI smoke test verified the requested CHA-home / LAC-away identity and completed 100,000 trials. This is a deterministic engineering smoke test, not a live betting recommendation.
+
+The latest chronological NBA historical evaluation reported 6,034 team-score observations with rolling score MAE 9.660 versus 10.278 for the league-average baseline, and 3,017 margin observations with MAE 11.773. On verified venue rows, 628 observations had venue-blended score MAE 9.626 versus 9.638 for the all-games baseline. Player rolling MAE versus season-to-date baseline was 5.153 vs 5.735 minutes, 4.708 vs 4.848 points, 1.946 vs 1.964 rebounds, and 1.374 vs 1.394 assists (62,993 rows each). These are forecast-error comparisons, not market-line hit rates or proof of betting profitability.
+
+The same CI data-quality report found current team data for all 30 NBA teams, refreshed 3.78 hours before the check, but several optional features were absent for every team: recent/home/road pace and offensive/defensive ratings, three-point percentage, and opponent three-point volume/accuracy. Because these features are missing, do not interpret the current backtest as validation of a fully featured lineup-adjusted model.
+
+No verified historical sportsbook-line/odds archive is available to establish CLV, vig-adjusted ROI, or market-specific probability calibration. The official injury feeds also do not automatically produce calibrated player impact values. These remain explicit release blockers for any betting-ready claim.
