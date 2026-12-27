@@ -83,6 +83,8 @@ def build(team_csv="nba/data/historical_team_games.csv",
     for r in player_rows:
         vals={k:_num(r,k) for k in ("minutes","points","rebounds","assists")}
         if any(v is None for v in vals.values()): continue
+        for optional in ("steals","blocks","turnovers","three_pm"):
+            vals[optional]=_num(r,optional)
         by_player[(_name_key(r["player"]),r["team"].strip().upper())].append({**r,**vals})
     players={}
     for (name,team),rows in by_player.items():
@@ -92,8 +94,8 @@ def build(team_csv="nba/data/historical_team_games.csv",
             vals=[x[k] for x in sample]
             return round(mean(vals),2) if vals else None
         players[f"{team}:{name}"]={"team":team,"player":sample[0]["player"],"games":len(sample),
-            "last_10":{k:round(mean(x[k] for x in sample[:10]),2) for k in ("minutes","points","rebounds","assists")},
-            "last_20":{k:stat(k) for k in ("minutes","points","rebounds","assists")},
+            "last_10":{k:(round(mean(x[k] for x in sample[:10] if x.get(k) is not None),2) if any(x.get(k) is not None for x in sample[:10]) else None) for k in ("minutes","points","rebounds","assists","steals","blocks","turnovers","three_pm")},
+            "last_20":{k:(stat(k) if k in ("minutes","points","rebounds","assists") else (round(mean(x[k] for x in sample if x.get(k) is not None),2) if any(x.get(k) is not None for x in sample) else None)) for k in ("minutes","points","rebounds","assists","steals","blocks","turnovers","three_pm")},
             "sample_dates":[x["game_date"] for x in sample]}
     manifest_path=Path("nba/data/historical_source_manifest.json")
     try: source_metadata=json.loads(manifest_path.read_text(encoding="utf-8"))
