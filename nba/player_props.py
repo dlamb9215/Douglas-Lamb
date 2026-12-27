@@ -1875,10 +1875,16 @@ def main():
     result["player_prop_odds"] = odds_metadata
     if args.prop_ledger:
         from betting_engine.player_prop_ledger import append_report_forecasts
-        result["player_prop_ledger"] = append_report_forecasts(
-            result, "NBA", event_id=args.event_id,
-            kickoff_utc=args.kickoff_utc, path=args.prop_ledger,
-        )
+        try:
+            result["player_prop_ledger"] = append_report_forecasts(
+                result, "NBA", event_id=args.event_id,
+                kickoff_utc=args.kickoff_utc, path=args.prop_ledger,
+            )
+        except (OSError, ValueError) as exc:
+            result["player_prop_ledger"] = {"status": "rejected", "error": str(exc)}
+            result.setdefault("warnings", []).append(
+                f"Player-prop ledger write rejected; projection report retained: {exc}"
+            )
     if odds_metadata.get("status") != "available":
         result.setdefault("warnings", []).append(
             "No verified two-sided DraftKings player-prop lines were retrieved; model projections may still be shown without sportsbook comparisons."
