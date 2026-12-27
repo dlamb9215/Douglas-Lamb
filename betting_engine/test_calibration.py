@@ -47,6 +47,12 @@ class CalibrationEvaluationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             evaluate_binary_forecasts([{"probability": 0.5, "outcome": 2}])
 
+    def test_empty_market_holdout_fails_closed_without_crashing(self):
+        result = assess_binary_calibration([])
+        self.assertFalse(result["ready"])
+        self.assertEqual(result["sample_size"], 0)
+        self.assertIn("no eligible holdout forecasts for this market", result["blockers"])
+
     def test_score_forecast_bias_and_error(self):
         result = evaluate_score_forecasts([
             {"predicted": 24, "actual": 20},
