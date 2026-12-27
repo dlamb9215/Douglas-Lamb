@@ -235,7 +235,12 @@ jobs:
             [[ -n "$ODDS_CHECKED_AT" ]] && ARGS+=(--odds-checked-at "$ODDS_CHECKED_AT")
           fi
           if [[ "$(jq -r '.neutral_site // false' game-config.json)" == "true" ]]; then ARGS+=(--neutral-site); fi
+          set -euo pipefail
           python main.py "${ARGS[@]}" | tee simulation-results.txt
+          grep -Fq "MATCHUP_IDENTITY home=${{ inputs.home }} away=${{ inputs.away }}" simulation-results.txt || {
+            echo "::error::Simulator output matchup identity does not match the requested teams."
+            exit 1
+          }
       - name: Run confirmed-starter player prop projections
         if: github.event_name == 'workflow_dispatch'
         shell: bash
