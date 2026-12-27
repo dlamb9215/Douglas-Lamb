@@ -48,3 +48,14 @@ Added `betting_engine/availability_impact.py` and tests, connected optional payl
 4. Fix NFL scoring bias with chronological out-of-sample residual analysis; replace uncalibrated scoring coefficients only after backtest evidence.
 5. Validate with unit tests, integration tests, chronological holdout backtests, calibration, Brier/log loss, MAE, closing-line value, and ROI after vig.
 6. Keep BET/PASS strict; Monte Carlo trial count never substitutes for calibration or data quality.
+
+## Second implementation slice — calibration evaluation foundation
+
+Added `betting_engine/calibration.py` with:
+- event-level chronological train/holdout splitting (all forecasts for one event stay together);
+- strict timezone-aware issuance timestamps and no mixed timestamps for one event;
+- Brier score, log loss, ROC AUC, and reliability-bin summaries for binary markets;
+- score forecast bias, MAE, and RMSE;
+- explicit interpretation that metrics are evaluation diagnostics, not a self-certification of calibration.
+
+Added unit tests covering temporal separation, event grouping, invalid inputs, probability metrics, and score residual metrics. This is an evaluation foundation only: the repository's historical forecast ledger still needs to be populated with immutable pregame predictions and settled outcomes, then run through rolling/chronological holdouts. No betting edge or ROI claim is made from these utilities.
