@@ -35,11 +35,11 @@ class HistoricalImportTests(unittest.TestCase):
             self.assertIn("GS",{x["team"] for x in teams})
     def test_derives_advanced_box_score_metrics_when_source_has_fields(self):
         readme="[NBA game log](csv/NBA_players_game_log_2025-26_as_of_2026-12-15.csv)"
-        header="Date,Player,ID,Team,Opp,Pos,Season,Points,Rebounds,Assists,Minutes,FGM,FGA,3PM,3PA,FTA,Off Reb,Def Reb,Turnovers"
+        header="Date,Player,ID,Team,Opp,Pos,Season,Points,Rebounds,Assists,Minutes,FGM,FGA,3PM,3PA,FTA,Off Reb,Def Reb,Turnovers,Steals,Blocks,Personal Fouls"
         rows=[
           header,
-          "2026-01-01,Player A,1,BOS,NYK,PG,2025-26,29,10,6,30,10,20,4,10,5,2,8,3",
-          "2026-01-01,Player B,2,NYK,BOS,PG,2025-26,25,10,4,30,9,20,3,8,4,3,7,2",
+          "2026-01-01,Player A,1,BOS,NYK,PG,2025-26,29,10,6,30,10,20,4,10,5,2,8,3,2,1,3",
+          "2026-01-01,Player B,2,NYK,BOS,PG,2025-26,25,10,4,30,9,20,3,8,4,3,7,2,1,2,4",
         ]
         csv_text="\n".join(rows)+"\n"
         def fake_get(url):
@@ -55,6 +55,9 @@ class HistoricalImportTests(unittest.TestCase):
         self.assertAlmostEqual(float(bos["off_rating"]),125.0,places=1)
         self.assertAlmostEqual(float(bos["efg_pct"]),.6,places=2)
         self.assertAlmostEqual(float(bos["orb_pct"]),2/9,places=2)
+        player=next(row for row in csv.DictReader((Path(d)/"historical_player_games.csv").open()) if row["player"]=="Player A")
+        self.assertEqual(float(player["steals"]),2.0)
+        self.assertEqual(float(player["blocks"]),1.0)
 
     def test_venue_map_requires_completed_non_neutral_espn_event(self):
         from datetime import date
