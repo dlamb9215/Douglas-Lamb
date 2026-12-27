@@ -24,10 +24,28 @@ def normalize_team(value):
     code=str(value or "").strip().upper()
     return ALIASES.get(code,code)
 
-def _get(url):
+def _get(url, retries=5, timeout=45):
+    """Fetch public data with bounded retries for transient upstream failures."""
     req=urllib.request.Request(url,headers={"User-Agent":"douglas-lamb-nba-historical-import/1.0","Accept":"text/plain"})
-    with urllib.request.urlopen(req,timeout=45) as response:
-        return response.read()
+    last_error=None
+    for attempt in range(retries):
+        try:
+            with urllib.request.urlopen(req,timeout=timeout) as response:
+                return response.read()
+        except urllib.error.HTTPError as exc:
+            last_error=exc
+            # Retry rate limits and transient server failures, not permanent 4xx errors.
+            if exc.code not in (408,429,500,502,503,504) or attempt+1>=retries:
+                raise
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            last_error=exc
+            if attempt+1>=retries:
+                raise
+        delay=min(30,2**attempt)
+        print(f"Temporary historical-data fetch failure ({last_error}); retrying in {delay}s "
+              f"(attempt {attempt+2}/{retries}).", flush=True)
+        time.sleep(delay)
+    raise RuntimeError(f"Historical-data fetch exhausted retries: {last_error}")
 
 def discover_files():
     # Read the public README from raw.githubusercontent.com rather than the
