@@ -169,4 +169,39 @@ class TestPlayerPropBacktest(unittest.TestCase):
         self.assertEqual(holdout["bets"],6)
         self.assertFalse(holdout["sample_sufficient_for_review"])
 
+    def test_evaluates_both_sides_conditioned_on_nonpush_probability(self):
+        rows = [
+            {"player":"A","stat":"points","projection":24,"actual":27,"line":24.5,
+             "over_probability":60,"under_probability":30},
+            {"player":"B","stat":"points","projection":20,"actual":18,"line":21.5,
+             "over_probability":40,"under_probability":50},
+        ]
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "two_sided.csv"
+            with path.open("w", newline="", encoding="utf-8") as handle:
+                writer = csv.DictWriter(handle, fieldnames=rows[0].keys())
+                writer.writeheader()
+                writer.writerows(rows)
+            report = evaluate(path)
+        points = report["by_stat"]["points"]
+        # The 10% residual probability is push mass and is removed before
+        # evaluating binary over/under outcomes.
+        self.assertAlmostEqual(points["mean_predicted_over_pct"], 66.6666667, places=5)
+        self.assertAlmostEqual(points["mean_predicted_under_pct"], 33.3333333, places=5)
+        self.assertIn("under_brier", points)
+        self.assertIn("under_log_loss", points)
+        self.assertEqual(points["under_hit_rate_pct"], 50.0)
+
+    def test_rejects_zero_total_nonpush_probability(self):
+        row = {"player":"A","stat":"points","projection":20,"actual":21,"line":20.5,
+               "over_probability":0,"under_probability":0}
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "zero_probabilities.csv"
+            with path.open("w", newline="", encoding="utf-8") as handle:
+                writer = csv.DictWriter(handle, fieldnames=row.keys())
+                writer.writeheader()
+                writer.writerow(row)
+            with self.assertRaisesRegex(ValueError, "cannot both be zero"):
+                evaluate(path)
+
 if __name__=="__main__": unittest.main()
