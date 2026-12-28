@@ -60,12 +60,35 @@ class TestNBASchedule(unittest.TestCase):
         self.assertGreater(distance,4)
         self.assertLess(distance,6)
 
+    def test_monthly_scoreboard_fallback_finds_event_missing_from_daily_feed(self):
+        target_day = date(2026, 11, 8)
+        event = {
+            "id": "fallback-123",
+            # 00:30 UTC on Nov 9 is still Nov 8 in the NBA's Eastern schedule day.
+            "date": "2026-11-09T00:30:00Z",
+            "competitions": [{
+                "date": "2026-11-09T00:30:00Z",
+                "status": {"type": {"state": "pre", "completed": False}},
+                "competitors": [
+                    {"homeAway": "home", "team": {"abbreviation": "BOS", "displayName": "Boston Celtics"}},
+                    {"homeAway": "away", "team": {"abbreviation": "NYK", "displayName": "New York Knicks"}},
+                ],
+            }],
+        }
+        with patch("nba.schedule.fetch_scoreboard", return_value=[]):
+            with patch("nba.schedule.fetch_scoreboard_month", return_value=[event]):
+                with patch("nba.schedule.time.sleep"):
+                    result = build_context("BOS", "NYK", target_day, lookback_days=1)
+        self.assertEqual(result["event"]["event_id"], "fallback-123")
+        self.assertEqual(result["event"]["date"], target_day.isoformat())
+
     def test_rejects_missing_or_ambiguous_matchup(self):
         with patch("nba.schedule.fetch_scoreboard", return_value=[]):
-            with patch("nba.schedule._event_row", return_value=None):
-                with patch("nba.schedule.time.sleep"):
-                    with self.assertRaisesRegex(ValueError, "found 0"):
-                        build_context("BOS", "NYK", date(2026, 11, 8), lookback_days=1)
+            with patch("nba.schedule.fetch_scoreboard_month", return_value=[]):
+                with patch("nba.schedule._event_row", return_value=None):
+                    with patch("nba.schedule.time.sleep"):
+                        with self.assertRaisesRegex(ValueError, "found 0"):
+                            build_context("BOS", "NYK", date(2026, 11, 8), lookback_days=1)
 
 if __name__ == "__main__":
     unittest.main()
