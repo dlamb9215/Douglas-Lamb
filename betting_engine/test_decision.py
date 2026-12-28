@@ -36,6 +36,19 @@ class BettingDecisionTests(unittest.TestCase):
         self.assertIsNotNone(result["no_vig_market_probability"])
         self.assertIn("edge_vs_no_vig_market", result)
 
+    def test_invalid_opposite_price_is_rejected_without_integer_truncation(self):
+        from dataclasses import replace
+        for invalid in (0, float("nan"), float("inf"), True, "100"):
+            with self.subTest(invalid=invalid):
+                with self.assertRaises(ValueError):
+                    evaluate(replace(self.base, opposite_odds_american=invalid), now=self.now)
+
+    def test_valid_fractional_numeric_opposite_price_is_preserved(self):
+        from dataclasses import replace
+        result = evaluate(replace(self.base, opposite_odds_american=100.5), now=self.now)
+        self.assertAlmostEqual(result["no_vig_market_probability"],
+                               (110 / 210) / ((110 / 210) + (100 / 200.5)))
+
     def test_missing_calibration_blocks_bet(self):
         from dataclasses import replace
         result = evaluate(replace(self.base, calibration_ready=False), now=self.now)
