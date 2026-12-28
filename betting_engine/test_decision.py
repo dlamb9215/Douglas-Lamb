@@ -49,6 +49,13 @@ class BettingDecisionTests(unittest.TestCase):
         self.assertAlmostEqual(result["no_vig_market_probability"],
                                (110 / 210) / ((110 / 210) + (100 / 200.5)))
 
+    def test_direct_no_vig_attachment_rejects_invalid_opposite_price(self):
+        from betting_engine.decision import attach_no_vig_market
+        for invalid in (0, float("nan"), float("inf"), True, "100"):
+            with self.subTest(invalid=invalid):
+                with self.assertRaises(ValueError):
+                    attach_no_vig_market({"odds_american": -110, "model_probability": 0.6}, invalid)
+
     def test_missing_calibration_blocks_bet(self):
         from dataclasses import replace
         result = evaluate(replace(self.base, calibration_ready=False), now=self.now)
