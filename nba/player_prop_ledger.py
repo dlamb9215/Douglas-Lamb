@@ -25,6 +25,15 @@ FIELDS = [
 ]
 
 
+def _as_bool(value: Any) -> bool:
+    """Parse explicit readiness flags without treating the string 'false' as true."""
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)):
+        return value == 1
+    return str(value or "").strip().casefold() in {"true", "1", "yes"}
+
+
 def _aware(value: Any, label: str) -> datetime:
     try:
         parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
@@ -93,8 +102,8 @@ def build_rows(payload: dict[str, Any], readiness: dict[str, Any],
                     "minutes_source": player.get("minutes_source") or "unknown",
                     "projected_starter": player.get("projected_starter"),
                     "availability": player.get("availability") or "unknown",
-                    "availability_confirmed": bool(player.get("availability_confirmed")),
-                    "bet_eligible": bool(player.get("bet_eligible")),
+                    "availability_confirmed": _as_bool(player.get("availability_confirmed")),
+                    "bet_eligible": _as_bool(player.get("bet_eligible")),
                     "workflow_run_id": str(run_id), "git_sha": str(git_sha),
                     "actual": "", "settled_at": "",
                 })
