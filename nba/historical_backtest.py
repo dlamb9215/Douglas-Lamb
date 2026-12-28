@@ -9,7 +9,7 @@ import argparse, csv, json
 from collections import defaultdict
 from datetime import date
 from pathlib import Path
-from statistics import mean
+from statistics import mean, stdev
 
 def _rows(path):
     p=Path(path)
@@ -22,6 +22,34 @@ def _float(row,key):
 
 def _mae(pairs):
     return round(mean(abs(actual-pred) for actual,pred in pairs),3) if pairs else None
+
+def _paired_mae_evidence(model_pairs, baseline_pairs):
+    """Paired model-vs-baseline MAE improvement with a normal-approximation CI.
+
+    Positive improvement means the model has lower absolute error. This is
+    descriptive forecast evidence only, not a betting-edge or ROI estimate.
+    """
+    if not model_pairs or len(model_pairs) != len(baseline_pairs):
+        return {"samples": 0, "mean_mae_improvement": None,
+                "ci95_low": None, "ci95_high": None,
+                "ci95_excludes_zero": False}
+    improvements = [
+        abs(actual - baseline_pred) - abs(actual - model_pred)
+        for (actual, model_pred), (_, baseline_pred)
+        in zip(model_pairs, baseline_pairs)
+    ]
+    avg = mean(improvements)
+    margin = 1.96 * stdev(improvements) / (len(improvements) ** 0.5) if len(improvements) > 1 else None
+    low = avg - margin if margin is not None else None
+    high = avg + margin if margin is not None else None
+    return {
+        "samples": len(improvements),
+        "mean_mae_improvement": round(avg, 4),
+        "ci95_low": round(low, 4) if low is not None else None,
+        "ci95_high": round(high, 4) if high is not None else None,
+        "ci95_excludes_zero": bool(low > 0 or high < 0) if low is not None else False,
+        "interval_method": "paired normal approximation; descriptive, not betting validation",
+    }
 
 def run(team_csv="nba/data/historical_team_games.csv",
         player_csv="nba/data/historical_player_games.csv",
@@ -114,7 +142,8 @@ def run(team_csv="nba/data/historical_team_games.csv",
         player_metrics[stat]={
             "samples":len(rolling_pairs),"rolling_last_10_mae":_mae(rolling_pairs),
             "prior_season_to_date_mae":_mae(season_pairs),
-            "rolling_beats_season_baseline":bool(rolling_pairs and _mae(rolling_pairs)<_mae(season_pairs))}
+            "rolling_beats_season_baseline":bool(rolling_pairs and _mae(rolling_pairs)<_mae(season_pairs)),
+            "paired_mae_evidence":_paired_mae_evidence(rolling_pairs,season_pairs)}
     report={
       "status":"ready" if team_score_pairs or any(v["samples"] for v in player_metrics.values()) else "insufficient_history",
       "as_of_exclusive":cutoff.isoformat(),"method":"chronological walk-forward; no same-day or future rows used",
@@ -122,10 +151,12 @@ def run(team_csv="nba/data/historical_team_games.csv",
       "venue_split":{"verified_samples":len(venue_pairs),"minimum_prior_venue_games":min_history,
         "venue_blended_score_mae":_mae(venue_pairs),"all_games_score_mae_on_same_sample":_mae(venue_baseline_pairs),
         "venue_blend_beats_all_games_baseline":bool(venue_pairs and _mae(venue_pairs)<_mae(venue_baseline_pairs)),
+        "paired_mae_evidence":_paired_mae_evidence(venue_pairs,venue_baseline_pairs),
         "method":"70% prior same-venue scoring mean + 30% prior all-venue scoring mean; evaluated only on verified venue rows"},
       "team":{"score_samples":len(team_score_pairs),"rolling_score_mae":_mae(team_score_pairs),
         "league_average_score_baseline_mae":_mae(baseline_score_pairs),
         "rolling_score_beats_baseline":bool(team_score_pairs and _mae(team_score_pairs)<_mae(baseline_score_pairs)),
+        "paired_mae_evidence":_paired_mae_evidence(team_score_pairs,baseline_score_pairs),
         "margin_samples":len(team_margin_pairs),"rolling_margin_mae":_mae(team_margin_pairs)},
       "players":player_metrics,
       "limitations":["No historical sportsbook lines/odds: no prop line hit rates, CLV, or ROI.",
