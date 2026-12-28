@@ -199,5 +199,27 @@ class TestBacktest(unittest.TestCase):
                 result = evaluate(path)
             self.assertEqual(result["market_benchmarks"]["moneyline"]["quotes"], 0)
 
+
+    def test_rejects_non_finite_scores_and_market_values(self):
+        base = {
+            "forecast_id": "finite-check", "projected_home": 110,
+            "projected_away": 105, "actual_home": 112, "actual_away": 104,
+        }
+        for field, value in (("projected_home", "nan"), ("actual_away", "inf"),
+                             ("home_ml_odds", "-inf")):
+            row = dict(base, **{field: value})
+            with tempfile.TemporaryDirectory() as directory:
+                path = Path(directory) / "non-finite.csv"
+                with path.open("w", newline="", encoding="utf-8") as handle:
+                    writer = csv.DictWriter(handle, fieldnames=row.keys())
+                    writer.writeheader()
+                    writer.writerow(row)
+                if field == "home_ml_odds":
+                    result = evaluate(path)
+                    self.assertEqual(result["market_benchmarks"]["moneyline"]["quotes"], 0)
+                else:
+                    with self.assertRaisesRegex(ValueError, "must be finite"):
+                        evaluate(path)
+
 if __name__ == "__main__":
     unittest.main()
