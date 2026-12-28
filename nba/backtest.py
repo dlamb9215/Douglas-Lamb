@@ -34,6 +34,63 @@ def _float(row, key):
     return float(value) if str(value).strip() else None
 
 
+
+
+def _american_implied_probability(odds):
+    odds = float(odds)
+    if not math.isfinite(odds) or odds == 0:
+        raise ValueError("American odds must be finite and non-zero")
+    return (-odds / (-odds + 100)) if odds < 0 else (100 / (odds + 100))
+
+
+def _verified_no_vig_market_probability(source, forecasted_at, side_a, side_b, quote_field):
+    """Return side-A no-vig probability only for a valid pre-forecast quote <=6h old."""
+    odds_a, odds_b = _float(source, side_a), _float(source, side_b)
+    if odds_a is None or odds_b is None:
+        return None
+    quote_at = str(source.get(quote_field) or "").strip()
+    if not quote_at or not forecasted_at:
+        return None
+    try:
+        quote_time = datetime.fromisoformat(quote_at.replace("Z", "+00:00"))
+        forecast_time = datetime.fromisoformat(forecasted_at.replace("Z", "+00:00"))
+        if quote_time.tzinfo is None or forecast_time.tzinfo is None:
+            return None
+        age_hours = (forecast_time - quote_time).total_seconds() / 3600
+        if age_hours < 0 or age_hours > 6:
+            return None
+        implied_a = _american_implied_probability(odds_a)
+        implied_b = _american_implied_probability(odds_b)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    total = implied_a + implied_b
+    return implied_a / total if total > 0 else None
+
+
+def _market_score_metrics(sample, model_key, market_key, outcome):
+    eligible = [row for row in sample if row.get(model_key) is not None
+                and row.get(market_key) is not None and row.get(outcome) is not None]
+    if not eligible:
+        return {"quotes": 0, "model_brier": None, "market_brier": None,
+                "model_log_loss": None, "market_log_loss": None,
+                "model_minus_market_brier": None, "model_minus_market_log_loss": None}
+    actual = [row[outcome] for row in eligible]
+    model = [min(.999999, max(.000001, row[model_key] / 100)) for row in eligible]
+    market = [min(.999999, max(.000001, row[market_key])) for row in eligible]
+    brier = lambda probs: mean([(p-y)**2 for p, y in zip(probs, actual)])
+    logloss = lambda probs: mean([-(y*math.log(p)+(1-y)*math.log(1-p))
+                                  for p, y in zip(probs, actual)])
+    model_brier, market_brier = brier(model), brier(market)
+    model_log_loss, market_log_loss = logloss(model), logloss(market)
+    return {
+        "quotes": len(eligible),
+        "model_brier": model_brier, "market_brier": market_brier,
+        "model_log_loss": model_log_loss, "market_log_loss": market_log_loss,
+        "model_minus_market_brier": model_brier - market_brier,
+        "model_minus_market_log_loss": model_log_loss - market_log_loss,
+    }
+
+
 def evaluate(path):
     with open(path, newline="", encoding="utf-8") as handle:
         raw = list(csv.DictReader(handle))
@@ -100,6 +157,12 @@ def evaluate(path):
                 item[key] = _float(source, key)
             except ValueError as exc:
                 raise ValueError(f"Invalid {key} on CSV row {index}") from exc
+        item["market_home_win_probability"] = _verified_no_vig_market_probability(
+            source, forecasted_at, "home_ml_odds", "away_ml_odds", "moneyline_quote_at")
+        item["market_home_cover_probability"] = _verified_no_vig_market_probability(
+            source, forecasted_at, "home_spread_odds", "away_spread_odds", "spread_quote_at")
+        item["market_over_probability"] = _verified_no_vig_market_probability(
+            source, forecasted_at, "over_odds", "under_odds", "total_quote_at")
 
         for key in ("home_win_probability", "home_cover_probability", "over_probability"):
             probability = item.get(key)
@@ -158,9 +221,21 @@ def evaluate(path):
         "total_points_mae": mean([abs(x["predicted_total"]-x["actual_total"]) for x in holdout]) if holdout else None,
         "margin_mae": mean([abs(x["predicted_margin"]-x["actual_margin"]) for x in holdout]) if holdout else None,
         "markets": {
-            "moneyline": holdout_market_metrics(holdout, "home_win_probability", "home_win"),
-            "spread": holdout_market_metrics(holdout, "home_cover_probability", "home_cover"),
-            "total": holdout_market_metrics(holdout, "over_probability", "over"),
+            "moneyline": {
+                "model": holdout_market_metrics(holdout, "home_win_probability", "home_win"),
+                "versus_no_vig_market": _market_score_metrics(
+                    holdout, "home_win_probability", "market_home_win_probability", "home_win"),
+            },
+            "spread": {
+                "model": holdout_market_metrics(holdout, "home_cover_probability", "home_cover"),
+                "versus_no_vig_market": _market_score_metrics(
+                    holdout, "home_cover_probability", "market_home_cover_probability", "home_cover"),
+            },
+            "total": {
+                "model": holdout_market_metrics(holdout, "over_probability", "over"),
+                "versus_no_vig_market": _market_score_metrics(
+                    holdout, "over_probability", "market_over_probability", "over"),
+            },
         },
     }
 
@@ -201,6 +276,21 @@ def evaluate(path):
         "spread": sum(x.get("home_cover") is not None and x.get("home_cover_probability") is not None for x in rows),
         "total": sum(x.get("over") is not None and x.get("over_probability") is not None for x in rows),
     }
+    result["market_benchmarks"] = {
+        "moneyline": _market_score_metrics(
+            rows, "home_win_probability", "market_home_win_probability", "home_win"),
+        "spread": _market_score_metrics(
+            rows, "home_cover_probability", "market_home_cover_probability", "home_cover"),
+        "total": _market_score_metrics(
+            rows, "over_probability", "market_over_probability", "over"),
+    }
+    result["market_benchmark_note"] = (
+        "No-vig sportsbook probabilities are included only when both sides have valid odds "
+        "and a timezone-aware quote timestamp no more than six hours before the forecast. "
+        "Negative model_minus_market scores favor the model; this comparison is diagnostic, "
+        "not a betting approval."
+    )
+
     result["calibration_sample_counts"] = market_counts
     result["calibration_sample_gate"] = {
         market: {"required": 200, "observed": count, "sample_sufficient": count >= 200}

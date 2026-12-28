@@ -147,5 +147,57 @@ class TestBacktest(unittest.TestCase):
         self.assertEqual(holdout["markets"]["moneyline"]["bets"],3)
         self.assertFalse(holdout["sample_sufficient_for_review"])
 
+
+    def test_compares_model_with_timestamp_verified_no_vig_market(self):
+        row = {
+            "forecast_id": "market-1",
+            "projected_home": 112, "projected_away": 104,
+            "actual_home": 112, "actual_away": 104,
+            "home_win_probability": 70,
+            "spread": -3.5, "home_cover_probability": 70,
+            "total": 210.5, "over_probability": 70,
+            "home_ml_odds": -150, "away_ml_odds": 130,
+            "home_spread_odds": -110, "away_spread_odds": -110,
+            "over_odds": -110, "under_odds": -110,
+            "forecasted_at": "2026-11-12T18:00:00Z",
+            "game_start_time": "2026-11-12T23:00:00Z",
+            "moneyline_quote_at": "2026-11-12T17:55:00Z",
+            "spread_quote_at": "2026-11-12T17:55:00Z",
+            "total_quote_at": "2026-11-12T17:55:00Z",
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "market.csv"
+            with path.open("w", newline="", encoding="utf-8") as handle:
+                writer = csv.DictWriter(handle, fieldnames=row.keys())
+                writer.writeheader()
+                writer.writerow(row)
+            result = evaluate(path)
+        market = result["market_benchmarks"]["moneyline"]
+        self.assertEqual(market["quotes"], 1)
+        self.assertIsNotNone(market["market_brier"])
+        self.assertLess(market["model_minus_market_brier"], 0)
+        self.assertEqual(result["market_benchmarks"]["spread"]["quotes"], 1)
+        self.assertEqual(result["market_benchmarks"]["total"]["quotes"], 1)
+
+    def test_ignores_market_quote_after_forecast_or_older_than_six_hours(self):
+        base = {
+            "projected_home": 110, "projected_away": 105,
+            "actual_home": 112, "actual_away": 104,
+            "home_win_probability": 65,
+            "home_ml_odds": -150, "away_ml_odds": 130,
+            "forecasted_at": "2026-11-12T18:00:00Z",
+            "game_start_time": "2026-11-12T23:00:00Z",
+        }
+        for quote_at in ("2026-11-12T18:01:00Z", "2026-11-12T11:00:00Z"):
+            row = dict(base, moneyline_quote_at=quote_at)
+            with tempfile.TemporaryDirectory() as directory:
+                path = Path(directory) / "market.csv"
+                with path.open("w", newline="", encoding="utf-8") as handle:
+                    writer = csv.DictWriter(handle, fieldnames=row.keys())
+                    writer.writeheader()
+                    writer.writerow(row)
+                result = evaluate(path)
+            self.assertEqual(result["market_benchmarks"]["moneyline"]["quotes"], 0)
+
 if __name__ == "__main__":
     unittest.main()
