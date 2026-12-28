@@ -50,13 +50,13 @@ def _american_implied_probability(odds):
 
 def _verified_no_vig_market_probability(source, forecasted_at, side_a, side_b, quote_field):
     """Return side-A no-vig probability only for a valid pre-forecast quote <=6h old."""
-    odds_a, odds_b = _float(source, side_a), _float(source, side_b)
-    if odds_a is None or odds_b is None:
-        return None
     quote_at = str(source.get(quote_field) or "").strip()
     if not quote_at or not forecasted_at:
         return None
     try:
+        odds_a, odds_b = _float(source, side_a), _float(source, side_b)
+        if odds_a is None or odds_b is None:
+            return None
         quote_time = datetime.fromisoformat(quote_at.replace("Z", "+00:00"))
         forecast_time = datetime.fromisoformat(forecasted_at.replace("Z", "+00:00"))
         if quote_time.tzinfo is None or forecast_time.tzinfo is None:
