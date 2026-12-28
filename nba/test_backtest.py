@@ -131,6 +131,7 @@ class TestBacktest(unittest.TestCase):
                 "actual_home":112,"actual_away":104,
                 "home_win_probability":65,"spread":-3.5,"total":215.5,
                 "home_cover_probability":60,"over_probability":55,
+                "availability_confirmed":"true","data_ready":"true",
                 "forecasted_at":f"2026-11-{day:02d}T10:00:00Z",
                 "game_start_time":f"2026-11-{day:02d}T23:00:00Z",
             })
@@ -221,6 +222,28 @@ class TestBacktest(unittest.TestCase):
                 else:
                     with self.assertRaisesRegex(ValueError, "must be finite"):
                         evaluate(path)
+
+
+    def test_market_benchmarks_exclude_unconfirmed_availability(self):
+        row = {
+            "forecast_id": "unconfirmed-market", "projected_home": 110,
+            "projected_away": 105, "actual_home": 112, "actual_away": 104,
+            "home_win_probability": 65, "home_ml_odds": -150, "away_ml_odds": 130,
+            "forecasted_at": "2026-11-12T18:00:00Z",
+            "game_start_time": "2026-11-12T23:00:00Z",
+            "moneyline_quote_at": "2026-11-12T17:55:00Z",
+            "availability_confirmed": "false", "data_ready": "true",
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "unconfirmed.csv"
+            with path.open("w", newline="", encoding="utf-8") as handle:
+                writer = csv.DictWriter(handle, fieldnames=row.keys())
+                writer.writeheader()
+                writer.writerow(row)
+            result = evaluate(path)
+        self.assertEqual(result["market_benchmarks"]["moneyline"]["quotes"], 0)
+        self.assertEqual(result["calibration_sample_counts"]["moneyline"], 0)
+        self.assertFalse(result["calibration_ready"])
 
 if __name__ == "__main__":
     unittest.main()
