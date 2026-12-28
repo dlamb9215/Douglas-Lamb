@@ -62,6 +62,22 @@ class TestPredictionLedger(unittest.TestCase):
             result = append_forecast(str(payload), str(ledger), "legacy-123", "abc")
             self.assertEqual(result["status"], "archived")
 
+    def test_readiness_flags_parse_false_strings_as_false(self):
+        payload = fixture()
+        payload["availability_confirmed"] = "false"
+        payload["data_ready"] = "false"
+        row = build_row(payload, "123", "abc", "2026-11-12T18:00:00Z")
+        self.assertFalse(row["availability_confirmed"])
+        self.assertFalse(row["data_ready"])
+
+    def test_readiness_flags_accept_explicit_true_strings(self):
+        payload = fixture()
+        payload["availability_confirmed"] = "true"
+        payload["data_ready"] = "1"
+        row = build_row(payload, "123", "abc", "2026-11-12T18:00:00Z")
+        self.assertTrue(row["availability_confirmed"])
+        self.assertTrue(row["data_ready"])
+
     def test_rejects_naive_forecast_timestamp(self):
         with self.assertRaisesRegex(ValueError, "timezone-aware"):
             build_row(fixture(), "123", "abc", "2026-11-12T18:00:00")
