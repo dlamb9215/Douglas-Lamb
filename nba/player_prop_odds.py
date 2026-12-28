@@ -7,6 +7,8 @@ It never invents a line or price.
 from __future__ import annotations
 
 import json
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import date, datetime, timedelta, timezone
@@ -80,11 +82,35 @@ def fetch_player_prop_lines(home: str, away: str, game_date: date, api_key: str,
     }
     url = BASE_URL + "?" + urllib.parse.urlencode(params)
     request = urllib.request.Request(url, headers={"Accept": "application/json"})
-    try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
-            payload = json.loads(response.read().decode("utf-8"))
-    except Exception as exc:
-        raise RuntimeError(f"SportsGameOdds player-prop request failed: {exc}") from exc
+    # SportsGameOdds can transiently rate-limit requests. Retry only retryable
+    # HTTP responses, honoring Retry-After and failing closed when the requested
+    # wait exceeds our bounded workflow budget. Never turn an unavailable feed
+    # into synthetic or stale market lines.
+    payload = None
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
+                payload = json.loads(response.read().decode("utf-8"))
+            break
+        except urllib.error.HTTPError as exc:
+            retryable = exc.code == 429 or 500 <= exc.code < 600
+            if not retryable or attempt == 2:
+                raise RuntimeError(
+                    f"SportsGameOdds player-prop request failed: HTTP {exc.code}"
+                ) from exc
+            retry_after = exc.headers.get("Retry-After") if exc.headers else None
+            try:
+                delay = float(retry_after) if retry_after else 1.0 * (2 ** attempt)
+            except (TypeError, ValueError):
+                delay = 1.0 * (2 ** attempt)
+            if delay < 0 or delay > 5:
+                raise RuntimeError(
+                    f"SportsGameOdds rate-limited player props (HTTP {exc.code}); "
+                    f"Retry-After={retry_after!r} exceeds the 5-second retry budget"
+                ) from exc
+            time.sleep(delay)
+        except Exception as exc:
+            raise RuntimeError(f"SportsGameOdds player-prop request failed: {exc}") from exc
     if not isinstance(payload, dict) or payload.get("success") is False:
         raise RuntimeError("SportsGameOdds returned an unsuccessful or invalid response")
 
