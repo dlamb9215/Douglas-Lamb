@@ -46,8 +46,8 @@ class BettingDecisionTests(unittest.TestCase):
     def test_valid_fractional_numeric_opposite_price_is_preserved(self):
         from dataclasses import replace
         result = evaluate(replace(self.base, opposite_odds_american=100.5), now=self.now)
-        self.assertAlmostEqual(result["no_vig_market_probability"],
-                               (110 / 210) / ((110 / 210) + (100 / 200.5)))
+        expected = round((110 / 210) / ((110 / 210) + (100 / 200.5)), 4)
+        self.assertEqual(result["no_vig_market_probability"], expected)
 
     def test_direct_no_vig_attachment_rejects_invalid_opposite_price(self):
         from betting_engine.decision import attach_no_vig_market
