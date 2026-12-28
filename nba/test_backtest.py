@@ -151,6 +151,7 @@ class TestBacktest(unittest.TestCase):
     def test_compares_model_with_timestamp_verified_no_vig_market(self):
         row = {
             "forecast_id": "market-1",
+            "availability_confirmed": "true", "data_ready": "true",
             "projected_home": 112, "projected_away": 104,
             "actual_home": 112, "actual_away": 104,
             "home_win_probability": 70,
