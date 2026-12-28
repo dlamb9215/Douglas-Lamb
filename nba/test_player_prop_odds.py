@@ -107,6 +107,54 @@ class TestSportsGameOddsPlayerProps(unittest.TestCase):
         self.assertEqual(STAT_MAP["points+assists"], "points_assists")
         self.assertEqual(STAT_MAP["rebounds+assists"], "rebounds_assists")
 
+    def test_retries_one_transient_rate_limit_then_succeeds(self):
+        import json
+        import urllib.error
+        event = {
+            "eventID": "retry-event",
+            "teams": {
+                "home": {"teamID": "INDIANA_PACERS_NBA", "names": {"short": "IND"}},
+                "away": {"teamID": "MIAMI_HEAT_NBA", "names": {"short": "MIA"}},
+            },
+            "players": {}, "odds": {},
+        }
+        error = urllib.error.HTTPError(
+            "https://api.sportsgameodds.com/v2/events", 429, "rate limited",
+            {"Retry-After": "2"}, None,
+        )
+        with patch("nba.player_prop_odds.urllib.request.urlopen", side_effect=[error, FakeResponse({
+            "success": True, "data": [event]
+        })]) as request, patch("nba.player_prop_odds.time.sleep") as sleep:
+            _lines, metadata = fetch_player_prop_lines("IND", "MIA", date(2026, 12, 7), "test-key")
+        self.assertEqual(request.call_count, 2)
+        sleep.assert_called_once_with(2.0)
+        self.assertEqual(metadata["status"], "no_two_sided_player_props")
+
+    def test_does_not_retry_non_retryable_http_errors(self):
+        import urllib.error
+        error = urllib.error.HTTPError(
+            "https://api.sportsgameodds.com/v2/events", 401, "unauthorized", {}, None,
+        )
+        with patch("nba.player_prop_odds.urllib.request.urlopen", side_effect=error) as request, \\
+             patch("nba.player_prop_odds.time.sleep") as sleep:
+            with self.assertRaisesRegex(RuntimeError, "HTTP 401"):
+                fetch_player_prop_lines("IND", "MIA", date(2026, 12, 7), "test-key")
+        request.assert_called_once()
+        sleep.assert_not_called()
+
+    def test_retry_after_beyond_budget_fails_closed(self):
+        import urllib.error
+        error = urllib.error.HTTPError(
+            "https://api.sportsgameodds.com/v2/events", 429, "rate limited",
+            {"Retry-After": "30"}, None,
+        )
+        with patch("nba.player_prop_odds.urllib.request.urlopen", side_effect=error) as request, \\
+             patch("nba.player_prop_odds.time.sleep") as sleep:
+            with self.assertRaisesRegex(RuntimeError, "exceeds the 5-second retry budget"):
+                fetch_player_prop_lines("IND", "MIA", date(2026, 12, 7), "test-key")
+        request.assert_called_once()
+        sleep.assert_not_called()
+
     def test_missing_api_key_returns_explicit_not_configured_status(self):
         lines, metadata = fetch_player_prop_lines("IND", "MIA", date(2026, 12, 7), "")
         self.assertEqual(lines, {})
