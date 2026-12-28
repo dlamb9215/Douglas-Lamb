@@ -72,8 +72,13 @@ def _verified_no_vig_market_probability(source, forecasted_at, side_a, side_b, q
     return implied_a / total if total > 0 else None
 
 
+def _truthy(value):
+    return str(value).strip().casefold() in {"true", "1", "yes"}
+
+
 def _market_score_metrics(sample, model_key, market_key, outcome):
-    eligible = [row for row in sample if row.get(model_key) is not None
+    eligible = [row for row in sample if row.get("bet_eligible") is True
+                and row.get(model_key) is not None
                 and row.get(market_key) is not None and row.get(outcome) is not None]
     if not eligible:
         return {"quotes": 0, "model_brier": None, "market_brier": None,
@@ -164,6 +169,12 @@ def evaluate(path):
                 item[key] = _float(source, key)
             except ValueError as exc:
                 raise ValueError(f"Invalid {key} on CSV row {index}") from exc
+        # Market-comparison samples are stricter than score-accuracy diagnostics:
+        # require both refreshed data and explicitly confirmed availability.
+        item["bet_eligible"] = (
+            _truthy(source.get("availability_confirmed"))
+            and _truthy(source.get("data_ready"))
+        )
         item["market_home_win_probability"] = _verified_no_vig_market_probability(
             source, forecasted_at, "home_ml_odds", "away_ml_odds", "moneyline_quote_at")
         item["market_home_cover_probability"] = _verified_no_vig_market_probability(
@@ -204,7 +215,8 @@ def evaluate(path):
             (development if key in development_keys else holdout).append(row)
 
     def holdout_market_metrics(sample, key, outcome):
-        eligible = [row for row in sample if row.get(key) is not None and row.get(outcome) is not None]
+        eligible = [row for row in sample if row.get("bet_eligible") is True
+                    and row.get(key) is not None and row.get(outcome) is not None]
         if not eligible:
             return {"bets": 0, "brier": None, "log_loss": None, "hit_rate_pct": None}
         probs = [min(.999999, max(.000001, row[key] / 100)) for row in eligible]
@@ -279,9 +291,9 @@ def evaluate(path):
             result[name + "_hit_rate"] = mean(actual) * 100
 
     market_counts = {
-        "moneyline": sum(x.get("home_win") is not None and x.get("home_win_probability") is not None for x in rows),
-        "spread": sum(x.get("home_cover") is not None and x.get("home_cover_probability") is not None for x in rows),
-        "total": sum(x.get("over") is not None and x.get("over_probability") is not None for x in rows),
+        "moneyline": sum(x.get("bet_eligible") is True and x.get("home_win") is not None and x.get("home_win_probability") is not None for x in rows),
+        "spread": sum(x.get("bet_eligible") is True and x.get("home_cover") is not None and x.get("home_cover_probability") is not None for x in rows),
+        "total": sum(x.get("bet_eligible") is True and x.get("over") is not None and x.get("over_probability") is not None for x in rows),
     }
     result["market_benchmarks"] = {
         "moneyline": _market_score_metrics(
@@ -292,6 +304,7 @@ def evaluate(path):
             rows, "over_probability", "market_over_probability", "over"),
     }
     result["market_benchmark_note"] = (
+        "Betting benchmark samples additionally require data_ready and availability_confirmed. "
         "No-vig sportsbook probabilities are included only when both sides have valid odds "
         "and a timezone-aware quote timestamp no more than six hours before the forecast. "
         "Negative model_minus_market scores favor the model; this comparison is diagnostic, "
