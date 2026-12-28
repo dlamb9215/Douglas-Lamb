@@ -38,6 +38,22 @@ class AvailabilityImpactTests(unittest.TestCase):
         self.assertAlmostEqual(result["home_points_delta"], -4.0 + 1.2)
         self.assertAlmostEqual(result["away_points_delta"], -0.8 + 1.0)
 
+    def test_separate_offensive_and_defensive_workloads_are_applied(self):
+        player = self.payload["teams"]["NYK"][0]
+        player["projected_offensive_workload_share"] = 0.25
+        player["projected_defensive_workload_share"] = 0.9
+        result = calculate_game_adjustments(self.payload, "BOS", "NYK", now=self.now)
+        nyk = result["team_breakdown"]["NYK"]["players"][0]
+        self.assertAlmostEqual(nyk["expected_offense_loss"], 0.25)
+        self.assertAlmostEqual(nyk["expected_defense_loss"], 1.35)
+        self.assertAlmostEqual(result["home_points_delta"], -4.0 + 1.35)
+        self.assertAlmostEqual(result["away_points_delta"], -0.25 + 1.0)
+
+    def test_separate_workload_shares_must_be_bounded(self):
+        self.payload["teams"]["NYK"][0]["projected_defensive_workload_share"] = 1.01
+        with self.assertRaisesRegex(ValueError, "projected_defensive_workload_share"):
+            validate_availability_payload(self.payload, "BOS", "NYK", now=self.now)
+
     def test_available_player_has_no_absence_adjustment(self):
         self.payload["teams"]["BOS"][0]["status"] = "AVAILABLE"
         result = calculate_game_adjustments(self.payload, "BOS", "NYK", now=self.now)
