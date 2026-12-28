@@ -31,7 +31,12 @@ def calibration(rows, key, outcome):
 
 def _float(row, key):
     value = row.get(key, "")
-    return float(value) if str(value).strip() else None
+    if not str(value).strip():
+        return None
+    parsed = float(value)
+    if not math.isfinite(parsed):
+        raise ValueError(f"{key} must be finite")
+    return parsed
 
 
 
@@ -127,6 +132,8 @@ def evaluate(path):
         try:
             ph, pa = float(source["projected_home"]), float(source["projected_away"])
             ah, aa = float(source["actual_home"]), float(source["actual_away"])
+            if not all(math.isfinite(value) for value in (ph, pa, ah, aa)):
+                raise ValueError("projected scores and actual scores must be finite")
         except (KeyError, TypeError, ValueError) as exc:
             raise ValueError(f"Invalid required prediction/score values on CSV row {index}: {exc}") from exc
 
