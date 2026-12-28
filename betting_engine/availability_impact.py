@@ -99,10 +99,22 @@ def validate_availability_payload(
             if status not in _STATUSES:
                 raise ValueError(f"{team} {name} has unsupported availability status: {status or 'missing'}")
             workload = _finite_number(row.get("projected_workload_share"), f"{team} {name} projected_workload_share")
+            offensive_workload = _finite_number(
+                row.get("projected_offensive_workload_share", workload),
+                f"{team} {name} projected_offensive_workload_share",
+            )
+            defensive_workload = _finite_number(
+                row.get("projected_defensive_workload_share", workload),
+                f"{team} {name} projected_defensive_workload_share",
+            )
             offense = _finite_number(row.get("offense_points_above_replacement"), f"{team} {name} offense_points_above_replacement")
             defense = _finite_number(row.get("defense_points_above_replacement"), f"{team} {name} defense_points_above_replacement")
             if not 0 <= workload <= 1:
                 raise ValueError(f"{team} {name} projected_workload_share must be between 0 and 1")
+            if not 0 <= offensive_workload <= 1:
+                raise ValueError(f"{team} {name} projected_offensive_workload_share must be between 0 and 1")
+            if not 0 <= defensive_workload <= 1:
+                raise ValueError(f"{team} {name} projected_defensive_workload_share must be between 0 and 1")
             if not 0 <= offense <= 20 or not 0 <= defense <= 20:
                 raise ValueError(f"{team} {name} impact values must be between 0 and 20 points")
             if status in _CERTAIN_ABSENT:
@@ -118,10 +130,12 @@ def validate_availability_payload(
                 "status": status,
                 "absence_probability": absence,
                 "projected_workload_share": workload,
+                "projected_offensive_workload_share": offensive_workload,
+                "projected_defensive_workload_share": defensive_workload,
                 "offense_points_above_replacement": offense,
                 "defense_points_above_replacement": defense,
-                "expected_offense_loss": round(offense * workload * absence, 4),
-                "expected_defense_loss": round(defense * workload * absence, 4),
+                "expected_offense_loss": round(offense * offensive_workload * absence, 4),
+                "expected_defense_loss": round(defense * defensive_workload * absence, 4),
             })
 
     return {
