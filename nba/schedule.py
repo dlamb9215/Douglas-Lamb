@@ -14,6 +14,7 @@ import urllib.request
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
+from zoneinfo import ZoneInfo
 
 BASE = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard"
 ALIASES = {"GSW": "GS", "NOP": "NO", "NYK": "NY", "SAS": "SA", "UTA": "UTAH", "WAS": "WSH"}
@@ -74,6 +75,7 @@ def _get_json(url: str, retries: int = 3, timeout: int = 20) -> dict[str, Any]:
     raise RuntimeError(f"ESPN scoreboard request failed after {retries} attempts: {last_error}")
 
 _SCOREBOARD_CACHE: dict[str, list[dict[str, Any]]] = {}
+_SCOREBOARD_MONTH_CACHE: dict[str, list[dict[str, Any]]] = {}
 
 
 def fetch_scoreboard(day: date, retries: int = 3, timeout: int = 20) -> list[dict[str, Any]]:
@@ -83,6 +85,25 @@ def fetch_scoreboard(day: date, retries: int = 3, timeout: int = 20) -> list[dic
         url = f"{BASE}?dates={day:%Y%m%d}"
         _SCOREBOARD_CACHE[key] = _get_json(url, retries=retries, timeout=timeout)["events"]
     return list(_SCOREBOARD_CACHE[key])
+
+def fetch_scoreboard_month(day: date, retries: int = 3, timeout: int = 20) -> list[dict[str, Any]]:
+    """Fallback schedule lookup using ESPN's documented YYYYMM scoreboard filter."""
+    key = day.strftime("%Y%m")
+    if key not in _SCOREBOARD_MONTH_CACHE:
+        url = f"{BASE}?dates={key}&limit=500"
+        _SCOREBOARD_MONTH_CACHE[key] = _get_json(url, retries=retries, timeout=timeout)["events"]
+    return list(_SCOREBOARD_MONTH_CACHE[key])
+
+
+def _event_local_day(event: dict[str, Any]) -> date | None:
+    """Resolve the NBA schedule day in Eastern time, not the UTC date."""
+    raw = event.get("date")
+    try:
+        start = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+        return start.astimezone(ZoneInfo("America/New_York")).date()
+    except (AttributeError, ValueError):
+        return None
+
 
 def _event_row(event: dict[str, Any], scoreboard_day: date | None = None) -> dict[str, Any] | None:
     competitions = event.get("competitions") or []
@@ -152,10 +173,32 @@ def build_context(home: str, away: str, game_date: date, lookback_days: int = 10
         and row["home"]["abbreviation"] == home_code
         and row["away"]["abbreviation"] == away_code
     ]
+    # ESPN's daily scoreboard can omit a future event even when the month
+    # schedule contains it. Retry once against the documented YYYYMM filter,
+    # deriving the NBA game day in Eastern time before accepting a match.
+    month_fallback_error = None
+    if not candidates:
+        try:
+            month_events = fetch_scoreboard_month(game_date)
+            month_rows = []
+            for event in month_events:
+                local_day = _event_local_day(event)
+                if local_day == game_date:
+                    row = _event_row(event, local_day)
+                    if row:
+                        month_rows.append(row)
+            candidates = [
+                row for row in month_rows
+                if row["home"]["abbreviation"] == home_code
+                and row["away"]["abbreviation"] == away_code
+            ]
+        except Exception as exc:
+            month_fallback_error = str(exc)
     if len(candidates) != 1:
+        detail = f"; monthly fallback failed: {month_fallback_error}" if month_fallback_error else "; monthly fallback also found no unique event"
         raise ValueError(
             f"Expected exactly one ESPN schedule event for {away_code} at {home_code} "
-            f"on {game_date.isoformat()}, found {len(candidates)}"
+            f"on {game_date.isoformat()}, found {len(candidates)}{detail}"
         )
     target = candidates[0]
     result = {
