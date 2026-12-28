@@ -135,7 +135,7 @@ class TestSportsGameOddsPlayerProps(unittest.TestCase):
         error = urllib.error.HTTPError(
             "https://api.sportsgameodds.com/v2/events", 401, "unauthorized", {}, None,
         )
-        with patch("nba.player_prop_odds.urllib.request.urlopen", side_effect=error) as request, \\
+        with patch("nba.player_prop_odds.urllib.request.urlopen", side_effect=error) as request, \
              patch("nba.player_prop_odds.time.sleep") as sleep:
             with self.assertRaisesRegex(RuntimeError, "HTTP 401"):
                 fetch_player_prop_lines("IND", "MIA", date(2026, 12, 7), "test-key")
@@ -148,7 +148,7 @@ class TestSportsGameOddsPlayerProps(unittest.TestCase):
             "https://api.sportsgameodds.com/v2/events", 429, "rate limited",
             {"Retry-After": "30"}, None,
         )
-        with patch("nba.player_prop_odds.urllib.request.urlopen", side_effect=error) as request, \\
+        with patch("nba.player_prop_odds.urllib.request.urlopen", side_effect=error) as request, \
              patch("nba.player_prop_odds.time.sleep") as sleep:
             with self.assertRaisesRegex(RuntimeError, "exceeds the 5-second retry budget"):
                 fetch_player_prop_lines("IND", "MIA", date(2026, 12, 7), "test-key")
