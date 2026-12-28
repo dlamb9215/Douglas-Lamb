@@ -222,17 +222,17 @@ def evaluate(path):
         "margin_mae": mean([abs(x["predicted_margin"]-x["actual_margin"]) for x in holdout]) if holdout else None,
         "markets": {
             "moneyline": {
-                "model": holdout_market_metrics(holdout, "home_win_probability", "home_win"),
+                **holdout_market_metrics(holdout, "home_win_probability", "home_win"),
                 "versus_no_vig_market": _market_score_metrics(
                     holdout, "home_win_probability", "market_home_win_probability", "home_win"),
             },
             "spread": {
-                "model": holdout_market_metrics(holdout, "home_cover_probability", "home_cover"),
+                **holdout_market_metrics(holdout, "home_cover_probability", "home_cover"),
                 "versus_no_vig_market": _market_score_metrics(
                     holdout, "home_cover_probability", "market_home_cover_probability", "home_cover"),
             },
             "total": {
-                "model": holdout_market_metrics(holdout, "over_probability", "over"),
+                **holdout_market_metrics(holdout, "over_probability", "over"),
                 "versus_no_vig_market": _market_score_metrics(
                     holdout, "over_probability", "market_over_probability", "over"),
             },
