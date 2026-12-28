@@ -24,6 +24,9 @@ class HistoricalBacktestTests(unittest.TestCase):
             self.assertEqual(result["players"]["points"]["samples"],3)
             self.assertEqual(result["as_of_exclusive"],"2026-01-09")
             self.assertTrue(out.exists())
+            evidence=result["team"]["paired_mae_evidence"]
+            self.assertEqual(evidence["samples"],6)
+            self.assertIn("ci95_excludes_zero",evidence)
     def test_verified_home_road_split_backtest_uses_only_prior_venue_games(self):
         with tempfile.TemporaryDirectory() as d:
             team=Path(d)/"team.csv"; player=Path(d)/"player.csv"
@@ -39,6 +42,20 @@ class HistoricalBacktestTests(unittest.TestCase):
         self.assertEqual(result["venue_split"]["verified_samples"],10)
         self.assertEqual(result["venue_split"]["venue_blended_score_mae"],0.0)
         self.assertEqual(result["venue_split"]["all_games_score_mae_on_same_sample"],0.0)
+
+    def test_paired_mae_evidence_is_reported_for_player_stats(self):
+        with tempfile.TemporaryDirectory() as d:
+            team=Path(d)/"team.csv"; player=Path(d)/"player.csv"
+            team.write_text("game_date,team,opponent,is_home,points_for,points_against\\n",encoding="utf-8")
+            with player.open("w",newline="") as f:
+                w=csv.DictWriter(f,fieldnames=["game_date","player","team","minutes","points","rebounds","assists"])
+                w.writeheader()
+                for i in range(1,9):
+                    w.writerow({"game_date":f"2026-03-{i:02d}","player":"A","team":"BOS","minutes":30,"points":20+i,"rebounds":5,"assists":6})
+            result=run(team,player,Path(d)/"out.json","2026-03-09",min_history=5)
+            evidence=result["players"]["points"]["paired_mae_evidence"]
+            self.assertEqual(evidence["samples"],3)
+            self.assertEqual(evidence["interval_method"],"paired normal approximation; descriptive, not betting validation")
 
     def test_future_only_rows_do_not_leak(self):
         with tempfile.TemporaryDirectory() as d:
