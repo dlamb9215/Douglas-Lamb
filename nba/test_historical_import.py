@@ -35,11 +35,11 @@ class HistoricalImportTests(unittest.TestCase):
             self.assertIn("GS",{x["team"] for x in teams})
     def test_derives_advanced_box_score_metrics_when_source_has_fields(self):
         readme="[NBA game log](csv/NBA_players_game_log_2025-26_as_of_2026-12-15.csv)"
-        header="Date,Player,ID,Team,Opp,Pos,Season,Points,Rebounds,Assists,Minutes,FGM,FGA,3PM,3PA,FTA,Off Reb,Def Reb,Turnovers"
+        header="Date,Player,ID,Team,Opp,Pos,Season,Points,Rebounds,Assists,Minutes,FGM,FGA,3PM,3PA,FTA,Off Reb,Def Reb,Turnovers,Steals,Blocks,Personal Fouls"
         rows=[
           header,
-          "2026-01-01,Player A,1,BOS,NYK,PG,2025-26,29,10,6,30,10,20,4,10,5,2,8,3",
-          "2026-01-01,Player B,2,NYK,BOS,PG,2025-26,25,10,4,30,9,20,3,8,4,3,7,2",
+          "2026-01-01,Player A,1,BOS,NYK,PG,2025-26,29,10,6,30,10,20,4,10,5,2,8,3,2,1,3",
+          "2026-01-01,Player B,2,NYK,BOS,PG,2025-26,25,10,4,30,9,20,3,8,4,3,7,2,1,2,4",
         ]
         csv_text="\n".join(rows)+"\n"
         def fake_get(url):
@@ -49,6 +49,11 @@ class HistoricalImportTests(unittest.TestCase):
             import_logs(d,"2026-12-15",min_player_games=2,min_team_games=2)
             with (Path(d)/"historical_team_games.csv").open() as handle:
                 teams=list(csv.DictReader(handle))
+            with (Path(d)/"historical_player_games.csv").open() as handle:
+                players=list(csv.DictReader(handle))
+            player=next(row for row in players if row["player"]=="Player A")
+            self.assertEqual(float(player["steals"]),2.0)
+            self.assertEqual(float(player["blocks"]),1.0)
         bos=next(row for row in teams if row["team"]=="BOS")
         self.assertAlmostEqual(float(bos["possessions_est"]),23.2,places=2)
         self.assertAlmostEqual(float(bos["pace_est"]),(23.2+20.76)/2,places=2)

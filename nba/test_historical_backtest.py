@@ -15,13 +15,26 @@ class HistoricalBacktestTests(unittest.TestCase):
                     w.writerow({"game_date":day,"team":"BOS","opponent":"NYK","is_home":"","points_for":a,"points_against":b})
                     w.writerow({"game_date":day,"team":"NYK","opponent":"BOS","is_home":"","points_for":b,"points_against":a})
             with player.open("w",newline="") as f:
-                w=csv.DictWriter(f,fieldnames=["game_date","player","team","minutes","points","rebounds","assists"])
+                w=csv.DictWriter(f,fieldnames=["game_date","player","team","minutes","points","rebounds","assists","steals","blocks"])
                 w.writeheader()
                 for i in range(1,9):
-                    w.writerow({"game_date":f"2026-01-{i:02d}","player":"Test Player","team":"BOS","minutes":30,"points":20+i,"rebounds":5,"assists":6})
+                    w.writerow({"game_date":f"2026-01-{i:02d}","player":"Test Player","team":"BOS","minutes":30,"points":20+i,"rebounds":5,"assists":6,"steals":2+i%2,"blocks":1})
             result=run(team,player,out,"2026-01-09",min_history=5)
             self.assertEqual(result["team"]["score_samples"],6)
             self.assertEqual(result["players"]["points"]["samples"],3)
+            self.assertEqual(result["players"]["steals"]["samples"],3)
+            self.assertEqual(result["players"]["blocks"]["samples"],3)
+            self.assertIn(result["players"]["steals"]["recommended_baseline"],
+                          {"rolling_last_10", "prior_season_to_date"})
+            selected=result["players"]["steals"]
+            self.assertEqual(selected["live_blend_samples"],selected["samples"])
+            if selected["recommended_baseline"]=="live_minutes_and_rate_blend":
+                expected=selected["live_minutes_and_rate_blend_mae"]
+            elif selected["recommended_baseline"]=="rolling_last_10":
+                expected=selected["rolling_last_10_mae"]
+            else:
+                expected=selected["prior_season_to_date_mae"]
+            self.assertEqual(selected["selected_baseline_mae"],expected)
             self.assertEqual(result["as_of_exclusive"],"2026-01-09")
             self.assertTrue(out.exists())
     def test_verified_home_road_split_backtest_uses_only_prior_venue_games(self):

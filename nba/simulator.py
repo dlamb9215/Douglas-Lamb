@@ -378,6 +378,7 @@ def main():
     ap.add_argument("--home-rest",type=float,default=2); ap.add_argument("--away-rest",type=float,default=2)
     ap.add_argument("--home-travel",type=float,default=0); ap.add_argument("--away-travel",type=float,default=0)
     ap.add_argument("--home-injury-points",type=float,default=0); ap.add_argument("--away-injury-points",type=float,default=0)
+    ap.add_argument("--availability-impact-json",default="",help="Fresh calibrated player points-above-replacement payload; applies evidence-based injury deltas before simulation")
     ap.add_argument("--game-date",default="",help="YYYY-MM-DD; fetch ESPN schedule and override rest/neutral-site context")
     ap.add_argument("--auto-injuries",action="store_true",help="Fetch the latest official NBA injury report PDF for the matchup date")
     ap.add_argument("--trials",type=int,default=1_000_000); ap.add_argument("--max-trials",type=int,default=5_000_000)
@@ -453,6 +454,32 @@ def main():
         except (RuntimeError,OSError,ValueError) as exc:
             injury_context={"source":"NBA official injury report","status":"unavailable","error":str(exc),"warnings":["Official injury data could not be retrieved; no automatic player availability or injury-point adjustment was applied. Verify injuries independently before betting."]}
             print(f"INJURY DATA WARNING: official report unavailable: {exc}")
+    availability_impact = None
+    if a.availability_impact_json:
+        if a.home_injury_points != 0 or a.away_injury_points != 0:
+            ap.error("Do not combine manual injury-point overrides with --availability-impact-json.")
+        try:
+            impact_payload=json.loads(Path(a.availability_impact_json).read_text(encoding="utf-8"))
+            from betting_engine.availability_impact import calculate_game_adjustments
+            aliases={"GSW":"GS","NOP":"NO","NYK":"NY","SAS":"SA","UTA":"UTAH","WAS":"WSH"}
+            home_key=aliases.get(a.home.upper(),a.home.upper())
+            away_key=aliases.get(a.away.upper(),a.away.upper())
+            availability_impact=calculate_game_adjustments(impact_payload,home_key,away_key)
+            kwargs["home_injury_points"] += availability_impact["home_points_delta"]
+            kwargs["away_injury_points"] += availability_impact["away_points_delta"]
+            print("\nCALIBRATED PLAYER AVAILABILITY ADJUSTMENTS")
+            print("==========================================")
+            print(f"{home_key} scoring delta: {availability_impact['home_points_delta']:+.2f}")
+            print(f"{away_key} scoring delta: {availability_impact['away_points_delta']:+.2f}")
+            print(f"Impact source: {availability_impact['source']} | as of {availability_impact['as_of']}")
+        except (OSError,ValueError,TypeError,json.JSONDecodeError) as exc:
+            ap.error(f"Invalid availability-impact payload; simulation stopped: {exc}")
+    elif a.home_injury_points != 0 or a.away_injury_points != 0:
+        print("\nMANUAL INJURY POINT OVERRIDES APPLIED — NOT CALIBRATED")
+        print(f"Manual home adjustment: {a.home_injury_points:+.2f} | manual away adjustment: {a.away_injury_points:+.2f}")
+    else:
+        print("\nTEAM-SCORE INJURY ADJUSTMENT: NOT APPLIED")
+        print("Official injury designations are used for availability checks, but do not change team scoring without a calibrated player-impact payload.")
     r=simulate(h,w,a.trials,a.seed,a.spread,a.total,**kwargs)
     historical_context={"status":"unavailable","reason":"historical edge file not found"}
     try:
@@ -635,6 +662,6 @@ def main():
     print("Injury adjustment is manual unless an independently verified report is supplied.")
     print("Model status: estimates require out-of-sample backtesting before being treated as betting edges.")
     if a.json_output:
-        payload={"team_comparison":matchup_team_comparison,"historical_context":historical_context,"home_team":h.abbreviation,"away_team":w.abbreviation,"game_date":a.game_date or (schedule_context or {}).get("event",{}).get("date",""),"season":meta.get("season"),"data_updated_at":meta.get("updated_at"),"spread_line":a.spread,"total_line":a.total,"home_rest":kwargs["home_rest"],"away_rest":kwargs["away_rest"],"home_travel_miles":kwargs["home_travel"],"away_travel_miles":kwargs["away_travel"],"home_injury_points":a.home_injury_points,"away_injury_points":a.away_injury_points,"schedule_context":schedule_context,"injury_context":injury_context,"odds_context":odds_context,"moneyline_pick":ml_pick,"home_ml_odds":a.home_ml_odds,"away_ml_odds":a.away_ml_odds,"spread_odds":a.spread_odds,"total_odds":a.total_odds,"home_spread_odds":home_spread_price,"away_spread_odds":away_spread_price,"over_odds":over_price,"under_odds":under_price,"result":r,"shared_betting_engine":shared_decisions,"availability_confirmed":availability_confirmed,"availability_reason":availability_reason,"data_ready":data_ready,"calibration_ready":calibration_ready}
+        payload={"team_comparison":matchup_team_comparison,"historical_context":historical_context,"home_team":h.abbreviation,"away_team":w.abbreviation,"game_date":a.game_date or (schedule_context or {}).get("event",{}).get("date",""),"season":meta.get("season"),"data_updated_at":meta.get("updated_at"),"spread_line":a.spread,"total_line":a.total,"home_rest":kwargs["home_rest"],"away_rest":kwargs["away_rest"],"home_travel_miles":kwargs["home_travel"],"away_travel_miles":kwargs["away_travel"],"home_injury_points":a.home_injury_points,"away_injury_points":a.away_injury_points,"schedule_context":schedule_context,"injury_context":injury_context,"odds_context":odds_context,"moneyline_pick":ml_pick,"home_ml_odds":a.home_ml_odds,"away_ml_odds":a.away_ml_odds,"spread_odds":a.spread_odds,"total_odds":a.total_odds,"home_spread_odds":home_spread_price,"away_spread_odds":away_spread_price,"over_odds":over_price,"under_odds":under_price,"result":r,"shared_betting_engine":shared_decisions,"availability_confirmed":availability_confirmed,"availability_reason":availability_reason,"availability_impact":availability_impact,"team_score_injury_adjustment_applied":availability_impact is not None or a.home_injury_points != 0 or a.away_injury_points != 0,"calibrated_availability_impact_applied":availability_impact is not None,"manual_injury_point_override_applied":a.home_injury_points != 0 or a.away_injury_points != 0,"data_ready":data_ready,"calibration_ready":calibration_ready}
         Path(a.json_output).write_text(json.dumps(payload,indent=2)+"\n",encoding="utf-8")
 if __name__=="__main__": main()

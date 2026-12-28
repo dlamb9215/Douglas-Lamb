@@ -18,6 +18,7 @@ README = RAW + "NBA/README.md"
 PATTERN = re.compile(r"NBA_players_game_log_(\d{4}-\d{2})_as_of_(\d{4}-\d{2}-\d{2})\.csv")
 REQUIRED = {"Date","Player","Team","Opp","Points","Rebounds","Assists","Minutes"}
 OPTIONAL_BOX = {"FGM":"fgm","FGA":"fga","3PM":"three_pm","3PA":"three_pa","FTA":"fta","Off Reb":"off_reb","Def Reb":"def_reb","Turnovers":"turnovers"}
+OPTIONAL_PLAYER_BOX = {"Steals":"steals","Blocks":"blocks","Personal Fouls":"fouls"}
 ALIASES = {"GSW":"GS","NOP":"NO","NYK":"NY","SAS":"SA","UTA":"UTAH","WAS":"WSH"}
 
 def normalize_team(value):
@@ -132,7 +133,7 @@ def import_logs(output_dir="nba/data", as_of=None, min_player_games=1000, min_te
             record={"game_date":game_date.isoformat(),"player":name,"team":team,
                     "minutes":values["Minutes"],"points":values["Points"],
                     "rebounds":values["Rebounds"],"assists":values["Assists"]}
-            for source_column, target_column in OPTIONAL_BOX.items():
+            for source_column, target_column in {**OPTIONAL_BOX, **OPTIONAL_PLAYER_BOX}.items():
                 if source_column in (reader.fieldnames or []):
                     try:
                         record[target_column] = float(row[source_column])
@@ -226,7 +227,7 @@ def import_logs(output_dir="nba/data", as_of=None, min_player_games=1000, min_te
     def write_csv(path,fields,rows):
         with path.open("w",newline="",encoding="utf-8") as f:
             writer=csv.DictWriter(f,fieldnames=fields);writer.writeheader();writer.writerows(rows)
-    player_fields=["game_date","player","team","minutes","points","rebounds","assists",*OPTIONAL_BOX.values()]
+    player_fields=["game_date","player","team","minutes","points","rebounds","assists",*OPTIONAL_BOX.values(),*OPTIONAL_PLAYER_BOX.values()]
     team_fields=["game_date","team","opponent","is_home","points_for","points_against",
       "possessions_est","opp_possessions_est","pace_est","off_rating","def_rating","efg_pct","tov_pct",
       "orb_pct","ft_rate","three_pa_rate","fg3_pct","opp_efg_pct","opp_tov_pct","opp_orb_pct",
@@ -240,6 +241,7 @@ def import_logs(output_dir="nba/data", as_of=None, min_player_games=1000, min_te
       "home_away_splits":venue_metadata,
       "verified_venue_team_games":sum(bool(row.get("is_home")) for row in team_games),
       "advanced_box_score_metrics":"derived where the source supplies FGM/FGA/3PM/3PA/FTA/offensive rebounds/defensive rebounds/turnovers; possessions use FGA-ORB+TOV+0.44*FTA",
+      "player_defensive_box_score_fields":"steals and blocks retained when present; they are descriptive box-score outcomes, not causal defensive impact estimates",
       "limitations":["Third-party public dataset; not an official NBA endpoint.",
         "Source is provided for personal research; review upstream terms before redistribution or commercial use.",
         "No sportsbook lines or odds are included; this cannot calculate historical line-hit rate, CLV, or ROI.",

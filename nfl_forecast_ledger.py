@@ -174,6 +174,9 @@ def _market_probability_metrics(probabilities, outcomes):
 
 
 def calibration_summary(path="nfl_forecast_ledger.csv"):
+    """Evaluate one latest pregame forecast per event on a chronological holdout."""
+    from betting_engine.calibration import assess_binary_calibration
+
     target = Path(path)
     if not target.exists():
         return {"settled_games": 0, "status": "NO_LEDGER", "calibrated": False}
@@ -184,38 +187,80 @@ def calibration_summary(path="nfl_forecast_ledger.csv"):
                and r.get("actual_away_score") not in ("", None)]
     if not settled:
         return {"settled_games": 0, "status": "NO_SETTLED_GAMES", "calibrated": False}
-    ml_p, ml_y, spread_p, spread_y, total_p, total_y = [], [], [], [], [], []
+
+    # A user may launch multiple forecasts for the same game. Keep only the
+    # latest forecast issued before kickoff so one event cannot dominate the
+    # holdout or leak across train/test partitions.
+    events = {}
     for row in settled:
+        kickoff = str(row.get("kickoff") or "").strip()
+        recorded = str(row.get("recorded_at_utc") or "").strip()
+        if not kickoff or not recorded:
+            continue
+        try:
+            kickoff_dt = datetime.fromisoformat(kickoff.replace("Z", "+00:00"))
+            recorded_dt = datetime.fromisoformat(recorded.replace("Z", "+00:00"))
+        except ValueError:
+            continue
+        if kickoff_dt.tzinfo is None or recorded_dt.tzinfo is None or recorded_dt >= kickoff_dt:
+            continue
+        event_id = "|".join(str(row.get(key, "")) for key in
+                            ("season", "week", "home_team", "away_team", "kickoff"))
+        previous = events.get(event_id)
+        if previous is None or recorded_dt > previous[0]:
+            events[event_id] = (recorded_dt, kickoff_dt, row)
+
+    ordered = sorted(events.items(), key=lambda item: (item[1][1], item[0]))
+    if len(ordered) < 2:
+        return {
+            "settled_games": len(settled), "unique_valid_events": len(ordered),
+            "status": "INSUFFICIENT_CHRONOLOGICAL_HISTORY", "calibrated": False,
+            "note": "At least two unique, timestamped pregame events are required for a chronological holdout.",
+        }
+    holdout_count = max(1, math.ceil(len(ordered) * 0.2))
+    development, holdout = ordered[:-holdout_count], ordered[-holdout_count:]
+    market_rows = {"moneyline_home": [], "spread_home": [], "total_over": []}
+    for event_id, (_, _, row) in holdout:
         home, away = float(row["actual_home_score"]), float(row["actual_away_score"])
         if row.get("home_win_probability") not in ("", None) and home != away:
-            ml_p.append(float(row["home_win_probability"])/100)
-            ml_y.append(1 if home > away else 0)
+            market_rows["moneyline_home"].append({
+                "event_id": event_id,
+                "probability": float(row["home_win_probability"]) / 100,
+                "outcome": int(home > away),
+            })
         if row.get("home_spread") not in ("", None) and row.get("home_cover_probability") not in ("", None):
-            cover_margin = home - away + float(row["home_spread"])
-            if cover_margin != 0:
-                spread_p.append(float(row["home_cover_probability"])/100)
-                spread_y.append(1 if cover_margin > 0 else 0)
+            margin = home - away + float(row["home_spread"])
+            if margin != 0:
+                market_rows["spread_home"].append({
+                    "event_id": event_id,
+                    "probability": float(row["home_cover_probability"]) / 100,
+                    "outcome": int(margin > 0),
+                })
         if row.get("total_line") not in ("", None) and row.get("over_probability") not in ("", None):
-            line = float(row["total_line"])
-            if home + away != line:
-                total_p.append(float(row["over_probability"])/100)
-                total_y.append(1 if home + away > line else 0)
-    markets = {
-        "moneyline_home": _market_probability_metrics(ml_p, ml_y),
-        "spread_home": _market_probability_metrics(spread_p, spread_y),
-        "total_over": _market_probability_metrics(total_p, total_y),
+            total = home + away - float(row["total_line"])
+            if total != 0:
+                market_rows["total_over"].append({
+                    "event_id": event_id,
+                    "probability": float(row["over_probability"]) / 100,
+                    "outcome": int(total > 0),
+                })
+
+    gates = {
+        market: assess_binary_calibration(forecasts)
+        for market, forecasts in market_rows.items()
     }
+    calibrated = bool(gates) and all(gate["ready"] for gate in gates.values())
     return {
         "settled_games": len(settled),
-        "home_win_brier_score": markets["moneyline_home"]["brier_score"],
-        "spread_brier_score": markets["spread_home"]["brier_score"],
-        "total_brier_score": markets["total_over"]["brier_score"],
-        "spread_sample_size": markets["spread_home"]["sample_size"],
-        "total_sample_size": markets["total_over"]["sample_size"],
-        "markets": markets,
-        "status": "INSUFFICIENT_SAMPLE" if len(settled) < 100 else "REVIEW_REQUIRED",
-        "calibrated": False,
-        "note": "Market-specific descriptive metrics only; require chronological holdout, market comparison, sufficient samples and manual review before betting approval.",
+        "unique_valid_events": len(ordered),
+        "development_events": len(development),
+        "holdout_events": len(holdout),
+        "development_through_kickoff": development[-1][1][1].isoformat(),
+        "holdout_from_kickoff": holdout[0][1][1].isoformat(),
+        "markets": gates,
+        "status": "CALIBRATION_HOLDOUT_GATE_PASSED" if calibrated else "CALIBRATION_HOLDOUT_GATE_NOT_PASSED",
+        "calibrated": calibrated,
+        "note": "Each market must independently pass a 500-forecast/100-event chronological holdout, beat a base-rate forecast on Brier score and log loss, and have expected calibration error <=5%. This is not proof of positive ROI, closing-line value, or overall betting readiness.",
     }
 
 

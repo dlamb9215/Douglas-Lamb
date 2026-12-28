@@ -18,7 +18,7 @@ from pathlib import Path
 SCOREBOARD = "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard"
 
 
-def fetch_games(game_date: date) -> list[tuple[str, str]]:
+def _fetch_scoreboard_events(game_date: date) -> list[dict]:
     query = urllib.parse.urlencode({"dates": game_date.strftime("%Y%m%d")})
     request = urllib.request.Request(
         f"{SCOREBOARD}?{query}",
@@ -38,10 +38,24 @@ def fetch_games(game_date: date) -> list[tuple[str, str]]:
         }
         home, away = teams.get("home"), teams.get("away")
         if home and away:
-            games.append((str(home).upper(), str(away).upper()))
+            games.append({
+                "home": str(home).upper(), "away": str(away).upper(),
+                "event_id": str(event.get("id") or ""),
+                "kickoff_utc": str(event.get("date") or ""),
+            })
     if not games:
         raise RuntimeError(f"ESPN returned no NFL games for {game_date}; refusing to publish an empty slate.")
     return games
+
+
+def fetch_game_details(game_date: date) -> list[dict]:
+    """Return ESPN matchup identity and kickoff timestamps for audit ledgers."""
+    return _fetch_scoreboard_events(game_date)
+
+
+def fetch_games(game_date: date) -> list[tuple[str, str]]:
+    """Compatibility matchup list used by existing callers."""
+    return [(game["home"], game["away"]) for game in _fetch_scoreboard_events(game_date)]
 
 
 def run_command(args: list[str], env: dict[str, str] | None = None) -> str:
@@ -52,8 +66,18 @@ def run_command(args: list[str], env: dict[str, str] | None = None) -> str:
     return output
 
 
-def run_slate(game_date: date, trials: int, output_dir: Path) -> dict:
-    games = fetch_games(game_date)
+def run_slate(game_date: date, trials: int, output_dir: Path,
+              confirmations_dir: Path | None = None,
+              availability_impacts_dir: Path | None = None,
+              prop_ledger_path: Path | None = None,
+              pregame_context_dir: Path | None = None) -> dict:
+    if prop_ledger_path is not None:
+        games = fetch_game_details(game_date)
+    else:
+        games = [
+            {"home": home, "away": away, "event_id": "", "kickoff_utc": ""}
+            for home, away in fetch_games(game_date)
+        ]
     output_dir.mkdir(parents=True, exist_ok=True)
     confirmation_path = output_dir / "unconfirmed-game-day.json"
     confirmation_path.write_text(json.dumps({
@@ -65,27 +89,57 @@ def run_slate(game_date: date, trials: int, output_dir: Path) -> dict:
     }, indent=2), encoding="utf-8")
 
     results = []
-    for index, (home, away) in enumerate(games, 1):
+    for index, game in enumerate(games, 1):
+        home, away = game["home"], game["away"]
         folder = output_dir / f"{index:02d}-{away.lower()}-at-{home.lower()}"
         folder.mkdir(parents=True, exist_ok=True)
         row = {"home": home, "away": away, "status": "failed"}
         try:
-            team_output = run_command([
+            game_confirmation_path = (
+                confirmations_dir / f"{away.lower()}-at-{home.lower()}.json"
+                if confirmations_dir is not None else None
+            )
+            if game_confirmation_path is None or not game_confirmation_path.is_file():
+                game_confirmation_path = confirmation_path
+            team_args = [
                 sys.executable, "main.py", "--home", home, "--away", away,
                 "--trials", str(trials),
-            ])
+                "--game-day-confirmations", str(game_confirmation_path),
+            ]
+            pregame_context_path = (
+                pregame_context_dir / f"{away.lower()}-at-{home.lower()}.json"
+                if pregame_context_dir is not None else None
+            )
+            if pregame_context_path is not None and pregame_context_path.is_file():
+                team_args.extend(["--pregame-report", str(pregame_context_path)])
+            availability_impact_path = (
+                availability_impacts_dir / f"{away.lower()}-at-{home.lower()}.json"
+                if availability_impacts_dir is not None else None
+            )
+            if availability_impact_path is not None and availability_impact_path.is_file():
+                team_args.extend(["--availability-impact-json", str(availability_impact_path)])
+            team_output = run_command(team_args)
             (folder / "team-simulation.txt").write_text(team_output, encoding="utf-8")
             report_path = folder / "player-props.json"
-            prop_output = run_command([
+            prop_args = [
                 sys.executable, "matchup_player_pipeline.py",
                 "--home", home, "--away", away,
                 "--pool", "player_pool.json",
-                "--confirmations", str(confirmation_path),
+                "--confirmations", str(game_confirmation_path),
                 "--team-stats", "nfl_team_stats.json",
                 "--trials", str(trials),
                 "--game-date", game_date.isoformat(),
                 "--output", str(report_path),
-            ])
+            ]
+            if pregame_context_path is not None and pregame_context_path.is_file():
+                prop_args.extend(["--pregame-report", str(pregame_context_path)])
+            if prop_ledger_path is not None and game.get("event_id") and game.get("kickoff_utc"):
+                prop_args.extend([
+                    "--prop-ledger", str(prop_ledger_path),
+                    "--event-id", str(game["event_id"]),
+                    "--kickoff-utc", str(game["kickoff_utc"]),
+                ])
+            prop_output = run_command(prop_args)
             (folder / "player-prop-status.txt").write_text(prop_output, encoding="utf-8")
             readable = run_command([
                 sys.executable, "nfl_prop_report.py",
@@ -94,11 +148,41 @@ def run_slate(game_date: date, trials: int, output_dir: Path) -> dict:
             ])
             (folder / "player-props-85-plus.txt").write_text(readable, encoding="utf-8")
             report = json.loads(report_path.read_text(encoding="utf-8"))
+            projected_players = int(report.get("eligible_players", 0) or 0)
+            confirmed_players = int(report.get("confirmed_players", 0) or 0)
+            official_confirmation_file = game_confirmation_path != confirmation_path
             row.update({
                 "status": "completed",
-                "projected_players": report.get("eligible_players", 0),
-                "confirmed_players": report.get("confirmed_players", 0),
+                "projected_players": projected_players,
+                "confirmed_players": confirmed_players,
+                "provisional_players": max(0, projected_players - confirmed_players),
+                "player_projection_readiness": (
+                    "PARTIALLY_CONFIRMED — REMAINING PLAYERS PROVISIONAL"
+                    if official_confirmation_file and confirmed_players > 0 and confirmed_players < projected_players
+                    else "OFFICIAL STARTERS CONFIRMED"
+                    if official_confirmation_file and confirmed_players > 0
+                    else "PROVISIONAL — NO OFFICIALLY CONFIRMED ACTIVE STARTERS"
+                ),
+                "game_day_confirmation_source": (
+                    "official per-game confirmation file" if official_confirmation_file
+                    else "placeholder — provisional only"
+                ),
+                "pregame_qb_context_status": (
+                    "supplied for QB availability gate only; no scoring adjustment applied"
+                    if pregame_context_path is not None and pregame_context_path.is_file()
+                    else "not supplied — QB availability gate unavailable"
+                ),
+                "team_score_injury_adjustment_applied": availability_impact_path is not None and availability_impact_path.is_file(),
                 "qualifying_anytime_touchdowns": report.get("anytime_touchdown_85_plus", []),
+                "player_prop_ledger": report.get("player_prop_ledger"),
+                "prop_ledger_status": (
+                    "rejected: " + str(report["player_prop_ledger"].get("error", "validation failed"))
+                    if report.get("player_prop_ledger", {}).get("status") == "rejected" else
+                    "recorded" if report.get("player_prop_ledger", {}).get("records_considered", 0) > 0 else
+                    "no sportsbook-lined props to archive" if report.get("player_prop_ledger") else
+                    "skipped — missing ESPN event ID or kickoff" if prop_ledger_path is not None else
+                    "disabled"
+                ),
                 "report": str(report_path.relative_to(output_dir)),
             })
         except Exception as exc:
@@ -113,6 +197,18 @@ def run_slate(game_date: date, trials: int, output_dir: Path) -> dict:
         "games_found": len(games),
         "games_completed": sum(item["status"] == "completed" for item in results),
         "games_failed": sum(item["status"] != "completed" for item in results),
+        "games_with_official_confirmation_files": sum(
+            item.get("game_day_confirmation_source") == "official per-game confirmation file"
+            for item in results
+        ),
+        "games_without_official_confirmation_files": sum(
+            item.get("game_day_confirmation_source") != "official per-game confirmation file"
+            for item in results
+        ),
+        "games_with_zero_confirmed_active_starters": sum(
+            item.get("confirmed_players", 0) == 0 for item in results
+            if item.get("status") == "completed"
+        ),
         "trials_per_game_and_priced_prop": trials,
         "minimum_display_probability": 85.0,
         "results": results,
@@ -126,7 +222,9 @@ def run_slate(game_date: date, trials: int, output_dir: Path) -> dict:
     summary = [
         f"# Doug's Elite NFL Simulator — {game_date.isoformat()}",
         f"Games found: {payload['games_found']} | Completed: {payload['games_completed']} | Failed: {payload['games_failed']}",
+        f"Official confirmation files: {payload['games_with_official_confirmation_files']} | Missing: {payload['games_without_official_confirmation_files']} | Zero confirmed starters: {payload['games_with_zero_confirmed_active_starters']}",
         f"Trials: {trials:,} | Display threshold: 85%+ only",
+        "Completed simulation status does not mean player availability is confirmed or props are bet-eligible.",
         "",
     ]
     for item in results:
@@ -137,7 +235,15 @@ def run_slate(game_date: date, trials: int, output_dir: Path) -> dict:
                 ", ".join(f"{p.get('player')} ({p.get('probability')}%)" for p in td)
                 if td else "None qualified"
             ))
+            summary.append(
+                f"Player readiness: {item.get('player_projection_readiness', 'PROVISIONAL — STATUS NOT VERIFIED')} "
+                f"| officially confirmed: {item.get('confirmed_players', 0)} "
+                f"| provisional: {item.get('provisional_players', item.get('projected_players', 0))}"
+            )
+            summary.append(f"Game-day source: {item.get('game_day_confirmation_source', 'unverified')}")
+            summary.append(f"Pregame QB context: {item.get('pregame_qb_context_status', 'not supplied')}")
             summary.append(f"Player report: {item['report']}")
+            summary.append(f"Player-prop ledger: {item.get('prop_ledger_status', 'disabled')}")
         else:
             summary.append(f"Error: {item.get('error', 'unknown')}")
         summary.append("")
@@ -150,10 +256,20 @@ def main() -> None:
     parser.add_argument("--date", required=True, help="NFL schedule date YYYY-MM-DD")
     parser.add_argument("--trials", type=int, default=100000)
     parser.add_argument("--output-dir", default="nfl-slate-results")
+    parser.add_argument("--confirmations-dir", default="", help="Optional directory of official per-game confirmation JSON files named AWAY-at-HOME.json")
+    parser.add_argument("--availability-impacts-dir", default="", help="Optional directory of calibrated player-impact JSON files named AWAY-at-HOME.json")
+    parser.add_argument("--prop-ledger", default="", help="Optional shared player-prop forecast CSV ledger")
+    parser.add_argument("--pregame-context-dir", default="", help="Optional directory of validated per-game QB context JSON files named AWAY-at-HOME.json")
     args = parser.parse_args()
     if args.trials < 1:
         parser.error("--trials must be positive")
-    payload = run_slate(date.fromisoformat(args.date), args.trials, Path(args.output_dir))
+    payload = run_slate(
+        date.fromisoformat(args.date), args.trials, Path(args.output_dir),
+        Path(args.confirmations_dir) if args.confirmations_dir else None,
+        Path(args.availability_impacts_dir) if args.availability_impacts_dir else None,
+        Path(args.prop_ledger) if args.prop_ledger else None,
+        Path(args.pregame_context_dir) if args.pregame_context_dir else None,
+    )
     print(json.dumps({
         "date": payload["date"],
         "games_found": payload["games_found"],

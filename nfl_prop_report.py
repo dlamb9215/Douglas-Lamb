@@ -100,6 +100,21 @@ def render_report(report: dict) -> str:
                 f" | targets/game {workload.get('targets_per_game', 'n/a')}"
                 f" | carries/game {workload.get('carries_per_game', 'n/a')}"
             )
+            value_context = player.get("offensive_epa_value_context") or {}
+            if value_context.get("status") == "RESEARCH_ONLY_NOT_CALIBRATED":
+                lines.append(
+                    f"    Research EPA context: {value_context.get('offensive_epa_above_replacement')} EPA above positional replacement "
+                    f"across {value_context.get('projected_snaps')} snaps; NOT calibrated and not a team-score adjustment."
+                )
+            else:
+                lines.append("    Research EPA context: unavailable (position-relevant EPA/snap sample or peer baseline missing).")
+            workload_scenario = player.get("teammate_absence_workload_scenario") or {}
+            if workload_scenario.get("applied"):
+                lines.append(
+                    f"    Experimental teammate-absence workload: targets x{workload_scenario.get('target_multiplier')} / "
+                    f"carries x{workload_scenario.get('carry_multiplier')} ({workload_scenario.get('role_weight_source', 'role share')}); "
+                    "not calibrated."
+                )
             props = player.get("props") or []
             qualifying_props = []
             for prop in props:

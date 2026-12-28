@@ -12,6 +12,13 @@ on:
       - "market_data.py"
       - "betting_engine/**"
       - "matchup_player_pipeline.py"
+      - "nfl_workload_redistribution.py"
+      - "nfl_offensive_value.py"
+      - "nfl_slate_runner.py"
+      - "test_nfl_workload_redistribution.py"
+      - "test_nfl_offensive_value.py"
+      - "test_nfl_slate_runner.py"
+      - "test_nfl_prop_report.py"
       - "nfl_team_stats.json"
       - "player_pool.json"
       - "test_*.py"
@@ -21,6 +28,7 @@ on:
       - ".github/workflows/run_nhl_elite.yml"
       - ".github/workflows/run-ncaa-simulator.yml"
       - ".github/workflows/run_nba_simulator.yml"
+      - ".github/workflows/run_nfl_slate.yml"
       - "nhl/**"
   pull_request:
     paths:
@@ -114,7 +122,7 @@ jobs:
       - name: Lint all sports simulator workflow files
         uses: rhysd/actionlint@v1.7.7
         with:
-          args: .github/workflows/run-simulator.yml .github/workflows/run_nhl_elite.yml .github/workflows/run-ncaa-simulator.yml .github/workflows/run_nba_simulator.yml
+          args: .github/workflows/run-simulator.yml .github/workflows/run_nfl_slate.yml .github/workflows/run_nhl_elite.yml .github/workflows/run-ncaa-simulator.yml .github/workflows/run_nba_simulator.yml
 
       - name: Run complete unit test suite
         run: python -m unittest -v

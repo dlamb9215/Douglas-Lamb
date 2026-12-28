@@ -10,6 +10,12 @@ on:
       - "drive_simulator.py"
       - "update_nfl_stats.py"
       - "nfl_player_data.py"
+      - "nfl_workload_redistribution.py"
+      - "nfl_offensive_value.py"
+      - "nfl_slate_runner.py"
+      - "test_nfl_workload_redistribution.py"
+      - "test_nfl_offensive_value.py"
+      - "test_nfl_slate_runner.py"
       - "refresh_player_data.py"
       - "pregame_context.py"
       - "test_pregame_context.py"
@@ -42,12 +48,12 @@ on:
       home:
         description: Home team abbreviation
         required: true
-        default: "DAL"
+        default: ""
         type: string
       away:
         description: Away team abbreviation
         required: true
-        default: "JAX"
+        default: ""
         type: string
       trials:
         description: Simulation trials
@@ -57,7 +63,7 @@ on:
       game_date:
         description: Matchup date YYYY-MM-DD; blank uses the current Eastern date
         required: false
-        default: "2026-12-27"
+        default: ""
         type: string
       game_config_json:
         description: Optional JSON for confirmed QBs and official source URLs, official game-day confirmation payload, player-prop lines, sportsbook lines/prices/source/timestamp, and neutral_site
@@ -93,13 +99,35 @@ jobs:
           config = json.loads(raw) if raw else {}
           if not isinstance(config, dict): raise SystemExit("game_config_json must be a JSON object")
           with open("game-config.json", "w", encoding="utf-8") as handle: json.dump(config, handle, indent=2)
-          for key, filename in (("game_day_confirmations_json", "game_day_confirmations.json"), ("player_prop_lines_json", "player_prop_lines.json")):
+          for key, filename in (("game_day_confirmations_json", "game_day_confirmations.json"), ("player_prop_lines_json", "player_prop_lines.json"), ("availability_impact_json", "availability-impact.json")):
               payload = config.get(key)
               if payload is not None:
                   if not isinstance(payload, dict): raise SystemExit(f"{key} must be a JSON object")
                   with open(filename, "w", encoding="utf-8") as handle: json.dump(payload, handle, indent=2)
           PY
 
+      - name: Reject missing or duplicate matchup inputs
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          HOME_TEAM: ${{ inputs.home }}
+          AWAY_TEAM: ${{ inputs.away }}
+        run: |
+          set -euo pipefail
+          HOME_TEAM="$(printf '%s' "$HOME_TEAM" | tr '[:lower:]' '[:upper:]' | xargs)"
+          AWAY_TEAM="$(printf '%s' "$AWAY_TEAM" | tr '[:lower:]' '[:upper:]' | xargs)"
+          if [[ -z "$HOME_TEAM" || -z "$AWAY_TEAM" ]]; then
+            echo "::error::Enter both home and away NFL team abbreviations. No default matchup will be substituted."
+            exit 1
+          fi
+          if [[ "$HOME_TEAM" == "$AWAY_TEAM" ]]; then
+            echo "::error::Home and away teams must be different."
+            exit 1
+          fi
+          if [[ ! "$HOME_TEAM" =~ ^[A-Z]{2,3}$ || ! "$AWAY_TEAM" =~ ^[A-Z]{2,3}$ ]]; then
+            echo "::error::Use valid NFL team abbreviations (2-3 letters)."
+            exit 1
+          fi
+          echo "Verified requested matchup: $AWAY_TEAM at $HOME_TEAM"
       - name: Refresh current-season NFL team statistics
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -115,8 +143,8 @@ jobs:
         if: github.event_name == 'workflow_dispatch'
         shell: bash
         env:
-          HOME_TEAM: ${{ inputs.home || 'KC' }}
-          AWAY_TEAM: ${{ inputs.away || 'NE' }}
+          HOME_TEAM: ${{ inputs.home }}
+          AWAY_TEAM: ${{ inputs.away }}
         run: |
           HOME_TEAM="${HOME_TEAM^^}"
           AWAY_TEAM="${AWAY_TEAM^^}"
@@ -135,7 +163,7 @@ jobs:
           AWAY_QB="$(jq -r '.away_qb_confirmed // empty' game-config.json)"
           HOME_SOURCE="$(jq -r '.home_qb_source // empty' game-config.json)"
           AWAY_SOURCE="$(jq -r '.away_qb_source // empty' game-config.json)"
-          python pregame_context.py --home "${{ inputs.home || 'KC' }}" --away "${{ inputs.away || 'NE' }}" --input player_pool.json --weather-input nfl-weather.json --home-qb-confirmed "$HOME_QB" --away-qb-confirmed "$AWAY_QB" --home-qb-source "$HOME_SOURCE" --away-qb-source "$AWAY_SOURCE" --output pregame-context.json
+          python pregame_context.py --home "${{ inputs.home }}" --away "${{ inputs.away }}" --input player_pool.json --weather-input nfl-weather.json --home-qb-confirmed "$HOME_QB" --away-qb-confirmed "$AWAY_QB" --home-qb-source "$HOME_SOURCE" --away-qb-source "$AWAY_SOURCE" --output pregame-context.json
 
       - name: Validate fresh pregame context
         if: github.event_name != 'workflow_dispatch'
@@ -175,7 +203,8 @@ jobs:
         if: github.event_name == 'workflow_dispatch'
         shell: bash
         run: |
-          ARGS=(--home "${{ inputs.home || 'KC' }}" --away "${{ inputs.away || 'NE' }}" --trials "${{ inputs.trials || '100000' }}" --pregame-report pregame-context.json --game-day-confirmations game_day_confirmations.json)
+          ARGS=(--home "${{ inputs.home }}" --away "${{ inputs.away }}" --trials "${{ inputs.trials || '100000' }}" --pregame-report pregame-context.json --game-day-confirmations game_day_confirmations.json)
+          if [[ -s availability-impact.json ]]; then ARGS+=(--availability-impact-json availability-impact.json); fi
           SPREAD="$(jq -r '.spread // empty' game-config.json)"
           TOTAL="$(jq -r '.total // empty' game-config.json)"
           HOME_ODDS="$(jq -r '.home_odds // empty' game-config.json)"
@@ -206,13 +235,18 @@ jobs:
             [[ -n "$ODDS_CHECKED_AT" ]] && ARGS+=(--odds-checked-at "$ODDS_CHECKED_AT")
           fi
           if [[ "$(jq -r '.neutral_site // false' game-config.json)" == "true" ]]; then ARGS+=(--neutral-site); fi
+          set -euo pipefail
           python main.py "${ARGS[@]}" | tee simulation-results.txt
+          grep -Fq "MATCHUP_IDENTITY home=${{ inputs.home }} away=${{ inputs.away }}" simulation-results.txt || {
+            echo "::error::Simulator output matchup identity does not match the requested teams."
+            exit 1
+          }
       - name: Run confirmed-starter player prop projections
         if: github.event_name == 'workflow_dispatch'
         shell: bash
         env:
-          HOME_TEAM: ${{ inputs.home || 'KC' }}
-          AWAY_TEAM: ${{ inputs.away || 'NE' }}
+          HOME_TEAM: ${{ inputs.home }}
+          AWAY_TEAM: ${{ inputs.away }}
           GAME_DATE: ${{ inputs.game_date || '' }}
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
           NFL_PROP_BOOKMAKER: draftkings
@@ -238,7 +272,7 @@ jobs:
           {
             echo "# Doug's Elite Game Simulator"
             echo ""
-            echo "- Matchup: ${{ inputs.away || 'NE' }} at ${{ inputs.home || 'KC' }}"
+            echo "- Matchup: ${{ inputs.away }} at ${{ inputs.home }}"
             echo "- Trials requested: ${{ inputs.trials || '100000' }}"
             echo "- Game date: ${{ inputs.game_date || '2026-12-21' }}"
             echo "- Workflow run: ${{ github.run_id }}"

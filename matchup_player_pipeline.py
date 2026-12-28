@@ -15,6 +15,8 @@ from zoneinfo import ZoneInfo
 from game_day_confirmations import validate_confirmation_file, confirmed_player_copy
 from betting_engine.integrations import evaluate_two_way_market
 from nfl_player_prop_odds import fetch_nfl_player_prop_lines
+from nfl_workload_redistribution import build_vacated_workload_multipliers, apply_workload_multipliers
+from nfl_offensive_value import estimate_offensive_epa_above_replacement
 
 from player_prop_simulator import (
     project_from_recent_player_data,
@@ -193,6 +195,7 @@ def analyze_matchup(home, away, player_pool, prop_lines=None,
     confirmations = confirmations or {}
     eligible = []
     blocked = []
+    warnings = []
     for player in player_pool["players"]:
         if player.get("team") not in {home, away}:
             continue
@@ -242,6 +245,17 @@ def analyze_matchup(home, away, player_pool, prop_lines=None,
     except (TypeError, ValueError):
         player_data_ready = False
     projection_failures = []
+    offensive_value_context = estimate_offensive_epa_above_replacement(
+        player_pool["players"]
+    )
+    workload_multipliers = (
+        build_vacated_workload_multipliers(player_pool["players"], eligible)
+        if player_data_ready else {}
+    )
+    if not player_data_ready:
+        warnings.append(
+            "Skipped teammate-absence workload scenario: player-pool timestamp is stale or invalid."
+        )
     for index, player in enumerate(eligible):
         try:
             projection = project_from_recent_player_data(player)
@@ -259,6 +273,12 @@ def analyze_matchup(home, away, player_pool, prop_lines=None,
                 "reason": reason,
             })
             continue
+        if player.get("officially_confirmed_starter") is True:
+            multiplier = workload_multipliers.get(
+                f"{str(player.get('team', '')).upper()}:{str(player.get('name', '')).strip().casefold()}"
+            )
+            if multiplier:
+                projection = apply_workload_multipliers(projection, multiplier)
         projection = apply_opponent_adjustment(
             projection, player, home, away, team_records
         )
@@ -284,6 +304,15 @@ def analyze_matchup(home, away, player_pool, prop_lines=None,
                     standard_deviation=projection["projected_stats"].get(stat + "_stddev"),
                 )
                 item["simulation"] = simulation
+                quote = quote_metadata or {}
+                item["market"] = {
+                    "over_odds": over_odds if over_odds is not None else "",
+                    "under_odds": under_odds if under_odds is not None else "",
+                    "book": (line_input.get("source") if isinstance(line_input, dict) else None)
+                            or quote.get("source", ""),
+                    "quoted_at": (line_input.get("quoted_at_utc") if isinstance(line_input, dict) else None)
+                                 or quote.get("checked_at_utc", ""),
+                }
                 if over_odds is not None and under_odds is not None:
                     quote = quote_metadata or {}
                     line_quote_source = line_input.get("source") if isinstance(line_input, dict) else None
@@ -357,6 +386,14 @@ def analyze_matchup(home, away, player_pool, prop_lines=None,
             "anytime_touchdown": simulate_anytime_touchdown(player, trials=ANYTIME_TD_TRIALS, seed=seed + index),
             "data_note": projection["data_note"],
             "opponent_adjustment": projection.get("opponent_adjustment", {"applied": False}),
+            "teammate_absence_workload_scenario": projection.get(
+                "teammate_absence_workload_scenario",
+                {"applied": False, "status": "NO_ADJUSTMENT"},
+            ),
+            "offensive_epa_value_context": offensive_value_context["players"].get(
+                f"{str(player.get('team', '')).upper()}:{str(player.get('name', '')).strip().casefold()}",
+                {"status": "UNAVAILABLE_OR_INSUFFICIENT_EPA_DATA"},
+            ),
         })
 
     return {
@@ -371,6 +408,10 @@ def analyze_matchup(home, away, player_pool, prop_lines=None,
         "confirmed_players": sum(1 for item in reports if item.get("officially_confirmed_starter")),
         "blocked_players": blocked + projection_failures,
         "projection_failures": projection_failures,
+        "teammate_absence_workload_scenarios": {
+            name: value for name, value in workload_multipliers.items()
+        },
+        "offensive_epa_value_context": offensive_value_context,
         "players": reports,
         "anytime_touchdown_85_plus": [
             item["anytime_touchdown"] for item in reports
@@ -389,14 +430,41 @@ def analyze_matchup(home, away, player_pool, prop_lines=None,
             "calibration_ready": False,
             "note": "All priced player props are evaluated by the shared engine. Calibration remains blocked until a time-ordered, out-of-sample player-prop ledger is validated.",
         },
-        "warnings": [
+        "warnings": warnings + [
             "Projections include officially confirmed starters plus active-roster players in the top two depth-chart slots; provisional players are labeled and are not bet-eligible.",
             "Only fresh official game-day confirmations can clear the active-starter betting gate; depth-chart projections alone do not.",
             "Recent per-game production is opponent-adjusted with a capped, shrunk defense factor; this adjustment is provisional.",
             "A prop probability is only produced when a sportsbook line is supplied; vig-free edge and EV require both sides of the price.",
-            "Normal-approximation dispersion remains provisional pending historical calibration.",
+            "Officially OUT teammate target/carry volume may produce a role-weighted, capped research scenario for confirmed starters; it remains uncalibrated and is not a team-score impact.",
+            "Position-specific offensive EPA-above-replacement context is shown only when nflverse EPA and snap evidence are present; it is research-only and never changes team scoring or betting eligibility.",
+            "Count props use Poisson/negative-binomial distributions and yardage props use moment-matched lognormal distributions; fallback dispersion remains provisional pending historical calibration.",
             (f"{len(projection_failures)} player(s) were skipped individually because recent game history was unavailable; remaining players continued normally." if projection_failures else "No player projection was skipped for missing recent game history."),
         ],
+    }
+
+
+def summarize_pregame_qb_context(pregame_context, home, away):
+    """Validate and retain matchup-specific QB availability context without score adjustments."""
+    home, away = str(home).upper(), str(away).upper()
+    if not isinstance(pregame_context, dict):
+        raise ValueError("Pregame QB context must be a JSON object.")
+    if pregame_context.get("home") != home or pregame_context.get("away") != away:
+        raise ValueError("Pregame QB context matchup does not match the requested matchup.")
+    teams = pregame_context.get("teams")
+    if not isinstance(teams, dict) or any(not isinstance(teams.get(team), dict) for team in (home, away)):
+        raise ValueError("Pregame QB context must contain records for both matchup teams.")
+    return {
+        "status": "availability context only; no player or scoring adjustment applied",
+        "team_simulation_ready": bool(pregame_context.get("team_simulation_ready", False)),
+        "teams": {
+            team: {
+                "projected_qb1": teams[team].get("projected_qb1"),
+                "projected_qb1_available_in_feed": bool(teams[team].get("projected_qb1_available_in_feed", False)),
+                "official_starting_quarterback_confirmed": bool(teams[team].get("official_starting_quarterback_confirmed", False)),
+                "quarterback_confirmation_source": teams[team].get("quarterback_confirmation_source"),
+            }
+            for team in (home, away)
+        },
     }
 
 
@@ -410,11 +478,17 @@ def main():
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--confirmations", required=True,
                         help="Fresh JSON file with official game-day active/starter confirmations")
+    parser.add_argument("--pregame-report", default="", help="Optional fresh per-game QB and injury context JSON")
     parser.add_argument("--game-date", default="", help="Matchup date YYYY-MM-DD; defaults to the current America/New_York date")
     parser.add_argument("--team-stats", default="nfl_team_stats.json",
                         help="Current nflverse team defense JSON for opponent adjustment")
     parser.add_argument("--output", default="matchup-player-report.json")
+    parser.add_argument("--prop-ledger", default="", help="Optional append-only player-prop forecast CSV ledger")
+    parser.add_argument("--event-id", default="", help="Verified unique game/event identifier; required with --prop-ledger")
+    parser.add_argument("--kickoff-utc", default="", help="Verified timezone-aware kickoff timestamp; required with --prop-ledger")
     args = parser.parse_args()
+    if args.prop_ledger and (not args.event_id or not args.kickoff_utc):
+        parser.error("--prop-ledger requires both --event-id and --kickoff-utc")
     pool = load_player_pool(args.pool)
     lines = {}
     line_metadata = None
@@ -448,8 +522,29 @@ def main():
         confirmations, team_records, line_metadata,
     )
     report["sportsbook_prop_lines"] = line_metadata or {"provided": bool(lines)}
+    if args.pregame_report:
+        with open(args.pregame_report, "r", encoding="utf-8") as handle:
+            pregame_context = json.load(handle)
+        try:
+            report["pregame_qb_context"] = summarize_pregame_qb_context(
+                pregame_context, args.home, args.away
+            )
+        except ValueError as exc:
+            parser.error(str(exc))
     if auto_odds_warning:
         report.setdefault("warnings", []).append(auto_odds_warning)
+    if args.prop_ledger:
+        from betting_engine.player_prop_ledger import append_report_forecasts
+        try:
+            report["player_prop_ledger"] = append_report_forecasts(
+                report, "NFL", event_id=args.event_id,
+                kickoff_utc=args.kickoff_utc, path=args.prop_ledger,
+            )
+        except (OSError, ValueError) as exc:
+            report["player_prop_ledger"] = {"status": "rejected", "error": str(exc)}
+            report.setdefault("warnings", []).append(
+                f"Player-prop ledger write rejected; simulation report retained: {exc}"
+            )
     with open(args.output, "w", encoding="utf-8") as handle:
         json.dump(report, handle, indent=2)
     print(f"Matchup: {args.away.upper()} at {args.home.upper()}")

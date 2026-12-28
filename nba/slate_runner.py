@@ -191,7 +191,8 @@ def _player_prop_args(home: str, away: str, game_date: date, prop_trials: int,
 def run_slate(game_date: date, output_dir: Path, trials: int = 1_000_000,
               max_trials: int = 5_000_000, prop_trials: int = 100_000,
               expected_games: int = 0,
-              confirmed_lineups_dir: Path | None = None) -> dict[str, Any]:
+              confirmed_lineups_dir: Path | None = None,
+              availability_impacts_dir: Path | None = None) -> dict[str, Any]:
     events = fetch_scoreboard(game_date)
     games = [row for event in events if (row := _event_row(event, game_date))]
     if not games:
@@ -221,6 +222,12 @@ def run_slate(game_date: date, output_dir: Path, trials: int = 1_000_000,
                 "--auto-injuries", "--espn-bet-odds",
                 "--json-output", str(folder / "nba-simulation-results.json"),
             ]
+            availability_impact_file = (
+                availability_impacts_dir / f"{away.lower()}-at-{home.lower()}.json"
+                if availability_impacts_dir is not None else None
+            )
+            if availability_impact_file is not None and availability_impact_file.is_file():
+                sim_args.extend(["--availability-impact-json", str(availability_impact_file)])
             code, sim_text, sim_err = _invoke(simulator_main, sim_args)
             (folder / "nba-simulation-results.txt").write_text(
                 sim_text + ("\nSIMULATOR STDERR\n" + sim_err if sim_err else ""),
@@ -487,6 +494,10 @@ def main() -> None:
         "--confirmed-lineups-dir", default="",
         help="Optional directory containing official confirmed lineup JSON files named AWAY-at-HOME.json; games without a file remain provisional.",
     )
+    parser.add_argument(
+        "--availability-impacts-dir", default="",
+        help="Optional directory containing fresh calibrated player impact JSON files named AWAY-at-HOME.json; missing files are explicitly not adjusted.",
+    )
     args = parser.parse_args()
     if args.trials < 1 or args.max_trials < args.trials or args.prop_trials < 1 or args.expected_games < 0:
         parser.error("Trial counts are invalid.")
@@ -494,6 +505,7 @@ def main() -> None:
         date.fromisoformat(args.date), Path(args.output_dir),
         args.trials, args.max_trials, args.prop_trials, args.expected_games,
         Path(args.confirmed_lineups_dir) if args.confirmed_lineups_dir else None,
+        Path(args.availability_impacts_dir) if args.availability_impacts_dir else None,
     )
     print(json.dumps({
         "date": result["date"], "games_found": result["games_found"],

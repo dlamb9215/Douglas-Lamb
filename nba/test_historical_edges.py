@@ -21,13 +21,17 @@ class HistoricalEdgesTests(unittest.TestCase):
                 w.writerow(dict(game_date="2026-12-01",team="BOS",opponent="NYK",is_home="true",points_for=110,points_against=100))
                 w.writerow(dict(game_date="2026-12-02",team="BOS",opponent="MIA",is_home="false",points_for=95,points_against=100))
             with player.open("w",newline="") as f:
-                w=csv.DictWriter(f,fieldnames=["game_date","player","team","minutes","points","rebounds","assists"])
+                w=csv.DictWriter(f,fieldnames=["game_date","player","team","minutes","points","rebounds","assists","steals","blocks","turnovers","three_pm"])
                 w.writeheader()
-                w.writerow(dict(game_date="2026-12-01",player="Test Player",team="BOS",minutes=32,points=20,rebounds=5,assists=6))
+                w.writerow(dict(game_date="2026-12-01",player="Test Player",team="BOS",minutes=32,points=20,rebounds=5,assists=6,steals=3,blocks=2,turnovers=1,three_pm=4))
             result=build(team,player,out,"2026-12-15")
             self.assertEqual(result["status"],"ready")
             self.assertEqual(result["teams"]["BOS"]["home"]["games"],1)
             self.assertEqual(result["players"]["BOS:test player"]["last_10"]["points"],20)
+            self.assertEqual(result["players"]["BOS:test player"]["last_10"]["steals"],3)
+            self.assertEqual(result["players"]["BOS:test player"]["last_20"]["blocks"],2)
+            self.assertEqual(result["players"]["BOS:test player"]["last_10_per36"]["steals"],3.375)
+            self.assertEqual(result["players"]["BOS:test player"]["last_20_per36"]["blocks"],2.25)
     def test_recent_box_score_metrics_and_score_variance_are_summarized(self):
         with tempfile.TemporaryDirectory() as d:
             team=Path(d)/"teams.csv"

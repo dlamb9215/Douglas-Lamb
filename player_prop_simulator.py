@@ -97,11 +97,13 @@ def project_player_stats(player, workload, rates):
 
 def simulate_player_prop(projection, stat, line, trials=100000, seed=42,
                          standard_deviation=None):
-    """Estimate over/under/push probability for one projected stat.
+    """Estimate a player prop with stat-appropriate nonnegative distributions.
 
-    Uses a normal approximation around the projected mean. Count-like stats
-    are rounded to whole-number outcomes. Calibrate dispersion with historical
-    player game logs before using probabilities as betting edges.
+    Count stats use Poisson when variance is near the mean and a
+    moment-matched negative binomial when empirical variance is higher.
+    Yardage stats use a moment-matched lognormal distribution. Empirical
+    player-game standard deviations are preferred; fallback dispersion is
+    explicitly labeled provisional and is not a calibrated betting edge.
     """
     if not isinstance(projection, dict) or "projected_stats" not in projection:
         raise ValueError("A player projection result is required.")
@@ -110,37 +112,57 @@ def simulate_player_prop(projection, stat, line, trials=100000, seed=42,
     if not isinstance(trials, int) or isinstance(trials, bool) or trials < 1:
         raise ValueError("trials must be a positive integer.")
     line = _number("line", line, 0)
-    mean = float(projection["projected_stats"][stat])
+    mean = _number("projected mean", projection["projected_stats"][stat], 0)
     count_stats = {
         "passing_attempts", "completions", "passing_tds", "interceptions",
-        "rushing_attempts", "carries", "targets", "receptions",
-        "snaps", "red_zone_opportunities",
+        "rushing_attempts", "carries", "targets", "receptions", "snaps",
+        "red_zone_opportunities", "rushing_tds", "receiving_tds",
     }
-    if standard_deviation is None:
+    empirical_sd = standard_deviation
+    if empirical_sd is None:
         empirical_sd = projection["projected_stats"].get(stat + "_stddev")
-        if isinstance(empirical_sd, (int, float)) and not isinstance(empirical_sd, bool) and empirical_sd > 0:
-            sd = float(empirical_sd)
-        else:
-            sd = max(0.75, math.sqrt(max(mean, 0.0))) if stat in count_stats else max(1.0, mean * 0.25)
+    if empirical_sd is not None:
+        sd = _number("standard_deviation", empirical_sd, 0.01, 1000)
+        dispersion_source = (
+            "caller-supplied standard deviation" if standard_deviation is not None
+            else "empirical player-game standard deviation"
+        )
+    elif stat in count_stats:
+        sd = math.sqrt(max(mean, 0.0))
+        dispersion_source = "Poisson fallback; empirical dispersion unavailable"
     else:
-        sd = _number("standard_deviation", standard_deviation, 0.01, 1000)
+        sd = max(1.0, mean * 0.25)
+        dispersion_source = "25% yardage fallback; empirical dispersion unavailable"
 
-    rng = random.Random(seed)
-    over = under = push = 0
-    samples = []
-    for _ in range(trials):
-        value = max(0.0, rng.gauss(mean, sd))
-        if stat in count_stats:
-            value = round(value)
-        samples.append(value)
-        if value > line:
-            over += 1
-        elif value < line:
-            under += 1
+    import numpy as np
+    rng = np.random.default_rng(seed)
+    if mean == 0:
+        samples = np.zeros(trials, dtype=float)
+        distribution = "degenerate_zero"
+    elif stat in count_stats:
+        variance = max(mean, sd * sd)
+        if variance > mean + 1e-8:
+            # NB parameterization: mean=n*(1-p)/p and
+            # variance=mean+mean^2/n.
+            shape = mean * mean / (variance - mean)
+            probability = shape / (shape + mean)
+            samples = rng.negative_binomial(shape, probability, size=trials).astype(float)
+            distribution = "negative_binomial"
         else:
-            push += 1
+            samples = rng.poisson(mean, size=trials).astype(float)
+            distribution = "poisson"
+    else:
+        # Moment-matched lognormal with the requested arithmetic mean/SD.
+        sigma_squared = math.log1p((sd * sd) / (mean * mean))
+        sigma = math.sqrt(sigma_squared)
+        mu = math.log(mean) - 0.5 * sigma_squared
+        samples = rng.lognormal(mu, sigma, size=trials)
+        distribution = "lognormal"
 
-    samples.sort()
+    over = int(np.count_nonzero(samples > line))
+    under = int(np.count_nonzero(samples < line))
+    push = trials - over - under
+    sorted_samples = np.sort(samples)
     return {
         "player": projection["player"],
         "stat": stat,
@@ -148,15 +170,21 @@ def simulate_player_prop(projection, stat, line, trials=100000, seed=42,
         "trials": trials,
         "seed": seed,
         "projected_mean": round(mean, 2),
-        "simulated_mean": round(sum(samples) / trials, 2),
+        "simulated_mean": round(float(np.mean(samples)), 2),
+        "input_standard_deviation": round(sd, 3),
+        "dispersion_source": dispersion_source,
+        "distribution": distribution,
         "over_probability": round(over * 100.0 / trials, 2),
         "under_probability": round(under * 100.0 / trials, 2),
         "push_probability": round(push * 100.0 / trials, 2),
-        "p05": round(samples[int((trials - 1) * 0.05)], 2),
-        "p95": round(samples[int((trials - 1) * 0.95)], 2),
-        "method_note": "Normal approximation; dispersion is provisional, not historically calibrated.",
+        "p05": round(float(sorted_samples[int((trials - 1) * 0.05)]), 2),
+        "p95": round(float(sorted_samples[int((trials - 1) * 0.95)]), 2),
+        "method_note": (
+            "Poisson/negative-binomial counts and moment-matched lognormal yardage. "
+            "Empirical player-game dispersion is preferred; fallback dispersion is provisional. "
+            "Distribution choice alone does not establish calibration or betting value."
+        ),
     }
-
 
 def project_from_recent_player_data(player):
     """Create a prop-simulation input from a live nflverse player-pool row.

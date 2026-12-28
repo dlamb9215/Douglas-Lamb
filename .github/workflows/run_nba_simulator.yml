@@ -28,12 +28,12 @@ on:
       home:
         description: Home team abbreviation
         required: true
-        default: "LAL"
+        default: "CHA"
         type: string
       away:
         description: Away team abbreviation
         required: true
-        default: "MEM"
+        default: "SAS"
         type: string
       spread:
         description: Home spread, e.g. -3.5; blank to skip
@@ -56,9 +56,9 @@ on:
         default: "5000000"
         type: string
       game_date:
-        description: Matchup date YYYY-MM-DD
+        description: Matchup date YYYY-MM-DD; blank uses the current Eastern date
         required: true
-        default: "2026-12-27"
+        default: "2026-12-31"
         type: string
       run_all_games:
         description: Simulate every game on the selected NBA schedule date
@@ -82,6 +82,28 @@ jobs:
           python-version: "3.12"
       - name: Install dependencies
         run: python -m pip install --upgrade pip -r requirements-nba.txt PyYAML
+      - name: Reject missing or duplicate matchup inputs
+        if: github.event_name == 'workflow_dispatch' && inputs.run_all_games != true
+        env:
+          HOME_TEAM: ${{ inputs.home }}
+          AWAY_TEAM: ${{ inputs.away }}
+        run: |
+          set -euo pipefail
+          HOME_TEAM="$(printf '%s' "$HOME_TEAM" | tr '[:lower:]' '[:upper:]' | xargs)"
+          AWAY_TEAM="$(printf '%s' "$AWAY_TEAM" | tr '[:lower:]' '[:upper:]' | xargs)"
+          if [[ -z "$HOME_TEAM" || -z "$AWAY_TEAM" ]]; then
+            echo "::error::Enter both home and away NBA team abbreviations. No default matchup will be substituted."
+            exit 1
+          fi
+          if [[ "$HOME_TEAM" == "$AWAY_TEAM" ]]; then
+            echo "::error::Home and away teams must be different."
+            exit 1
+          fi
+          if [[ ! "$HOME_TEAM" =~ ^[A-Z]{2,3}$ || ! "$AWAY_TEAM" =~ ^[A-Z]{2,3}$ ]]; then
+            echo "::error::Use valid NBA team abbreviations (2-3 letters)."
+            exit 1
+          fi
+          echo "Verified requested matchup: $AWAY_TEAM at $HOME_TEAM"
       - name: Run NBA and shared betting-engine tests
         run: python -m unittest -v nba.test_historical_edges nba.test_historical_import nba.test_historical_backtest nba.test_historical_player_profiles nba.test_simulator nba.test_backtest nba.test_data_quality nba.test_data_hub nba.test_schedule nba.test_odds nba.test_espn_odds nba.test_injuries nba.test_player_props nba.test_prop_correlations nba.test_player_prop_odds nba.test_player_props_backtest nba.test_player_prop_ledger nba.test_settle_player_prop_ledger nba.test_prediction_ledger nba.test_settle_ledger betting_engine.test_decision betting_engine.test_integrations nba.test_slate_runner
       - name: Import free public NBA historical game logs (no API key)
@@ -148,18 +170,32 @@ jobs:
               (root / f"{parts[0].lower()}-at-{parts[1].lower()}.json").write_text(
                   json.dumps(payload), encoding="utf-8"
               )
-          print(f"Prepared {len(lineups)} per-game confirmed lineup file(s); missing games remain provisional.")
+          impacts = config.get("availability_impacts_by_game_json") or {}
+          if not isinstance(impacts, dict):
+              raise SystemExit("availability_impacts_by_game_json must be an object keyed by AWAY@HOME")
+          impact_root = Path("nba-availability-impacts")
+          for matchup, payload in impacts.items():
+              parts = str(matchup).upper().split("@")
+              if len(parts) != 2 or not all(part.isalnum() and 2 <= len(part) <= 4 for part in parts):
+                  raise SystemExit(f"Invalid availability impact matchup key: {matchup!r}; use AWAY@HOME")
+              if not isinstance(payload, dict):
+                  raise SystemExit(f"Availability impact for {matchup} must be a JSON object")
+              target = impact_root / f"{parts[0].lower()}-at-{parts[1].lower()}.json"
+              target.parent.mkdir(parents=True, exist_ok=True)
+              target.write_text(json.dumps(payload), encoding="utf-8")
+          print(f"Prepared {len(lineups)} confirmed lineup file(s) and {len(impacts)} calibrated injury-impact file(s).")
           PY
           python -m nba.slate_runner --date "$GAME_DATE" --expected-games 0 \
             --trials "$TRIALS" --max-trials "$MAX_TRIALS" --prop-trials 100000 \
             --confirmed-lineups-dir nba-confirmed-lineups \
+            --availability-impacts-dir nba-availability-impacts \
             --output-dir nba-slate-results
 
       - name: Build multi-source NBA data readiness report
         if: github.event_name == 'workflow_dispatch' && inputs.run_all_games != true
         env:
-          HOME_TEAM: ${{ inputs.home || 'BOS' }}
-          AWAY_TEAM: ${{ inputs.away || 'MIA' }}
+          HOME_TEAM: ${{ inputs.home }}
+          AWAY_TEAM: ${{ inputs.away }}
           GAME_DATE: ${{ inputs.game_date || '' }}
           GAME_CONFIG_JSON: ${{ inputs.game_config_json || '{"auto_injuries":true,"auto_odds":false,"espn_bet_odds":true,"player_props":true,"prop_trials":100000,"seed":42}' }}
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
@@ -181,6 +217,10 @@ jobs:
               projected["projected_at"] = datetime.now(timezone.utc).isoformat()
               with open("projected-lineups.json", "w", encoding="utf-8") as handle:
                   json.dump(projected, handle)
+          impact = config.get("availability_impact_json")
+          if impact is not None:
+              with open("availability-impact.json", "w", encoding="utf-8") as handle:
+                  json.dump(impact, handle)
           PY
           lineup_args=()
           if [ -s preflight-lineups.json ]; then lineup_args+=(--lineups preflight-lineups.json); fi
@@ -189,8 +229,8 @@ jobs:
         id: run_matchup
         if: github.event_name == 'workflow_dispatch' && inputs.run_all_games != true
         env:
-          HOME_TEAM: ${{ inputs.home || 'BOS' }}
-          AWAY_TEAM: ${{ inputs.away || 'MIA' }}
+          HOME_TEAM: ${{ inputs.home }}
+          AWAY_TEAM: ${{ inputs.away }}
           SPREAD: ${{ inputs.spread || '' }}
           TOTAL: ${{ inputs.total || '' }}
           TRIALS: ${{ inputs.trials || '1000000' }}
@@ -227,6 +267,13 @@ jobs:
             exit 1
           fi
           args=(--home "$HOME_TEAM" --away "$AWAY_TEAM" --trials "$TRIALS" --max-trials "$MAX_TRIALS" --seed "$SEED" --home-rest "$HOME_REST" --away-rest "$AWAY_REST" --home-travel "$HOME_TRAVEL" --away-travel "$AWAY_TRAVEL" --home-injury-points "$HOME_INJURY" --away-injury-points "$AWAY_INJURY" --game-date "$GAME_DATE" --json-output nba-simulation-results.json)
+          if [ -s availability-impact.json ]; then
+            if [ "$HOME_INJURY" != "0" ] || [ "$AWAY_INJURY" != "0" ]; then
+              echo "Use either calibrated availability_impact_json or manual injury-point overrides, not both."
+              exit 1
+            fi
+            args+=(--availability-impact-json availability-impact.json)
+          fi
           if [ -n "$SPREAD" ]; then args+=(--spread "$SPREAD"); fi
           if [ -n "$TOTAL" ]; then args+=(--total "$TOTAL"); fi
           HOME_ML="$(jq -r '.home_ml_odds // empty' "$CONFIG")"

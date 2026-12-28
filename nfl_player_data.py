@@ -87,6 +87,7 @@ def _aggregate_stats(stat_rows, season, last_n_weeks):
             "rushing_yards": 0.0, "rushing_tds": 0.0,
             "targets": 0.0, "receptions": 0.0,
             "receiving_yards": 0.0, "receiving_tds": 0.0,
+            "passing_epa": 0.0, "rushing_epa": 0.0, "receiving_epa": 0.0,
         })
         entry["weeks"].add(week)
         entry["games"] += 1
@@ -103,6 +104,8 @@ def _aggregate_stats(stat_rows, season, last_n_weeks):
             "receptions": ("receptions",),
             "receiving_yards": ("receiving_yards",),
             "receiving_tds": ("receiving_tds", "receiving_touchdowns"),
+            "passing_epa": ("passing_epa",), "rushing_epa": ("rushing_epa",),
+            "receiving_epa": ("receiving_epa",),
         }
         for stat, fields in aliases.items():
             entry[stat] += _float(row, *fields)
@@ -125,7 +128,8 @@ def _aggregate_stats(stat_rows, season, last_n_weeks):
         for stat in ("passing_attempts", "completions", "passing_yards",
                      "passing_tds", "interceptions", "carries",
                      "rushing_yards", "rushing_tds", "targets",
-                     "receptions", "receiving_yards", "receiving_tds"):
+                     "receptions", "receiving_yards", "receiving_tds",
+                     "passing_epa", "rushing_epa", "receiving_epa"):
             entry[stat] = round(sum(_float(r, *({
                 "passing_attempts": ("attempts", "passing_attempts"),
                 "completions": ("completions", "passing_completions"),
@@ -138,6 +142,8 @@ def _aggregate_stats(stat_rows, season, last_n_weeks):
                 "targets": ("targets",), "receptions": ("receptions",),
                 "receiving_yards": ("receiving_yards",),
                 "receiving_tds": ("receiving_tds", "receiving_touchdowns"),
+                "passing_epa": ("passing_epa",), "rushing_epa": ("rushing_epa",),
+                "receiving_epa": ("receiving_epa",),
             }[stat])) for r in selected), 2)
         stat_fields = {
             "passing_attempts": ("attempts", "passing_attempts"),
@@ -151,11 +157,29 @@ def _aggregate_stats(stat_rows, season, last_n_weeks):
             "targets": ("targets",), "receptions": ("receptions",),
             "receiving_yards": ("receiving_yards",),
             "receiving_tds": ("receiving_tds", "receiving_touchdowns"),
+            "passing_epa": ("passing_epa",), "rushing_epa": ("rushing_epa",),
+            "receiving_epa": ("receiving_epa",),
         }
         for stat, aliases in stat_fields.items():
-            values = [_float(row, *aliases) for row in selected]
+            if stat.endswith("_epa"):
+                # Missing EPA observations are unknown, not zero-value games.
+                values = [
+                    _float(row, *aliases) for row in selected
+                    if _first(row, *aliases) not in (None, "")
+                ]
+            else:
+                values = [_float(row, *aliases) for row in selected]
             entry[stat + "_per_game"] = round(sum(values) / max(1, len(values)), 2)
             entry[stat + "_stddev_per_game"] = round(pstdev(values), 2) if len(values) > 1 else 0.0
+        entry["epa_observations"] = sum(
+            1 for row in selected
+            if any(_first(row, field) not in (None, "") for field in
+                   ("passing_epa", "rushing_epa", "receiving_epa"))
+        )
+        entry["epa_observations_by_field"] = {
+            field: sum(1 for row in selected if _first(row, field) not in (None, ""))
+            for field in ("passing_epa", "rushing_epa", "receiving_epa")
+        }
         entry["weeks_in_sample"] = weeks[-last_n_weeks:]
         result.append(entry)
     return result

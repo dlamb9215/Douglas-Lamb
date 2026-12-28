@@ -95,26 +95,81 @@ def run(team_csv="nba/data/historical_team_games.csv",
         if d>=cutoff: continue
         vals={k:_float(r,k) for k in ("minutes","points","rebounds","assists")}
         if any(v is None for v in vals.values()): continue
+        for optional in ("steals","blocks","turnovers","three_pm"):
+            vals[optional]=_float(r,optional)
         player_rows.append({**r,"date":d.isoformat(),**vals})
     by_player=defaultdict(list)
     for r in player_rows: by_player[str(r["player"]).strip().casefold()].append(r)
     player_metrics={}
-    for stat in ("minutes","points","rebounds","assists"):
-        rolling_pairs=[]; season_pairs=[]
+    for stat in ("minutes","points","rebounds","assists","steals","blocks","turnovers","three_pm"):
+        rolling_pairs=[]; season_pairs=[]; live_blend_pairs=[]
         for rows in by_player.values():
             rows.sort(key=lambda x:x["date"])
-            prior=[]
-            for row in rows:
-                if len(prior)>=min_history:
-                    rolling=mean(x[stat] for x in prior[-10:])
-                    season=mean(x[stat] for x in prior)
+            valid_prior=[]
+            prior_rows=[]
+            prior_stat_sum=0.0
+            prior_minutes_sum=0.0
+            for row_index,row in enumerate(rows):
+                if row.get(stat) is not None and len(valid_prior)>=min_history:
+                    recent10=valid_prior[-10:]
+                    rolling=mean(x[stat] for x in recent10)
+                    season=prior_stat_sum/len(valid_prior)
                     rolling_pairs.append((row[stat],rolling))
                     season_pairs.append((row[stat],season))
-                prior.append(row)
+                    if stat == "minutes":
+                        recent5=valid_prior[-5:]
+                        live_prediction=.65*season+.35*mean(x["minutes"] for x in recent5)
+                    else:
+                        recent_rows=prior_rows[-5:]
+                        recent5=[x for x in recent_rows if x.get(stat) is not None]
+                        season_rate=prior_stat_sum/max(1e-9,prior_minutes_sum)
+                        recent_minutes=sum(float(x["minutes"]) for x in recent5)
+                        recent_rate=sum(float(x[stat]) for x in recent5)/max(1e-9,recent_minutes)
+                        shrunk_rate=(season_rate*8+recent_rate*len(recent5))/(8+len(recent5))
+                        projected_minutes=.65*(prior_minutes_sum/len(valid_prior))+.35*mean(x["minutes"] for x in recent_rows)
+                        live_prediction=shrunk_rate*projected_minutes if recent_minutes>0 else None
+                    if live_prediction is not None:
+                        live_blend_pairs.append((row[stat],live_prediction))
+                if row.get(stat) is not None:
+                    valid_prior.append(row)
+                    prior_stat_sum+=float(row[stat])
+                    prior_minutes_sum+=float(row["minutes"])
+                prior_rows.append(row)
+        rolling_mae = _mae(rolling_pairs)
+        season_mae = _mae(season_pairs)
+        live_blend_mae = _mae(live_blend_pairs)
+        rolling_wins = bool(rolling_pairs and rolling_mae is not None
+                            and season_mae is not None and rolling_mae < season_mae)
+        live_blend_wins = bool(
+            live_blend_pairs and live_blend_mae is not None
+            and (season_mae is None or live_blend_mae < season_mae)
+            and (rolling_mae is None or live_blend_mae < rolling_mae)
+        )
         player_metrics[stat]={
-            "samples":len(rolling_pairs),"rolling_last_10_mae":_mae(rolling_pairs),
-            "prior_season_to_date_mae":_mae(season_pairs),
-            "rolling_beats_season_baseline":bool(rolling_pairs and _mae(rolling_pairs)<_mae(season_pairs))}
+            "samples":len(rolling_pairs),
+            "rolling_last_10_mae":rolling_mae,
+            "prior_season_to_date_mae":season_mae,
+            "live_minutes_and_rate_blend_mae":live_blend_mae,
+            "live_blend_samples":len(live_blend_pairs),
+            "live_blend_beats_both_baselines":live_blend_wins,
+            "rolling_beats_season_baseline":rolling_wins,
+            "recommended_baseline":(
+                "live_minutes_and_rate_blend" if live_blend_wins else
+                "rolling_last_10" if rolling_wins else
+                "prior_season_to_date" if season_mae is not None else
+                "insufficient_history"
+            ),
+            "selected_baseline_mae":(
+                live_blend_mae if live_blend_wins else
+                rolling_mae if rolling_wins else season_mae
+            ),
+            "selection_note":(
+                "Current live minutes/rate blend beats both simple baselines on chronological rows; diagnostic only." if live_blend_wins else
+                "Recent form wins on chronological holdout." if rolling_wins else
+                "Live blend and recent form did not beat the season-to-date baseline; retain season baseline." if season_mae is not None else
+                "Insufficient prior samples to select a baseline."
+            ),
+        }
     report={
       "status":"ready" if team_score_pairs or any(v["samples"] for v in player_metrics.values()) else "insufficient_history",
       "as_of_exclusive":cutoff.isoformat(),"method":"chronological walk-forward; no same-day or future rows used",

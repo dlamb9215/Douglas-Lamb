@@ -24,12 +24,10 @@ class NFLForecastLedgerTests(unittest.TestCase):
             self.assertEqual(result["settled"],1)
             summary=calibration_summary(path)
             self.assertEqual(summary["settled_games"],1)
-            self.assertEqual(summary["home_win_brier_score"],0.1444)
             self.assertFalse(summary["calibrated"])
-            self.assertEqual(summary["spread_sample_size"], 1)
-            self.assertEqual(summary["total_sample_size"], 1)
-            self.assertEqual(summary["spread_brier_score"], 0.2025)
-            self.assertEqual(summary["total_brier_score"], 0.2601)
+            self.assertEqual(summary["status"], "INSUFFICIENT_CHRONOLOGICAL_HISTORY")
+            self.assertEqual(summary["unique_valid_events"], 0)
+            self.assertIn("note", summary)
 
     def test_rejects_nonfinite_and_noncomplementary_probabilities(self):
         base = {"run_id":"bad","season":2026,"week":10,"home_team":"BUF","away_team":"MIA",

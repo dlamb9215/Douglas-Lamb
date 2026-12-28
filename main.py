@@ -125,6 +125,7 @@ def main():
     parser.add_argument("--odds-checked-at")
     parser.add_argument("--trials", type=int, default=100000)
     parser.add_argument("--pregame-report", help="Fresh pregame context JSON")
+    parser.add_argument("--availability-impact-json", help="Fresh calibrated player points-above-replacement payload; applies injury deltas before simulation")
     parser.add_argument("--game-day-confirmations", default="game_day_confirmations.json", help="Official game-day active starter and full inactive review JSON")
     parser.add_argument(
         "--neutral-site",
@@ -229,6 +230,15 @@ def main():
     if home_code == away_code:
         parser.error("Home and away teams must be different.")
 
+    availability_impact = None
+    impact_payload = None
+    if args.availability_impact_json:
+        try:
+            with open(args.availability_impact_json, encoding="utf-8") as impact_handle:
+                impact_payload = json.load(impact_handle)
+        except (OSError, json.JSONDecodeError) as exc:
+            parser.error(f"Could not read availability-impact payload: {exc}")
+
     pregame_report = None
     if args.pregame_report:
         try:
@@ -238,6 +248,15 @@ def main():
             parser.error(f"Could not read pregame report: {exc}")
         if pregame_report.get("home") != home_code or pregame_report.get("away") != away_code:
             parser.error("Pregame report teams do not match requested matchup.")
+        if impact_payload is None and isinstance(pregame_report.get("availability_impact"), dict):
+            impact_payload = pregame_report["availability_impact"]
+
+    if impact_payload is not None:
+        try:
+            from betting_engine.availability_impact import calculate_game_adjustments
+            availability_impact = calculate_game_adjustments(impact_payload, home_code, away_code)
+        except (ValueError, TypeError) as exc:
+            parser.error(f"Invalid availability-impact payload; simulation stopped: {exc}")
 
     home = get_team_stats(database, home_code)
     away = get_team_stats(database, away_code)
@@ -245,6 +264,7 @@ def main():
     print("\nDOUG'S ELITE GAME SIMULATOR")
     print("===========================")
     print(f"{away['name']} AT {home['name']}")
+    print(f"MATCHUP_IDENTITY home={home_code} away={away_code}")
 
     print_matchup_report(database, home_code, away_code)
 
@@ -255,11 +275,17 @@ def main():
         print(f"Retrieved: {pregame_report.get('retrieved_at_utc')}")
         for team_code in (home_code, away_code):
             details = pregame_report["teams"][team_code]
-            print(f"\n{team_code} quarterback depth chart (not confirmed starters):")
+            print(f"\n{team_code} projected QB1: {details.get('projected_qb1') or 'UNAVAILABLE'}")
+            print(
+                f"  Selection: {details.get('qb_selection_reason', 'unknown')} | "
+                f"active in fresh feed: {details.get('projected_qb1_available_in_feed', False)} | "
+                f"official starter confirmed: {details.get('official_starting_quarterback_confirmed', False)}"
+            )
+            print(f"{team_code} quarterback depth chart:")
             for qb in details.get("quarterback_depth_chart", []):
                 print(f"  #{qb.get('depth_order')} {qb.get('name')} | roster: {qb.get('roster_status')} | injury: {qb.get('injury_status')}")
             print(f"Reported injuries: {details.get('reported_injuries', [])}")
-        print("Final game-day inactives and starting QBs: NOT CONFIRMED")
+        print("Final game-day inactives: NOT CONFIRMED by this pregame report; QB confirmation is shown per team above.")
         print("Player props: BLOCKED")
         print("Team scoring injury adjustment: NOT MODELED")
     else:
@@ -359,6 +385,17 @@ def main():
         args.away_mean if args.away_mean is not None
         else scoring_projection[away_code]
     )
+    if availability_impact is not None:
+        home_mean += availability_impact["home_points_delta"]
+        away_mean += availability_impact["away_points_delta"]
+        print("\nCALIBRATED PLAYER AVAILABILITY ADJUSTMENTS")
+        print("==========================================")
+        print(f"{home_code} scoring delta: {availability_impact['home_points_delta']:+.2f}")
+        print(f"{away_code} scoring delta: {availability_impact['away_points_delta']:+.2f}")
+        print(f"Impact source: {availability_impact['source']} | as of {availability_impact['as_of']}")
+    else:
+        print("\nTEAM-SCORE INJURY ADJUSTMENT: NOT APPLIED")
+        print("Injury exposure is informational only; no calibrated player-impact payload was supplied.")
 
     print("\nMATCHUP-ADJUSTED SCORING PROJECTIONS")
     print("===================================")
