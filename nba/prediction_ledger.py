@@ -27,6 +27,15 @@ FIELDS = [
     "actual_home", "actual_away", "settled_at",
 ]
 
+def _as_bool(value: Any) -> bool:
+    """Parse explicit readiness flags without treating the string 'false' as true."""
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)):
+        return value == 1
+    return str(value or "").strip().casefold() in {"true", "1", "yes"}
+
+
 def build_row(payload: dict[str, Any], run_id: str, git_sha: str,
               forecasted_at: str | None = None) -> dict[str, Any]:
     result = payload.get("result") or {}
@@ -73,8 +82,8 @@ def build_row(payload: dict[str, Any], run_id: str, git_sha: str,
         "spread_quote_at": odds.get("spread_last_updated"),
         "total_quote_at": odds.get("total_last_updated"),
         "odds_source": odds.get("source") or payload.get("odds_source") or "",
-        "availability_confirmed": bool(payload.get("availability_confirmed")),
-        "data_ready": bool(payload.get("data_ready")),
+        "availability_confirmed": _as_bool(payload.get("availability_confirmed")),
+        "data_ready": _as_bool(payload.get("data_ready")),
         "actual_home": "", "actual_away": "", "settled_at": "",
     }
 
