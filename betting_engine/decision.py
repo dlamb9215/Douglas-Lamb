@@ -60,14 +60,20 @@ def quote_age_hours(quoted_at: str, now: datetime | None = None) -> float:
     return (current.astimezone(timezone.utc) - stamp.astimezone(timezone.utc)).total_seconds() / 3600
 
 
+def _validate_american_odds(value: Any, label: str) -> None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not isfinite(float(value)) or value == 0:
+        raise ValueError(f"{label} must be a finite non-zero American price")
+
+
 def evaluate(candidate: BetCandidate, *, now: datetime | None = None,
              max_quote_age_hours: float = 6.0, min_edge: float = 0.025,
              min_ev_per_unit: float = 0.02, max_kelly_fraction: float = 0.05) -> dict[str, Any]:
     p, push = candidate.model_probability, candidate.push_probability
     if not isfinite(float(p)) or not isfinite(float(push)) or not 0 <= p <= 1 or not 0 <= push < 1 or p + push > 1:
         raise ValueError("Invalid model or push probability")
-    if isinstance(candidate.odds_american, bool) or not isinstance(candidate.odds_american, (int, float)) or not isfinite(float(candidate.odds_american)) or candidate.odds_american == 0:
-        raise ValueError("American odds must be a finite non-zero number")
+    _validate_american_odds(candidate.odds_american, "American odds")
+    if candidate.opposite_odds_american is not None:
+        _validate_american_odds(candidate.opposite_odds_american, "Opposite American odds")
     if not candidate.sport or candidate.sport.upper() not in {"NBA", "NFL"}:
         raise ValueError("sport must be NBA or NFL")
     if not candidate.sportsbook:
@@ -130,7 +136,9 @@ def rank_candidates(candidates: Iterable[BetCandidate], **kwargs: Any) -> list[d
 
 def attach_no_vig_market(result: dict[str, Any], opposite_odds: int) -> dict[str, Any]:
     """Add a two-way no-vig market probability when both sides are available."""
-    a, b = no_vig_probabilities(int(result["odds_american"]), opposite_odds)
+    _validate_american_odds(opposite_odds, "Opposite American odds")
+    _validate_american_odds(result["odds_american"], "American odds")
+    a, b = no_vig_probabilities(result["odds_american"], opposite_odds)
     result["no_vig_market_probability"] = round(a, 4)
     result["no_vig_opposite_probability"] = round(b, 4)
     result["edge_vs_no_vig_market"] = round(result["model_probability"] - a, 4)
