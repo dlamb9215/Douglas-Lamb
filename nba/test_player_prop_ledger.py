@@ -55,6 +55,28 @@ class TestNBAPlayerPropLedger(unittest.TestCase):
         self.assertFalse(row["bet_eligible"])
         self.assertEqual(row["actual"], "")
 
+    def test_string_false_readiness_flags_remain_false(self):
+        payload = dict(self.payload)
+        teams = {"BOS": [dict(self.payload["teams"]["BOS"][0])]}
+        player = teams["BOS"][0]
+        player["availability_confirmed"] = "false"
+        player["bet_eligible"] = "false"
+        payload["teams"] = teams
+        row = build_rows(payload, self.readiness, "run-1", "sha-1")[0]
+        self.assertFalse(row["availability_confirmed"])
+        self.assertFalse(row["bet_eligible"])
+
+    def test_string_true_readiness_flags_are_true(self):
+        payload = dict(self.payload)
+        teams = {"BOS": [dict(self.payload["teams"]["BOS"][0])]}
+        player = teams["BOS"][0]
+        player["availability_confirmed"] = "true"
+        player["bet_eligible"] = "1"
+        payload["teams"] = teams
+        row = build_rows(payload, self.readiness, "run-1", "sha-1")[0]
+        self.assertTrue(row["availability_confirmed"])
+        self.assertTrue(row["bet_eligible"])
+
     def test_refuses_postgame_or_missing_start_time_forecasts(self):
         payload = dict(self.payload, retrieved_at="2026-12-08T20:00:00Z")
         with self.assertRaisesRegex(ValueError, "at or after game start"):
