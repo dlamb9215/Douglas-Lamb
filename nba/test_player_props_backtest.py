@@ -169,4 +169,48 @@ class TestPlayerPropBacktest(unittest.TestCase):
         self.assertEqual(holdout["bets"],6)
         self.assertFalse(holdout["sample_sufficient_for_review"])
 
+
+    def test_compares_player_prop_probability_to_point_in_time_no_vig_market(self):
+        rows = [
+            {"forecast_id":"a","player":"A","stat":"points","projection":25,"actual":28,"line":24.5,
+             "over_probability":65,"bet_eligible":"true",
+             "forecasted_at":"2026-11-12T18:00:00Z","game_start_time":"2026-11-12T23:00:00Z",
+             "over_odds":"-110","under_odds":"-110","quote_at":"2026-11-12T17:00:00Z"},
+            {"forecast_id":"b","player":"B","stat":"points","projection":18,"actual":16,"line":19.5,
+             "over_probability":40,"bet_eligible":"true",
+             "forecasted_at":"2026-11-13T18:00:00Z","game_start_time":"2026-11-13T23:00:00Z",
+             "over_odds":"-120","under_odds":"+100","quote_at":"2026-11-13T17:00:00Z"},
+        ]
+        with tempfile.TemporaryDirectory() as folder:
+            path=Path(folder)/"market.csv"
+            with path.open("w",newline="",encoding="utf-8") as handle:
+                writer=csv.DictWriter(handle,fieldnames=rows[0].keys())
+                writer.writeheader(); writer.writerows(rows)
+            report=evaluate(path)
+        benchmark=report["by_stat"]["points"]["versus_no_vig_market"]
+        self.assertEqual(benchmark["bets"],2)
+        self.assertIsNotNone(benchmark["model_minus_market_brier"])
+        self.assertIsNotNone(benchmark["model_minus_market_log_loss"])
+
+    def test_ignores_future_and_stale_player_prop_market_quotes(self):
+        rows = [
+            {"player":"A","stat":"points","projection":20,"actual":22,"line":21.5,
+             "over_probability":60,"bet_eligible":"true",
+             "forecasted_at":"2026-11-12T18:00:00Z","game_start_time":"2026-11-12T23:00:00Z",
+             "over_odds":"-110","under_odds":"-110","quote_at":"2026-11-12T18:01:00Z"},
+            {"player":"B","stat":"points","projection":20,"actual":18,"line":19.5,
+             "over_probability":40,"bet_eligible":"true",
+             "forecasted_at":"2026-11-13T18:00:00Z","game_start_time":"2026-11-13T23:00:00Z",
+             "over_odds":"-110","under_odds":"-110","quote_at":"2026-11-13T11:00:00Z"},
+        ]
+        with tempfile.TemporaryDirectory() as folder:
+            path=Path(folder)/"stale.csv"
+            with path.open("w",newline="",encoding="utf-8") as handle:
+                writer=csv.DictWriter(handle,fieldnames=rows[0].keys())
+                writer.writeheader(); writer.writerows(rows)
+            report=evaluate(path)
+        benchmark=report["by_stat"]["points"]["versus_no_vig_market"]
+        self.assertEqual(benchmark["bets"],0)
+        self.assertEqual(report["invalid_or_unusable_market_quotes"],2)
+
 if __name__=="__main__": unittest.main()
