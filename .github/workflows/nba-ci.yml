@@ -62,7 +62,7 @@ jobs:
           }
           for side, abbreviation in expected.items():
               fallbacks = re.findall(
-                  rf"inputs\\.{side} \\|\\| '([A-Z]{{2,4}})'", source
+                  rf"inputs[.]{side} [|][|] '([A-Z]{{2,4}})'", source
               )
               assert fallbacks, f"No {side} fallback found in simulator workflow"
               assert set(fallbacks) == {abbreviation}, (
