@@ -124,8 +124,12 @@ def run(team_csv="nba/data/historical_team_games.csv",
         vals={k:_float(r,k) for k in ("minutes","points","rebounds","assists")}
         if any(v is None for v in vals.values()): continue
         player_rows.append({**r,"date":d.isoformat(),**vals})
+    # Keep each player-team stint separate. A midseason trade must not carry
+    # the previous team's minutes or production into the new team's baseline.
     by_player=defaultdict(list)
-    for r in player_rows: by_player[str(r["player"]).strip().casefold()].append(r)
+    for r in player_rows:
+        key=(str(r["team"]).strip().upper(), str(r["player"]).strip().casefold())
+        by_player[key].append(r)
     player_metrics={}
     for stat in ("minutes","points","rebounds","assists"):
         rolling_pairs=[]; season_pairs=[]

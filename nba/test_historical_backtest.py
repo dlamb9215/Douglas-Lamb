@@ -57,6 +57,25 @@ class HistoricalBacktestTests(unittest.TestCase):
             self.assertEqual(evidence["samples"],3)
             self.assertEqual(evidence["interval_method"],"paired normal approximation; descriptive, not betting validation")
 
+
+    def test_traded_player_history_is_separated_by_team(self):
+        with tempfile.TemporaryDirectory() as d:
+            team=Path(d)/"team.csv"; player=Path(d)/"player.csv"
+            team.write_text("game_date,team,opponent,is_home,points_for,points_against\\n",encoding="utf-8")
+            with player.open("w",newline="") as f:
+                w=csv.DictWriter(f,fieldnames=["game_date","player","team","minutes","points","rebounds","assists"])
+                w.writeheader()
+                for i in range(1,7):
+                    w.writerow({"game_date":f"2026-04-{i:02d}","player":"Same Player","team":"BOS",
+                                "minutes":30,"points":20,"rebounds":5,"assists":6})
+                for i in range(7,13):
+                    w.writerow({"game_date":f"2026-04-{i:02d}","player":"Same Player","team":"NYK",
+                                "minutes":18,"points":8,"rebounds":3,"assists":2})
+            result=run(team,player,Path(d)/"out.json","2026-04-13",min_history=5)
+        # One evaluated game per team after five prior games. The two team stints
+        # must not be combined into one 12-game player history.
+        self.assertEqual(result["players"]["points"]["samples"],2)
+
     def test_future_only_rows_do_not_leak(self):
         with tempfile.TemporaryDirectory() as d:
             team=Path(d)/"team.csv"; player=Path(d)/"player.csv"
