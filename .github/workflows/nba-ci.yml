@@ -60,6 +60,7 @@ jobs:
               "home": str(inputs["home"]["default"]).upper(),
               "away": str(inputs["away"]["default"]).upper(),
           }
+          assert inputs["game_date"]["default"] == "", "game_date must default to the current date at runtime"
           for side, abbreviation in expected.items():
               fallbacks = re.findall(
                   rf"inputs[.]{side} [|][|] '([A-Z]{{2,4}})'", source
