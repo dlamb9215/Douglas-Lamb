@@ -11,6 +11,7 @@ on:
       - "matchup_player_pipeline.py"
       - "nba/**"
       - ".github/workflows/betting-engine-tests.yml"
+      - ".github/workflows/run_nba_simulator.yml"
   pull_request:
     paths:
       - "betting_engine/**"
