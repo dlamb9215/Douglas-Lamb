@@ -61,6 +61,7 @@ jobs:
               "away": str(inputs["away"]["default"]).upper(),
           }
           assert inputs["game_date"]["default"] == "", "game_date must default to the current date at runtime"
+          assert inputs["game_date"].get("required") is False, "game_date must be optional so runtime date fallback can be used"
           for side, abbreviation in expected.items():
               fallbacks = re.findall(
                   rf"inputs[.]{side} [|][|] '([A-Z]{{2,4}})'", source
