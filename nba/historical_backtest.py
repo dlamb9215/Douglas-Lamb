@@ -136,13 +136,21 @@ def run(team_csv="nba/data/historical_team_games.csv",
         for rows in by_player.values():
             rows.sort(key=lambda x:x["date"])
             prior=[]
+            # Score every row from a calendar day against history available
+            # before that day. Only then add the day's outcomes, preventing
+            # same-day duplicate/double-header rows from leaking into peers.
+            by_day=defaultdict(list)
             for row in rows:
+                by_day[row["date"]].append(row)
+            for day in sorted(by_day):
+                day_rows=by_day[day]
                 if len(prior)>=min_history:
                     rolling=mean(x[stat] for x in prior[-10:])
                     season=mean(x[stat] for x in prior)
-                    rolling_pairs.append((row[stat],rolling))
-                    season_pairs.append((row[stat],season))
-                prior.append(row)
+                    for row in day_rows:
+                        rolling_pairs.append((row[stat],rolling))
+                        season_pairs.append((row[stat],season))
+                prior.extend(day_rows)
         player_metrics[stat]={
             "samples":len(rolling_pairs),"rolling_last_10_mae":_mae(rolling_pairs),
             "prior_season_to_date_mae":_mae(season_pairs),
