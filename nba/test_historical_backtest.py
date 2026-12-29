@@ -76,6 +76,25 @@ class HistoricalBacktestTests(unittest.TestCase):
         # must not be combined into one 12-game player history.
         self.assertEqual(result["players"]["points"]["samples"],2)
 
+    def test_same_day_player_rows_share_only_prior_day_history(self):
+        with tempfile.TemporaryDirectory() as d:
+            team=Path(d)/"team.csv"; player=Path(d)/"player.csv"
+            team.write_text("game_date,team,opponent,is_home,points_for,points_against\\n",encoding="utf-8")
+            with player.open("w",newline="") as f:
+                w=csv.DictWriter(f,fieldnames=["game_date","player","team","minutes","points","rebounds","assists"])
+                w.writeheader()
+                for i in range(1,6):
+                    w.writerow({"game_date":f"2026-05-{i:02d}","player":"Same Player","team":"BOS",
+                                "minutes":30,"points":10,"rebounds":5,"assists":4})
+                # Both rows must use the five prior dates, not each other's outcome.
+                w.writerow({"game_date":"2026-05-06","player":"Same Player","team":"BOS",
+                            "minutes":30,"points":100,"rebounds":5,"assists":4})
+                w.writerow({"game_date":"2026-05-06","player":"Same Player","team":"BOS",
+                            "minutes":30,"points":0,"rebounds":5,"assists":4})
+            result=run(team,player,Path(d)/"out.json","2026-05-07",min_history=5)
+        self.assertEqual(result["players"]["points"]["samples"],2)
+        self.assertEqual(result["players"]["points"]["rolling_last_10_mae"],45.0)
+
     def test_future_only_rows_do_not_leak(self):
         with tempfile.TemporaryDirectory() as d:
             team=Path(d)/"team.csv"; player=Path(d)/"player.csv"
