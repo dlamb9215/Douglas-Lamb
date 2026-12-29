@@ -31,6 +31,10 @@ class TestNBADataQuality(unittest.TestCase):
     def test_valid_30_team_file(self):
         report = validate_payload(payload(), 72, self.now)
         self.assertTrue(report["ready"])
+        self.assertEqual(report["readiness_scope"], "schema_and_freshness_only")
+        self.assertEqual(report["feature_readiness"], "unavailable")
+        self.assertEqual(report["available_optional_features"], 0)
+        self.assertEqual(report["optional_feature_count"], len(report["optional_feature_coverage"]))
         self.assertEqual(report["team_count"], 30)
         self.assertEqual(report["age_hours"], .5)
 
@@ -62,6 +66,8 @@ class TestNBADataQuality(unittest.TestCase):
         report = validate_payload(data, 72, self.now)
         self.assertTrue(any("Early-season sample" in warning for warning in report["warnings"]))
         self.assertTrue(any("Unavailable optional team features" in warning for warning in report["warnings"]))
+        self.assertEqual(report["feature_readiness"], "unavailable")
+        self.assertTrue(any("schema/freshness readiness does not imply full feature coverage" in warning for warning in report["warnings"]))
 
     def test_rejects_invalid_optional_three_point_feature(self):
         data = payload()

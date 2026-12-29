@@ -139,6 +139,19 @@ def validate_payload(payload: dict, max_age_hours: float = 72, now: datetime | N
     unavailable = [field for field, count in feature_counts.items() if count == 0]
     if unavailable:
         warnings.append("Unavailable optional team features: " + ", ".join(unavailable))
+    # "ready" below is intentionally a schema/freshness gate, not a claim that
+    # every optional modelling feature is populated or that the model is bet-ready.
+    available_optional = len(OPTIONAL_FIELDS) - len(unavailable)
+    feature_readiness = (
+        "complete" if not unavailable else
+        "unavailable" if available_optional == 0 else
+        "partial"
+    )
+    if feature_readiness != "complete":
+        warnings.append(
+            "Feature readiness is " + feature_readiness
+            + "; schema/freshness readiness does not imply full feature coverage."
+        )
     if payload.get("source") != "DunkAPI get_team_stats (ESPN-derived)":
         warnings.append("Unrecognized or missing provider provenance; verify source before using.")
     methods = payload.get("methods", {})
@@ -147,6 +160,10 @@ def validate_payload(payload: dict, max_age_hours: float = 72, now: datetime | N
 
     report = {
         "ready": not errors,
+        "readiness_scope": "schema_and_freshness_only",
+        "feature_readiness": feature_readiness,
+        "available_optional_features": available_optional,
+        "optional_feature_count": len(OPTIONAL_FIELDS),
         "team_count": len(teams),
         "season": payload.get("season"),
         "prior_season": payload.get("prior_season"),
