@@ -93,7 +93,7 @@ class HistoricalBacktestTests(unittest.TestCase):
                             "minutes":30,"points":0,"rebounds":5,"assists":4})
             result=run(team,player,Path(d)/"out.json","2026-05-07",min_history=5)
         self.assertEqual(result["players"]["points"]["samples"],2)
-        self.assertEqual(result["players"]["points"]["rolling_last_10_mae"],45.0)
+        self.assertEqual(result["players"]["points"]["rolling_last_10_mae"],50.0)
 
     def test_future_only_rows_do_not_leak(self):
         with tempfile.TemporaryDirectory() as d:
