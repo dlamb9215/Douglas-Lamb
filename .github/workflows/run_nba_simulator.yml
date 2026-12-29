@@ -56,8 +56,8 @@ on:
         default: "5000000"
         type: string
       game_date:
-        description: Matchup date YYYY-MM-DD
-        required: true
+        description: Matchup date YYYY-MM-DD; leave blank to use the current NBA date
+        required: false
         default: ""
         type: string
       run_all_games:
