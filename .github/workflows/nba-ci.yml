@@ -44,6 +44,32 @@ jobs:
           assert "workflow_dispatch" in workflow.get(True, workflow.get("on", {})), "NBA workflow must retain workflow_dispatch"
           print("NBA workflow YAML structure: valid")
           PY
+      - name: Validate matchup dispatch defaults and fallbacks
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          import yaml
+
+          path = Path(".github/workflows/run_nba_simulator.yml")
+          source = path.read_text(encoding="utf-8")
+          workflow = yaml.safe_load(source)
+          triggers = workflow.get(True, workflow.get("on", {}))
+          inputs = triggers["workflow_dispatch"]["inputs"]
+          expected = {
+              "home": str(inputs["home"]["default"]).upper(),
+              "away": str(inputs["away"]["default"]).upper(),
+          }
+          for side, abbreviation in expected.items():
+              fallbacks = re.findall(
+                  rf"inputs\\.{side} \\|\\| '([A-Z]{{2,4}})'", source
+              )
+              assert fallbacks, f"No {side} fallback found in simulator workflow"
+              assert set(fallbacks) == {abbreviation}, (
+                  f"{side} dispatch default {abbreviation} disagrees with fallbacks {fallbacks}"
+              )
+          print(f"NBA matchup defaults and fallbacks agree: {expected['away']} at {expected['home']}")
+          PY
       - name: Run NBA unit and backtest tests
         run: python -m unittest -v nba.test_historical_edges nba.test_historical_import nba.test_historical_backtest nba.test_historical_player_profiles nba.test_simulator nba.test_backtest nba.test_prediction_ledger nba.test_settle_ledger nba.test_data_quality nba.test_data_hub nba.test_schedule nba.test_odds nba.test_espn_odds nba.test_injuries nba.test_player_props nba.test_prop_correlations nba.test_player_prop_odds nba.test_player_props_backtest nba.test_player_prop_ledger nba.test_settle_player_prop_ledger nba.test_slate_runner betting_engine.test_decision betting_engine.test_integrations
       - name: Compile NBA simulator modules
