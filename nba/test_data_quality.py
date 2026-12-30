@@ -38,6 +38,35 @@ class TestNBADataQuality(unittest.TestCase):
         self.assertEqual(report["team_count"], 30)
         self.assertEqual(report["age_hours"], .5)
 
+    def test_one_team_value_does_not_count_as_complete_feature_coverage(self):
+        data = payload()
+        data["teams"]["BOS"]["recent_pace"] = 99.5
+        report = validate_payload(data, 72, self.now)
+        self.assertEqual(report["feature_readiness"], "partial")
+        self.assertEqual(report["available_optional_features"], 1)
+        self.assertEqual(report["fully_covered_optional_features"], 0)
+        self.assertEqual(report["optional_feature_coverage_pct"]["recent_pace"], round(100 / 30, 1))
+        self.assertTrue(any("recent_pace=1/30" in warning for warning in report["warnings"]))
+
+    def test_complete_requires_every_team_for_every_optional_feature(self):
+        data = payload()
+        for row in data["teams"].values():
+            for field in (
+                "recent_pace", "recent_off_rating", "recent_def_rating",
+                "home_off_rating", "home_def_rating", "road_off_rating",
+                "road_def_rating", "three_pa_rate", "fg3_pct",
+                "opp_three_pa_rate", "opp_fg3_pct", "score_sd",
+            ):
+                row[field] = 100.0 if field in {
+                    "recent_pace", "recent_off_rating", "recent_def_rating",
+                    "home_off_rating", "home_def_rating", "road_off_rating",
+                    "road_def_rating", "score_sd",
+                } else 0.5
+        report = validate_payload(data, 72, self.now)
+        self.assertEqual(report["feature_readiness"], "complete")
+        self.assertEqual(report["fully_covered_optional_features"], len(report["optional_feature_coverage"]))
+        self.assertTrue(all(value == 100.0 for value in report["optional_feature_coverage_pct"].values()))
+
     def test_rejects_stale_file(self):
         with self.assertRaisesRegex(ValueError, "stale"):
             validate_payload(payload(), 0.25, self.now)
