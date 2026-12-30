@@ -1106,7 +1106,7 @@ class TestNBAPlayerProps(unittest.TestCase):
         self.assertEqual(result["top_provisional_props_by_team"]["ATL"], [])
 
 
-    def test_research_projection_roster_falls_back_to_team_verified_espn(self):
+    def test_research_projection_roster_fails_closed_without_independent_nba_stats(self):
         from unittest.mock import patch
         from nba.player_props import fetch_research_projection_roster
         roster = [{
@@ -1118,13 +1118,13 @@ class TestNBAPlayerProps(unittest.TestCase):
         with (
             patch("nba.player_props.fetch_projection_roster",
                   side_effect=RuntimeError("NBA Stats unavailable")),
-            patch("nba.player_props._fetch_espn_roster", return_value=roster),
+            patch("nba.player_props._fetch_espn_roster", return_value=roster) as espn,
         ):
-            result = fetch_research_projection_roster("BOS", 2027)
-        self.assertEqual(len(result), 12)
-        self.assertTrue(all(p["gamelog_provider"] == "ESPN" for p in result))
+            with self.assertRaisesRegex(RuntimeError, "NBA Stats unavailable"):
+                fetch_research_projection_roster("BOS", 2027)
+        espn.assert_not_called()
 
-    def test_research_projection_roster_rejects_wrong_team_espn_fallback(self):
+    def test_research_projection_roster_does_not_fallback_to_wrong_team_espn(self):
         from unittest.mock import patch
         from nba.player_props import fetch_research_projection_roster
         roster = [{
@@ -1135,10 +1135,11 @@ class TestNBAPlayerProps(unittest.TestCase):
         with (
             patch("nba.player_props.fetch_projection_roster",
                   side_effect=RuntimeError("NBA Stats unavailable")),
-            patch("nba.player_props._fetch_espn_roster", return_value=roster),
+            patch("nba.player_props._fetch_espn_roster", return_value=roster) as espn,
         ):
-            with self.assertRaisesRegex(RuntimeError, "ESPN fallback failed team validation"):
+            with self.assertRaisesRegex(RuntimeError, "NBA Stats unavailable"):
                 fetch_research_projection_roster("BOS", 2027)
+        espn.assert_not_called()
 
 
 
