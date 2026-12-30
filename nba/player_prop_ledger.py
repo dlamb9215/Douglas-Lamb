@@ -60,14 +60,27 @@ def build_rows(payload: dict[str, Any], readiness: dict[str, Any],
             for stat, projection in (player.get("projections") or {}).items():
                 if not isinstance(projection, dict):
                     continue
-                line = projection.get("line")
-                over_p = projection.get("over_probability")
-                under_p = projection.get("under_probability")
-                if line is None or over_p is None or under_p is None:
+                # Archive every supported pregame stat forecast, including
+                # research-only rows with no sportsbook line. Market calibration
+                # is optional and is evaluated separately from projection accuracy.
+                supported_stats = {
+                    "points", "rebounds", "assists", "threes", "steals", "blocks",
+                    "turnovers", "blocks_steals", "pra", "points_rebounds",
+                    "points_assists", "rebounds_assists",
+                }
+                if str(stat).lower() not in supported_stats:
                     continue
-                line, over_p, under_p = float(line), float(over_p), float(under_p)
-                if not 0 <= over_p <= 100 or not 0 <= under_p <= 100:
-                    raise ValueError(f"invalid {stat} probability for {player.get('player')}")
+                if projection.get("mean") is None:
+                    continue
+                line = projection.get("line")
+                over_p = projection.get("over_probability") if line is not None else None
+                under_p = projection.get("under_probability") if line is not None else None
+                if line is not None and over_p is not None and under_p is not None:
+                    line, over_p, under_p = float(line), float(over_p), float(under_p)
+                    if not 0 <= over_p <= 100 or not 0 <= under_p <= 100:
+                        raise ValueError(f"invalid {stat} probability for {player.get('player')}")
+                else:
+                    line, over_p, under_p = "", "", ""
                 market = projection.get("market") or {}
                 player_id = str(player.get("player_id") or "")
                 player_name = str(player.get("player") or "").strip()
