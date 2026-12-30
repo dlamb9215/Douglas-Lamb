@@ -51,6 +51,7 @@ class TestNBADataQuality(unittest.TestCase):
     def test_complete_requires_every_team_for_every_optional_feature(self):
         data = payload()
         for row in data["teams"].values():
+            row["score_sd_source"] = "historical_game_logs"
             for field in (
                 "recent_pace", "recent_off_rating", "recent_def_rating",
                 "home_off_rating", "home_def_rating", "road_off_rating",
@@ -68,6 +69,15 @@ class TestNBADataQuality(unittest.TestCase):
         self.assertEqual(report["feature_readiness"], "complete")
         self.assertEqual(report["fully_covered_optional_features"], len(report["optional_feature_coverage"]))
         self.assertTrue(all(value == 100.0 for value in report["optional_feature_coverage_pct"].values()))
+
+    def test_fallback_score_sd_does_not_count_as_observed_feature_coverage(self):
+        data = payload()
+        for row in data["teams"].values():
+            row["score_sd"] = 11.5
+        report = validate_payload(data, 72, self.now)
+        self.assertEqual(report["optional_feature_coverage"]["score_sd"], 0)
+        self.assertEqual(report["optional_feature_coverage_pct"]["score_sd"], 0.0)
+        self.assertTrue(any("score_sd" in warning for warning in report["warnings"]))
 
     def test_rejects_stale_file(self):
         with self.assertRaisesRegex(ValueError, "stale"):
