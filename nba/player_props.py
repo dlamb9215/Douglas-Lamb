@@ -1074,6 +1074,16 @@ def project_player(player: dict[str, Any], games: list[dict[str, Any]], injury_s
     }
 
 
+def rotation_allocation_status(minutes: float, target: float = 240.0) -> str:
+    """Classify regulation-minute allocation with a half-minute tolerance."""
+    value = float(minutes)
+    if value > target + 0.5:
+        return "failed_overallocated"
+    if value < target - 0.5:
+        return "underfilled"
+    return "passed"
+
+
 def availability_label(status: str | None, source: str, official_verified: bool) -> str:
     """Describe injury status without promoting a third-party feed to official."""
     if status in {"Available", "Probable"}:
@@ -1909,9 +1919,7 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
                 player_projection["rotation_rank"] = rank + 1
         teams[team_code] = sorted(projections, key=lambda row: row["projected_minutes"], reverse=True)
         allocated_minutes = sum(float(row.get("projected_minutes") or 0.0) for row in projections)
-        allocation_status = "passed" if 0 < allocated_minutes <= 240.5 else (
-            "underfilled" if allocated_minutes <= 240.5 else "failed_overallocated"
-        )
+        allocation_status = rotation_allocation_status(allocated_minutes)
         if allocation_status == "failed_overallocated":
             warnings.append(
                 f"{team_code} projected player minutes total {allocated_minutes:.1f}, above the 240-minute "
