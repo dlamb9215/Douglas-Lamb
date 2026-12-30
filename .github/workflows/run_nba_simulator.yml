@@ -386,6 +386,57 @@ jobs:
           echo "Unable to archive player-prop forecasts after five concurrent-update retries."
           exit 1
 
+      - name: Settle completed player props and backtest forecast accuracy
+        if: github.event_name == 'workflow_dispatch' && inputs.run_all_games != true && steps.verify_matchup.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 20
+        env:
+          GITHUB_REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          LEDGER=nba/ledger/player_props.csv
+          if [ ! -s "$LEDGER" ]; then
+            echo "No archived player-prop forecasts exist yet; settlement/backtest skipped."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3 4 5; do
+            git fetch origin "$GITHUB_REF_NAME"
+            git reset --hard "origin/$GITHUB_REF_NAME"
+            python -m nba.settle_player_prop_ledger --ledger "$LEDGER" | tee nba-player-prop-settlement.txt
+            python -m nba.player_props_backtest --csv "$LEDGER" --output nba/ledger/player_prop_backtest.json | tee nba-player-prop-backtest.txt
+            git add "$LEDGER" nba/ledger/player_prop_backtest.json
+            if git diff --cached --quiet; then
+              echo "Player-prop settlement and backtest are current; no ledger commit required."
+              exit 0
+            fi
+            git commit -m "Settle and backtest NBA player-prop forecasts"
+            if git push origin "HEAD:$GITHUB_REF_NAME"; then
+              exit 0
+            fi
+            echo "Player-prop settlement push raced; retrying (attempt $attempt/5)."
+          done
+          echo "Unable to publish player-prop settlement/backtest after five retries."
+          exit 1
+
+      - name: Publish player-prop backtest summary
+        if: always() && github.event_name == 'workflow_dispatch' && inputs.run_all_games != true
+        shell: bash
+        run: |
+          {
+            echo ""
+            echo "## Player-Prop Projection Accuracy and Market Calibration"
+            echo ""
+            if [ -s nba-player-prop-backtest.txt ]; then
+              cat nba-player-prop-backtest.txt
+            elif [ -s nba/ledger/player_prop_backtest.json ]; then
+              cat nba/ledger/player_prop_backtest.json
+            else
+              echo "No player-prop backtest report generated yet."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Publish projected game score and simulation results in workflow summary
         if: always() && github.event_name == 'workflow_dispatch' && inputs.run_all_games != true
         shell: bash
@@ -447,6 +498,9 @@ jobs:
             nba-player-projections.json
             nba-player-projections.txt
             nba-player-prop-correlations.txt
+            nba-player-prop-settlement.txt
+            nba-player-prop-backtest.txt
+            nba/ledger/player_prop_backtest.json
             player-prop-readiness.txt
             nba/historical_edges.json
             nba/historical_backtest.json
