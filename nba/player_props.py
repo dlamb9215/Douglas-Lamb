@@ -2100,9 +2100,11 @@ def render_prop_summary(result: dict[str, Any]) -> str:
                     median_value = projection.get("median")
                     p75_value = projection.get("p75")
                     if isinstance(projected_mean, (int, float)):
+                        median_text = f"{median_value:.1f}" if isinstance(median_value, (int, float)) else "n/a"
+                        p75_text = f"{p75_value:.1f}" if isinstance(p75_value, (int, float)) else "n/a"
                         lines.append(
                             f"    {stat.upper()} FORECAST: mean {projected_mean:.1f} | "
-                            f"median {median_value:.1f} | P75 {p75_value:.1f} "
+                            f"median {median_text} | P75 {p75_text} "
                             "(no sportsbook line; no market over/under probability)"
                         )
                     else:
