@@ -440,6 +440,12 @@ class TestNBAPlayerProps(unittest.TestCase):
         self.assertLessEqual(result["role_usage_multiplier"], 1.10)
         self.assertGreater(result["projections"]["points"]["mean"], 0)
 
+    def test_official_report_status_is_not_confirmed_when_roster_validation_is_incomplete(self):
+        from nba.player_props import availability_label
+        label = availability_label("Available", "NBA official injury report", False)
+        self.assertIn("roster/team validation incomplete", label)
+        self.assertNotIn("verified NBA official", label)
+
     def test_rotation_allocation_requires_full_regulation_minutes(self):
         from nba.player_props import rotation_allocation_status
         self.assertEqual(rotation_allocation_status(240.0), "passed")
