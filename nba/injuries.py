@@ -512,43 +512,97 @@ def _tables_contain_target_game(tables: list[list[list[Any]]], teams: set[str], 
 
 
 def _espn_injury_fallback(game_date: date, target_teams: set[str]) -> dict[str, Any]:
-    """Third-party fallback used only when the NBA-hosted report is inaccessible."""
+    """Parse ESPN's public injury endpoint in both flat and team-grouped shapes.
+
+    ESPN has returned a top-level list of team objects whose injuries/athletes
+    are nested under each team, as well as flat player-level rows. Supporting
+    both shapes prevents the old parser from silently returning zero injuries.
+    This feed remains third-party and never upgrades availability to confirmed.
+    """
     url = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/injuries"
     payload = json.loads(_get(url).decode("utf-8", errors="replace"))
     entries = payload.get("injuries")
     if not isinstance(entries, list):
         raise RuntimeError("ESPN injury feed returned no recognizable injuries array")
     aliases = {"GSW": "GS", "NOP": "NO", "NYK": "NY", "SAS": "SA", "UTA": "UTAH", "WAS": "WSH"}
-    rows = []
-    for entry in entries:
-        if not isinstance(entry, dict):
-            continue
-        team = entry.get("team") or {}
-        athlete = entry.get("athlete") or {}
-        injury = entry.get("injury") or entry
-        code = str(team.get("abbreviation") or "").upper()
-        code = aliases.get(code, code)
-        if code not in target_teams:
-            continue
-        name = athlete.get("displayName") or athlete.get("fullName") or athlete.get("name")
-        status = injury.get("status") or injury.get("type") or entry.get("status")
-        if not name or not status:
-            continue
-        folded = str(status).strip().casefold()
+
+    def team_code(value: Any) -> str:
+        if isinstance(value, dict):
+            value = value.get("abbreviation") or value.get("shortDisplayName") or value.get("name") or ""
+        code = str(value or "").strip().upper()
+        return aliases.get(code, code)
+
+    def text_value(value: Any) -> str:
+        if isinstance(value, dict):
+            for key in ("displayName", "name", "description", "shortName", "abbreviation", "value"):
+                if value.get(key) not in (None, ""):
+                    return text_value(value[key])
+            return ""
+        if isinstance(value, list):
+            return next((text_value(item) for item in value if text_value(item)), "")
+        return str(value or "").strip()
+
+    def normalize_status(value: Any) -> str:
+        raw = text_value(value)
+        folded = raw.casefold()
         if "out" in folded:
-            normalized = "Out"
-        elif "doubt" in folded:
-            normalized = "Doubtful"
-        elif "question" in folded or "day-to-day" in folded:
-            normalized = "Questionable"
-        elif "probab" in folded:
-            normalized = "Probable"
-        elif "avail" in folded or "active" in folded:
-            normalized = "Available"
-        else:
-            normalized = str(status).strip()
-        rows.append({"team": code, "player": str(name), "status": normalized,
-                     "reason": str(injury.get("details") or injury.get("shortComment") or "")})
+            return "Out"
+        if "doubt" in folded:
+            return "Doubtful"
+        if "question" in folded or "day-to-day" in folded or folded in {"gtd", "game time decision"}:
+            return "Questionable"
+        if "probab" in folded:
+            return "Probable"
+        if "avail" in folded or "active" in folded or folded in {"healthy", "not injured"}:
+            return "Available"
+        return raw
+
+    rows = []
+    seen = set()
+    for group in entries:
+        if not isinstance(group, dict):
+            continue
+        inherited_team = team_code(group.get("team"))
+        # Flat player rows have athlete at the top level. Team-grouped rows
+        # hold player injury records in injuries, athletes, or players.
+        player_entries = []
+        if group.get("athlete") or group.get("player"):
+            player_entries.append(group)
+        for collection_key in ("injuries", "athletes", "players"):
+            collection = group.get(collection_key)
+            if isinstance(collection, list):
+                player_entries.extend(item for item in collection if isinstance(item, dict))
+        for item in player_entries:
+            nested_injury = item.get("injury") if isinstance(item.get("injury"), dict) else {}
+            athlete = item.get("athlete") or item.get("player") or nested_injury.get("athlete") or {}
+            if isinstance(athlete, str):
+                name = athlete
+            elif isinstance(athlete, dict):
+                name = athlete.get("displayName") or athlete.get("fullName") or athlete.get("name")
+            else:
+                name = None
+            code = team_code(item.get("team")) or inherited_team
+            if code not in target_teams or not name:
+                continue
+            status_value = (
+                item.get("status") or item.get("availability") or item.get("statusType")
+                or nested_injury.get("status") or nested_injury.get("availability")
+                or item.get("type")
+            )
+            status = normalize_status(status_value)
+            if not status:
+                continue
+            reason = (
+                text_value(nested_injury.get("details"))
+                or text_value(nested_injury.get("shortComment"))
+                or text_value(item.get("details"))
+                or text_value(item.get("shortComment"))
+            )
+            key = (code, re.sub(r"[^a-z0-9]+", " ", str(name).casefold()).strip(), status)
+            if key in seen:
+                continue
+            seen.add(key)
+            rows.append({"team": code, "player": str(name), "status": status, "reason": reason})
     return {
         "game_date": game_date.isoformat(), "teams": sorted(target_teams),
         "report_url": url, "retrieved_at": datetime.now(timezone.utc).isoformat(),
