@@ -1498,7 +1498,8 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
                                           seed: int = 42,
                                           lines_by_player: dict[str, dict[str, Any]] | None = None,
                                           projected_lineups: dict[str, Any] | None = None,
-                                          external_starting_lineups: dict[str, Any] | None = None) -> dict[str, Any]:
+                                          external_starting_lineups: dict[str, Any] | None = None,
+                                          roster_cache: dict[str, list[dict[str, Any]]] | None = None) -> dict[str, Any]:
     """Produce non-betting projections, optionally guided by an unconfirmed projected rotation."""
     aliases = {"GSW": "GS", "NOP": "NO", "NYK": "NY", "SAS": "SA", "UTA": "UTAH", "WAS": "WSH"}
     team_codes = [aliases.get(home.upper(), home.upper()), aliases.get(away.upper(), away.upper())]
@@ -1557,7 +1558,7 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
     injury_status_map = {}
     injury_availability_verified = False
     provisional_injury_feed_verified = False
-    roster_cache: dict[str, list[dict[str, Any]]] = {}
+    roster_cache = dict(roster_cache or {})
     injury_source = "unavailable"
     injury_url = None
     try:
@@ -1587,7 +1588,10 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
                 # verification, even if a few names happened to parse.
                 injury_status_map = {}
             # Validate every official injury row against the correct current roster before trusting any status.
-            rosters_for_validation = {team: fetch_research_projection_roster(team, season) for team in team_codes}
+            rosters_for_validation = {
+                team: roster_cache.get(team) or fetch_research_projection_roster(team, season)
+                for team in team_codes
+            }
             independent_roster_verified = all(
                 bool(roster) and all(
                     player.get("roster_verification") == "independent NBA Stats/ESPN intersection"
@@ -2234,9 +2238,11 @@ def main():
     if not live_lines and dunkapi_key and external_starting_lineups and external_starting_lineups.get("game_id"):
         try:
             name_to_teams: dict[str, set[str]] = {}
+            dunk_roster_cache: dict[str, list[dict[str, Any]]] = {}
             for team in (args.home, args.away):
                 roster = fetch_research_projection_roster(team, args.season)
                 canonical_team = ALIASES.get(team.upper(), team.upper())
+                dunk_roster_cache[canonical_team] = roster
                 for player in roster:
                     name_key = _player_name_key(player.get("name", ""))
                     if name_key:
@@ -2271,6 +2277,7 @@ def main():
             args.home, args.away, game_day, args.season, args.trials, args.seed, lines,
             projected_lineups=projected_lineups,
             external_starting_lineups=external_starting_lineups,
+            roster_cache=locals().get("dunk_roster_cache", {}),
         )
     else:
         result = build_matchup_player_projections(
