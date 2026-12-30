@@ -966,6 +966,17 @@ def project_player(player: dict[str, Any], games: list[dict[str, Any]], injury_s
     }
 
 
+def availability_label(status: str | None, source: str, official_verified: bool) -> str:
+    """Describe injury status without promoting a third-party feed to official."""
+    if status in {"Available", "Probable"}:
+        if official_verified:
+            return f"listed {status.lower()} in verified NBA official injury report"
+        return f"listed {status.lower()} by third-party {source}; official availability unconfirmed"
+    if status:
+        return f"listed {status} by {source}; verify latest official report"
+    return "not confirmed; check official report and lineup"
+
+
 def _market_line(spec):
     if isinstance(spec, dict):
         try:
@@ -1537,6 +1548,7 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
             injury_statuses_by_team[status_team].append({"player_key": player_key, "status": status_value})
 
     teams = {}
+    rotation_allocation_by_team = {}
     for team_index, team_code in enumerate(team_codes):
         opponent_code = team_codes[1 - team_index]
         try:
@@ -1551,6 +1563,10 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
         except (RuntimeError, OSError, ValueError) as exc:
             warnings.append(f"Could not retrieve {team_code} roster: {exc}")
             teams[team_code] = []
+            rotation_allocation_by_team[team_code] = {
+                "status": "unavailable", "projected_minutes": 0.0,
+                "regulation_target_minutes": 240.0, "players_projected": 0,
+            }
             continue
         projections = []
         projected_roster = projected_teams.get(team_code, {}) if projected_lineups else {}
@@ -1576,9 +1592,10 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
                 excluded_players_by_team[team_code].append({"player": player["name"], "status": status, "source": injury_source})
                 warnings.append(f"Excluded {player['name']} ({team_code}): injury-feed status is {status}.")
                 continue
-            if isinstance(projected_entry, dict) and _is_out_status(projected_entry.get("status")):
-                excluded_players_by_team[team_code].append({"player": player["name"], "status": projected_entry.get("status"), "source": "projected lineup"})
-                warnings.append(f"Excluded {player['name']} ({team_code}): projected lineup marks player Out.")
+            if isinstance(projected_entry, dict) and str(projected_entry.get("status", "")).strip().casefold() in {"out", "questionable", "doubtful", "inactive", "suspended"}:
+                projected_status = str(projected_entry.get("status")).strip()
+                excluded_players_by_team[team_code].append({"player": player["name"], "status": projected_status, "source": "projected lineup"})
+                warnings.append(f"Excluded {player['name']} ({team_code}): projected lineup marks player {projected_status}.")
                 continue
             rotation_minutes = rotation_sd = None
             if isinstance(projected_entry, dict):
@@ -1682,15 +1699,16 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
                     projection["projected_starter_source"] = "supplied projected lineup" if isinstance(projected_entry, dict) else (
                         "automatic ESPN/NBA recent game-log start frequency" if start_data_available else "automatic recent 5-game minutes/rotation rank; starter estimate"
                     )
-                    projection["availability"] = (
-                        "listed available/probable in verified official report" if status in {"Available", "Probable"}
-                        else "not confirmed; check official report and lineup"
+                    projection["availability"] = availability_label(
+                        status, injury_source, injury_availability_verified
                     )
                     projection["bet_eligible"] = False
                     projection["warnings"] = [
                         ("Minutes use a supplied projected rotation estimate, not a confirmed game-specific assignment."
                          if isinstance(projected_entry, dict)
-                         else "Minutes use historical player logs scaled to a shared 240-minute team regulation budget; starter status is estimated."),
+                         else ("Historical minutes were reduced to fit the shared 240-minute regulation budget; starter status is estimated."
+                               if rotation_scale < 1.0
+                               else "Historical minutes were not inflated because eligible logs do not cover a full team rotation; starter status is estimated.")),
                         "Availability and starting status are not confirmed by this projection."
                     ]
                     projections.append(projection)
@@ -1720,6 +1738,33 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
                 player_projection["projected_starter_source"] = starter_source
                 player_projection["rotation_rank"] = rank + 1
         teams[team_code] = sorted(projections, key=lambda row: row["projected_minutes"], reverse=True)
+        allocated_minutes = sum(float(row.get("projected_minutes") or 0.0) for row in projections)
+        allocation_status = "passed" if 0 < allocated_minutes <= 240.5 else (
+            "underfilled" if allocated_minutes <= 240.5 else "failed_overallocated"
+        )
+        if allocation_status == "failed_overallocated":
+            warnings.append(
+                f"{team_code} projected player minutes total {allocated_minutes:.1f}, above the 240-minute "
+                "regulation budget; all player projections for this team were withheld."
+            )
+            teams[team_code] = []
+            allocated_minutes = 0.0
+        elif allocation_status == "underfilled":
+            warnings.append(
+                f"{team_code} projected player minutes total {allocated_minutes:.1f}, below 240; "
+                "the available player logs do not cover a complete rotation."
+            )
+        rotation_allocation_by_team[team_code] = {
+            "status": allocation_status,
+            "projected_minutes": round(allocated_minutes, 2),
+            "regulation_target_minutes": 240.0,
+            "players_projected": len(teams[team_code]),
+            "minutes_source": (
+                "supplied projected lineup" if projected_lineups
+                else "historical player minutes; normalized downward only when above 240"
+            ),
+            "confirmed": False,
+        }
     return {
         "mode": "provisional_projection_only",
         "bet_eligible": False,
@@ -1736,6 +1781,7 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
         "excluded_players_by_team": excluded_players_by_team,
         "listed_out_by_team": {team: [row for row in rows if str(row.get("status", "")).strip().casefold() == "out"] for team, rows in excluded_players_by_team.items()},
         "teams": teams,
+        "rotation_allocation_by_team": rotation_allocation_by_team,
         "best_two_props_by_team": select_best_two_props(teams),
         "provisional_prop_watchlist_by_team": select_provisional_prop_watchlist(
             teams, allow_model_reference=provisional_injury_feed_verified
