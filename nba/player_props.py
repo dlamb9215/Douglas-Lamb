@@ -381,15 +381,40 @@ def fetch_projection_roster(team: str, season: int = 2027) -> list[dict[str, Any
     return verified
 
 def fetch_research_projection_roster(team: str, season: int = 2027) -> list[dict[str, Any]]:
-    """Require independent NBA Stats + ESPN agreement for every prop candidate.
+    """Return a team-identity-checked roster for research projections.
 
-    ESPN-only roster fallback is deliberately disabled: a team endpoint can
-    return a plausible but stale/misassigned roster, and historical game logs
-    do not prove current-team membership. If NBA Stats cannot independently
-    corroborate the ESPN roster, fail closed and withhold player projections.
+    Prefer the independent NBA Stats/ESPN intersection. If NBA Stats is
+    unavailable, allow the direct ESPN team-roster endpoint only in the
+    explicitly non-betting provisional model. The endpoint must identify the
+    exact requested team, contain a plausible roster, and have unique IDs and
+    names. Every player projection remains availability-unconfirmed until the
+    injury/lineup checks pass.
     """
     requested = ALIASES.get(team.upper(), team.upper())
-    return fetch_projection_roster(requested, season)
+    try:
+        return fetch_projection_roster(requested, season)
+    except (RuntimeError, OSError, ValueError) as nba_error:
+        try:
+            roster = _fetch_espn_roster(requested, season)
+        except (RuntimeError, OSError, ValueError) as espn_error:
+            raise RuntimeError(
+                f"NBA Stats/ESPN independent roster validation failed ({nba_error}); "
+                f"team-verified ESPN research roster also failed ({espn_error})"
+            ) from espn_error
+        ids = [str(player.get("id", "")) for player in roster]
+        names = [_player_name_key(player.get("name", "")) for player in roster]
+        if (not 8 <= len(roster) <= 25 or len(ids) != len(set(ids))
+                or len(names) != len(set(names))
+                or any(ALIASES.get(str(player.get("team_code", "")).upper(),
+                                   str(player.get("team_code", "")).upper()) != requested
+                       for player in roster)):
+            raise RuntimeError(
+                f"ESPN research roster failed exact-team/uniqueness checks for {requested}"
+            ) from nba_error
+        for player in roster:
+            player["roster_source"] = "ESPN exact-team roster (research-only fallback; NBA Stats unavailable)"
+            player["roster_verification"] = "single-source research only"
+        return roster
 
 
 def _player_lines_for_team(lines: dict[str, Any], team_code: str, player_name: str) -> dict[str, Any] | None:
@@ -1343,31 +1368,16 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
                 or _player_name_key(row.get("player", "")) not in roster_keys.get(row.get("team"), set())
             ]
             if bad_rows:
+                # A malformed/misassigned injury row invalidates injury-status
+                # trust, not the separate research-only player projection pool.
+                # Ignore the entire injury feed and retain all availability as unknown.
+                injury_status_map = {}
+                injury_rows_verified = False
                 warnings.append(
-                    "Player projections withheld: official injury rows failed current-team roster "
-                    "validation for " + "; ".join(bad_rows) +
-                    ". Correct the report parser/source mapping and rerun."
+                    "Official injury rows failed current-team roster validation for "
+                    + "; ".join(bad_rows)
+                    + "; all injury statuses ignored and player availability remains unconfirmed."
                 )
-                return {
-                    "mode": "withheld_invalid_injury_roster",
-                    "bet_eligible": False,
-                    "game_date": game_date.isoformat(),
-                    "home": team_codes[0],
-                    "away": team_codes[1],
-                    "season": season,
-                    "trials_per_player": trials,
-                    "source": "ESPN public roster and historical player game logs",
-                    "injury_report_source": injury_source,
-                    "injury_report_url": injury_url,
-                    "retrieved_at": datetime.now(timezone.utc).isoformat(),
-                    "teams": {team: [] for team in team_codes},
-                    "warnings": warnings,
-                    "limitations": [
-                        "No player projections are emitted while any official injury row is assigned to a player outside that team's current roster.",
-                        "Resolve the injury-report parsing/team-assignment mismatch and rerun before using player props.",
-                        "Confirmed lineups and game-specific minutes are still required for betting-eligible projections.",
-                    ],
-                }
             injury_availability_verified = bool(
                 injury_rows_verified and not missing_submissions and not bad_rows
             )
@@ -1420,23 +1430,15 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
     except (RuntimeError, OSError, ValueError) as exc:
         warnings.append(f"Official injury report unavailable ({exc}); player availability is unknown.")
 
-    # A roster-validated ESPN feed supports research-only projections when the official
-    # PDF parser cannot verify rows. It never unlocks bet eligibility.
+    # Research projections do not require an injury feed to be available.
+    # When no injury source can be validated, keep players in a conditional
+    # research pool, label availability unknown, and never mark picks eligible.
     if not injury_availability_verified and not provisional_injury_feed_verified:
-        return {
-            "game_date": game_date.isoformat(), "home": team_codes[0], "away": team_codes[1],
-            "season": season, "trials_per_player": trials,
-            "mode": "provisional_projection_only",
-            "teams": {team: [] for team in team_codes},
-            "source": injury_source, "injury_report_url": injury_url,
-            "bet_eligible": False,
-            "warnings": warnings + [
-                "PLAYER SIMULATION WITHHELD: neither official injury rows nor the team-tagged fallback could be roster-validated."
-            ],
-            "limitations": [
-                "If neither official injury rows nor a roster-validated fallback is available, projections are withheld. Provisional fallback projections exclude listed Out, Questionable, and Doubtful players."
-            ],
-        }
+        warnings.append(
+            "No injury feed passed roster validation; player projections continue as "
+            "conditional research estimates with availability unknown. Check official "
+            "inactives before relying on any player projection."
+        )
 
     injury_statuses_by_team = {team: [] for team in team_codes}
     excluded_players_by_team = {team: [] for team in team_codes}
