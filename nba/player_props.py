@@ -2035,6 +2035,12 @@ def render_prop_summary(result: dict[str, Any]) -> str:
         if not team:
             continue
         lines.append(f"{team} — PROJECTED STARTERS AND RECENT ROTATION")
+        allocation = (result.get("rotation_allocation_by_team") or {}).get(team)
+        if allocation:
+            lines.append(
+                f"  Regulation minutes: {allocation.get('projected_minutes', 0):.1f}/240 "
+                f"({allocation.get('status')}; estimated, not confirmed)"
+            )
         players = teams.get(team) or []
         starters = [p for p in players if p.get("projected_starter") is True]
         if starters:
@@ -2042,6 +2048,9 @@ def render_prop_summary(result: dict[str, Any]) -> str:
             sources = sorted({p.get("projected_starter_source") for p in starters if p.get("projected_starter_source")})
             if sources:
                 lines.append("  Starter method: " + "; ".join(sources))
+            lineup_statuses = sorted({p.get("projected_starter_status") for p in starters if p.get("projected_starter_status")})
+            if lineup_statuses:
+                lines.append("  External lineup status: " + ", ".join(lineup_statuses))
         lines.append(f"{team} — ALL PLAYER PROJECTIONS (PTS / REB / AST / 3PM / STL / BLK / BLK+STL / PRA)")
         if not players:
             lines.append("  No player projections returned for this team.")
@@ -2085,6 +2094,19 @@ def render_prop_summary(result: dict[str, Any]) -> str:
                         lines.append(f"    {stat.upper()} EVENT PROBABILITY: {event_probability:.1f}% (model estimate; no sportsbook line)")
                     else:
                         lines.append(f"    {stat.upper()} EVENT PROBABILITY: unavailable")
+                    continue
+                if projection.get("probability_line_type") == "model_reference":
+                    projected_mean = projection.get("mean")
+                    median_value = projection.get("median")
+                    p75_value = projection.get("p75")
+                    if isinstance(projected_mean, (int, float)):
+                        lines.append(
+                            f"    {stat.upper()} FORECAST: mean {projected_mean:.1f} | "
+                            f"median {median_value:.1f} | P75 {p75_value:.1f} "
+                            "(no sportsbook line; no market over/under probability)"
+                        )
+                    else:
+                        lines.append(f"    {stat.upper()} FORECAST: unavailable (no sportsbook line)")
                     continue
                 probability_line = projection.get("probability_line")
                 over_probability = projection.get("over_probability")
