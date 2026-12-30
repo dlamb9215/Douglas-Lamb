@@ -488,7 +488,7 @@ class TestNBAPlayerProps(unittest.TestCase):
         }]}
         with self.assertRaisesRegex(ValueError, "exactly five"):
             parse_dunkapi_starting_lineups(payload, date(2026, 12, 31), "CHA", "SAS")
-        with self.assertRaisesRegex(ValueError, "exact CHA@SA games"):
+        with self.assertRaisesRegex(ValueError, "exact SA@CHA games"):
             parse_dunkapi_starting_lineups(payload, date(2026, 12, 30), "CHA", "SAS")
 
     def test_confirmed_lineup_gate(self):
