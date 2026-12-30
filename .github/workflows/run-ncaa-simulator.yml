@@ -18,24 +18,24 @@ on:
       classification:
         description: NCAA division
         required: true
-        default: fcs
+        default: fbs
         type: choice
         options: [fbs, fcs]
       season_type:
         description: Season segment
         required: true
-        default: both
+        default: postseason
         type: choice
         options: [regular, postseason, both]
       home:
-        description: Home college team (Montana State)
+        description: Home college team (Kentucky)
         required: true
-        default: Montana State
+        default: Kentucky
         type: string
       away:
-        description: Away college team (Stephen F. Austin)
+        description: Away college team (Penn State)
         required: true
-        default: Stephen F. Austin
+        default: Penn State
         type: string
       trials:
         description: Monte Carlo trials
@@ -45,7 +45,7 @@ on:
       game_config_json:
         description: Optional JSON for kickoff, lines/odds, neutral site, sourced pregame checks and player inputs
         required: false
-        default: '{"neutral_site":false,"require_verified_pregame":false,"kickoff":"2026-12-19T19:00:00-06:00"}'
+        default: '{"neutral_site":true,"require_verified_pregame":false,"kickoff":"2026-12-30T14:00:00-06:00"}'
         type: string
 jobs:
   simulate:
