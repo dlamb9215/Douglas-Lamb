@@ -1499,7 +1499,8 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
                                           lines_by_player: dict[str, dict[str, Any]] | None = None,
                                           projected_lineups: dict[str, Any] | None = None,
                                           external_starting_lineups: dict[str, Any] | None = None,
-                                          roster_cache: dict[str, list[dict[str, Any]]] | None = None) -> dict[str, Any]:
+                                          roster_cache: dict[str, list[dict[str, Any]]] | None = None,
+                                          fetch_external_lineups: bool = True) -> dict[str, Any]:
     """Produce non-betting projections, optionally guided by an unconfirmed projected rotation."""
     aliases = {"GSW": "GS", "NOP": "NO", "NYK": "NY", "SAS": "SA", "UTA": "UTAH", "WAS": "WSH"}
     team_codes = [aliases.get(home.upper(), home.upper()), aliases.get(away.upper(), away.upper())]
@@ -1542,7 +1543,7 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
             "Starter status is unknown; every projection remains NOT BET ELIGIBLE."
         )
 
-    if projected_lineups is None and external_starting_lineups is None and os.environ.get("DUNKAPI_API_KEY", "").strip():
+    if fetch_external_lineups and projected_lineups is None and external_starting_lineups is None and os.environ.get("DUNKAPI_API_KEY", "").strip():
         try:
             external_starting_lineups = fetch_dunkapi_starting_lineups(game_date, home, away)
         except (RuntimeError, OSError, ValueError) as exc:
@@ -2278,6 +2279,7 @@ def main():
             projected_lineups=projected_lineups,
             external_starting_lineups=external_starting_lineups,
             roster_cache=dunk_roster_cache,
+            fetch_external_lineups=False,
         )
     else:
         result = build_matchup_player_projections(
