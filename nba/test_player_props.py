@@ -1169,9 +1169,9 @@ class TestNBAPlayerProps(unittest.TestCase):
                   side_effect=RuntimeError("NBA Stats unavailable")),
             patch("nba.player_props._fetch_espn_roster", return_value=roster) as espn,
         ):
-            with self.assertRaisesRegex(RuntimeError, "NBA Stats unavailable"):
+            with self.assertRaisesRegex(RuntimeError, "exact-team/uniqueness checks"):
                 fetch_research_projection_roster("BOS", 2027)
-        espn.assert_not_called()
+        espn.assert_called_once_with("BOS", 2027)
 
 
 
