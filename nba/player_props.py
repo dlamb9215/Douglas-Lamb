@@ -486,6 +486,10 @@ def fetch_projection_roster(team: str, season: int = 2027) -> list[dict[str, Any
             f"Independent roster intersection too small for {requested}: "
             f"NBA Stats={len(official)}, ESPN={len(espn)}, matched={len(verified)}; projections withheld."
         )
+    for player in verified:
+        player["roster_source"] = "NBA Stats CommonTeamRoster + ESPN team-verified intersection"
+        player["roster_verification"] = "independent NBA Stats/ESPN intersection"
+        player["official_team_id"] = NBA_TEAM_IDS.get(requested)
     return verified
 
 def fetch_research_projection_roster(team: str, season: int = 2027) -> list[dict[str, Any]]:
@@ -1580,12 +1584,10 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
             # Validate every official injury row against the correct current roster before trusting any status.
             rosters_for_validation = {team: fetch_research_projection_roster(team, season) for team in team_codes}
             independent_roster_verified = all(
-                all(
-                    player.get("roster_source") == "ESPN team roster (team identity verified)"
-                    and player.get("official_team_id") is not None
+                bool(roster) and all(
+                    player.get("roster_verification") == "independent NBA Stats/ESPN intersection"
                     for player in roster
-                ) is False
-                and all(player.get("roster_source") == "NBA Stats CommonTeamRoster" for player in roster)
+                )
                 for roster in rosters_for_validation.values()
             )
             if independent_roster_verified:
