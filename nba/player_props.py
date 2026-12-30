@@ -1505,8 +1505,8 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
     warnings = [
         "PROVISIONAL ONLY: no confirmed game-specific starting lineups or minutes were supplied.",
         "Player availability may be unknown; verify the latest official NBA injury report before using any projection.",
-        "Historical per-minute rates do not model confirmed rotations, matchup adjustments, role changes, or teammate absences.",
-        "DraftKings lines are attached only when SportsGameOdds returns a current two-sided market; missing markets remain unpriced."
+        "Historical per-minute rates receive bounded pace/opponent-defense and recent usage adjustments; teammate-absence usage redistribution remains unmodeled.",
+        "DraftKings lines are attached only when SportsGameOdds or the optional DunkAPI fallback returns a fresh two-sided market; missing markets remain unpriced."
     ]
     projected_teams = {}
     if projected_lineups is not None:
@@ -1549,6 +1549,11 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
                 f"DunkAPI projected/confirmed starting lineup unavailable ({exc}); "
                 "recent game-log rotation fallback will be used."
             )
+    elif projected_lineups is None and external_starting_lineups is None:
+        warnings.append(
+            "DUNKAPI_API_KEY is not configured; live expected/confirmed starters and the DunkAPI market fallback "
+            "are unavailable. Historical game-log rotation estimates will be used."
+        )
     injury_status_map = {}
     injury_availability_verified = False
     provisional_injury_feed_verified = False
