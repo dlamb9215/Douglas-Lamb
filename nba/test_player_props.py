@@ -440,6 +440,16 @@ class TestNBAPlayerProps(unittest.TestCase):
         self.assertLessEqual(result["role_usage_multiplier"], 1.10)
         self.assertGreater(result["projections"]["points"]["mean"], 0)
 
+    def test_third_party_availability_is_never_labeled_as_official(self):
+        from nba.player_props import availability_label
+        self.assertIn(
+            "third-party", availability_label("Available", "ESPN public injury feed", False)
+        )
+        self.assertIn(
+            "verified NBA official", availability_label("Available", "NBA official injury report", True)
+        )
+        self.assertIn("not confirmed", availability_label(None, "unavailable", False))
+
     def test_confirmed_lineup_gate(self):
         self.assertEqual(confirmed_minutes({"confirmed": True, "status": "available", "minutes": 34, "minutes_sd": 2}),
                          (34.0, 2.0, None))
