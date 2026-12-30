@@ -1,13 +1,13 @@
 {
-  "run_id": 52855166678,
-  "run_number": 1714,
+  "run_id": 52860278454,
+  "run_number": 1717,
   "run_attempt": 1,
-  "head_sha": "10cfb7c87a029a25fe93feafc1e999147b2f15dd",
+  "head_sha": "a92d63ace5a069377d1b4ae11ac2c328728f8fc1",
   "event": "workflow_dispatch",
   "home": "CHA",
   "away": "SAS",
   "game_date": "2026-12-31",
   "trials": "1000000",
   "max_trials": "5000000",
-  "artifact_id": 18284036783
+  "artifact_id": 18286760847
 }
