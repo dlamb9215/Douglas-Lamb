@@ -28,14 +28,14 @@ on:
         type: choice
         options: [regular, postseason, both]
       home:
-        description: Home college team (Utah)
+        description: Home college team (Kentucky)
         required: true
-        default: Utah
+        default: Kentucky
         type: string
       away:
-        description: Away college team (Miami (FL))
+        description: Away college team (Penn State)
         required: true
-        default: Miami (FL)
+        default: Penn State
         type: string
       trials:
         description: Monte Carlo trials
@@ -267,6 +267,7 @@ jobs:
           if [[ -f weather.json ]]; then args+=(--weather-json weather.json); fi
           python -m ncaa.cli "${args[@]}" --ledger ncaa/forecast_ledger.csv --output ncaa-results.json | tee ncaa-simulation-results.txt
       - name: Commit timestamped forecast ledger
+        continue-on-error: true
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -275,9 +276,19 @@ jobs:
             echo "No forecast ledger changes."
           else
             git commit -m "Record NCAA pregame forecast"
-            git push
+            for attempt in 1 2 3; do
+              git fetch origin main
+              git rebase origin/main
+              if git push origin HEAD:main; then
+                echo "Forecast ledger committed and pushed."
+                break
+              fi
+              echo "Push raced with another main update; retrying ($attempt/3)."
+              sleep 2
+            done
           fi
       - name: Upload simulation results
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: dougs-elite-ncaa-results
