@@ -54,6 +54,125 @@ def _event_team_code(team: dict[str, Any]) -> str:
                             str(names.get("short") or "").upper())
 
 
+DUNKAPI_STAT_MAP = {
+    "player_points": "points",
+    "player_rebounds": "rebounds",
+    "player_assists": "assists",
+    "player_threes": "threes",
+    "player_blocks": "blocks",
+    "player_steals": "steals",
+    "player_points_rebounds_assists": "pra",
+    "player_points_rebounds": "points_rebounds",
+    "player_points_assists": "points_assists",
+    "player_rebounds_assists": "rebounds_assists",
+}
+
+
+def _player_key(value: Any) -> str:
+    import re
+    tokens = re.findall(r"[a-z0-9]+", str(value or "").casefold())
+    while tokens and tokens[-1] in {"jr", "sr", "ii", "iii", "iv"}:
+        tokens.pop()
+    return " ".join(tokens)
+
+
+def fetch_dunkapi_player_prop_lines(
+    game_id: str, game_date: date, home: str, away: str, api_key: str,
+    team_by_player: dict[str, str], bookmaker: str = "draftkings", timeout: int = 25,
+) -> tuple[dict[str, dict[str, dict[str, Any]]], dict[str, Any]]:
+    """Fallback player markets from DunkAPI, joined only to exact current-team rosters."""
+    key = (api_key or "").strip()
+    book = (bookmaker or "draftkings").strip().casefold()
+    if not key:
+        return {}, {"status": "not_configured", "provider": "DunkAPI", "bookmaker": book}
+    request = urllib.request.Request(
+        "https://mcp.dunkapi.com/v1/get_player_props",
+        data=json.dumps({
+            "game_id": str(game_id), "bookmaker": book, "league": "nba",
+            "snapshot_type": "closing",
+        }).encode("utf-8"),
+        headers={"Content-Type": "application/json", "Accept": "application/json", "x-api-key": key},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+    except Exception as exc:
+        raise RuntimeError(f"DunkAPI player-prop request failed: {exc}") from exc
+    if not isinstance(payload, dict) or payload.get("success") is False:
+        raise RuntimeError("DunkAPI player-prop response was unsuccessful or invalid")
+    data = payload.get("data", payload)
+    props = data.get("props") if isinstance(data, dict) else None
+    if not isinstance(props, list):
+        raise RuntimeError("DunkAPI player-prop response has no props array")
+
+    home_code = TEAM_ALIASES.get(home.upper(), home.upper())
+    away_code = TEAM_ALIASES.get(away.upper(), away.upper())
+    roster_map = {_player_key(name): TEAM_ALIASES.get(str(team).upper(), str(team).upper())
+                  for name, team in (team_by_player or {}).items()}
+    now = datetime.now(timezone.utc)
+    selected: dict[tuple[str, str], dict[str, Any]] = {}
+    skipped = {"wrong_game": 0, "wrong_date": 0, "unmatched_player": 0,
+               "stale_or_invalid_timestamp": 0, "incomplete_market": 0}
+    for row in props:
+        if not isinstance(row, dict):
+            continue
+        if str(row.get("game_id") or "") != str(game_id):
+            skipped["wrong_game"] += 1
+            continue
+        if str(row.get("game_date") or "")[:10] != game_date.isoformat():
+            skipped["wrong_date"] += 1
+            continue
+        if str(row.get("bookmaker") or book).casefold() != book:
+            continue
+        stat = DUNKAPI_STAT_MAP.get(str(row.get("market") or "").casefold())
+        if stat is None:
+            continue
+        player_name = str(row.get("player_name") or "").strip()
+        team = roster_map.get(_player_key(player_name))
+        if not player_name or team not in {home_code, away_code}:
+            skipped["unmatched_player"] += 1
+            continue
+        try:
+            line = float(row.get("line"))
+            over_odds = _american(row.get("over_odds"))
+            under_odds = _american(row.get("under_odds"))
+            captured = datetime.fromisoformat(str(row.get("captured_at")).replace("Z", "+00:00"))
+            starts = datetime.fromisoformat(str(row.get("scheduled_start")).replace("Z", "+00:00"))
+            if captured.tzinfo is None or starts.tzinfo is None:
+                raise ValueError("timezone missing")
+            captured = captured.astimezone(timezone.utc)
+            starts = starts.astimezone(timezone.utc)
+        except (TypeError, ValueError):
+            skipped["stale_or_invalid_timestamp"] += 1
+            continue
+        if line <= 0 or over_odds is None or under_odds is None or captured > starts or (now - captured) > timedelta(hours=36):
+            skipped["incomplete_market"] += 1
+            continue
+        market = {
+            "line": line, "over_odds": over_odds, "under_odds": under_odds,
+            "book": "DraftKings" if book == "draftkings" else book,
+            "source": "DunkAPI", "quoted_at": captured.isoformat(),
+            "team": team,
+        }
+        key_tuple = (f"{team}:{player_name.casefold()}", stat)
+        existing = selected.get(key_tuple)
+        if existing is None or captured > existing["_captured"]:
+            selected[key_tuple] = {**market, "_captured": captured}
+    lines: dict[str, dict[str, dict[str, Any]]] = {}
+    for (player_key, stat), row in selected.items():
+        market = {key: value for key, value in row.items() if key != "_captured"}
+        lines.setdefault(player_key, {})[stat] = market
+    return lines, {
+        "status": "available" if lines else "no_two_sided_player_props",
+        "provider": "DunkAPI", "bookmaker": book, "game_id": str(game_id),
+        "requested_home": home_code, "requested_away": away_code,
+        "two_sided_markets": sum(len(markets) for markets in lines.values()),
+        "players_with_props": len(lines), "skipped_rows": skipped,
+        "retrieved_at": now.isoformat(),
+    }
+
+
 def fetch_player_prop_lines(home: str, away: str, game_date: date, api_key: str,
                             bookmaker: str = "draftkings", timeout: int = 25
                             ) -> tuple[dict[str, dict[str, dict[str, Any]]], dict[str, Any]]:
