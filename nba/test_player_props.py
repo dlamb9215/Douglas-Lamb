@@ -133,6 +133,7 @@ class TestNBAPlayerProps(unittest.TestCase):
             result = fetch_projection_roster("ATL", 2027)
         self.assertEqual(len(result), 10)
         self.assertTrue(all(row["gamelog_provider"] == "ESPN" for row in result))
+        self.assertTrue(all(row["roster_verification"] == "independent NBA Stats/ESPN intersection" for row in result))
         self.assertEqual({row["name"] for row in result}, {f"Atlanta Player {i}" for i in range(10)})
 
     def test_projection_roster_fails_closed_when_sources_disagree(self):
