@@ -693,7 +693,8 @@ def project_player(player: dict[str, Any], games: list[dict[str, Any]], injury_s
                    confirmed_minutes_sd: float | None = None,
                    projected_rotation_minutes: float | None = None,
                    projected_rotation_minutes_sd: float | None = None,
-                   stat_rate_multipliers: dict[str, float] | None = None) -> dict[str, Any] | None:
+                   stat_rate_multipliers: dict[str, float] | None = None,
+                   team_minutes_scale: float = 1.0) -> dict[str, Any] | None:
     import numpy as np
     if _is_out_status(injury_status):
         return None
@@ -720,6 +721,10 @@ def project_player(player: dict[str, Any], games: list[dict[str, Any]], injury_s
     recent5_usage_proxy = usage_proxy_per36(recent5_usage_rows)
     usage_change_pct = ((recent5_usage_proxy/usage_proxy)-1)*100 if usage_proxy and recent5_usage_proxy is not None else None
     projected_minutes = 0.65 * season_minutes + 0.35 * recent_minutes
+    if (not isinstance(team_minutes_scale, (int, float)) or isinstance(team_minutes_scale, bool)
+            or not 0.5 <= float(team_minutes_scale) <= 1.5):
+        raise ValueError("Team minutes scale must be between 0.5 and 1.5")
+    team_minutes_scale = float(team_minutes_scale)
     if confirmed_minutes is not None:
         if confirmed_minutes_sd is None or not 8 <= confirmed_minutes <= 48 or not 0 <= confirmed_minutes_sd <= 8:
             raise ValueError("Confirmed minutes require minutes_sd and must be within safe limits")
@@ -745,6 +750,12 @@ def project_player(player: dict[str, Any], games: list[dict[str, Any]], injury_s
     # preserves empirical cross-stat and minutes covariance in PRA outcomes.
     shared_idx = rng.integers(0, len(recent), size=trials)
     sampled_minutes = np.asarray([recent[i]["minutes"] for i in shared_idx], dtype=float)
+    # Automatic historical rotations are normalized as a team so the projected
+    # player pool cannot allocate 300+ regulation minutes to a 240-minute game.
+    # Explicit game-specific lineup minutes are already supplied as team inputs.
+    if confirmed_minutes is None and projected_rotation_minutes is None:
+        projected_minutes *= team_minutes_scale
+        sampled_minutes *= team_minutes_scale
     if confirmed_minutes is not None:
         minute_draw = np.clip(rng.normal(confirmed_minutes, confirmed_minutes_sd, trials), 0, 48)
     elif projected_rotation_minutes_sd is not None:
@@ -860,6 +871,7 @@ def project_player(player: dict[str, Any], games: list[dict[str, Any]], injury_s
         "season_minutes_avg": season_minutes, "recent5_minutes_avg": recent_minutes,
         "recent5_minutes_sd": recent5_minutes_sd, "recent10_minutes_avg": recent10_minutes,
         "projected_minutes": projected_minutes,
+        "team_minutes_scale": team_minutes_scale,
         "usage_proxy_per36": usage_proxy,
         "recent5_usage_proxy_per36": recent5_usage_proxy,
         "usage_proxy_change_pct": usage_change_pct,
@@ -867,7 +879,8 @@ def project_player(player: dict[str, Any], games: list[dict[str, Any]], injury_s
         "usage_proxy_note": "FGA + 0.44*FTA + turnovers per 36 minutes; descriptive role-volume proxy, not official NBA usage percentage. Unavailable when source logs omit these fields.",
         "minutes_source": ("confirmed game-specific input" if confirmed_minutes is not None
                            else "projected rotation input" if projected_rotation_minutes_sd is not None
-                           else "unconfirmed historical baseline"),
+                           else "historical baseline scaled to 240 team minutes"
+                           if team_minutes_scale != 1.0 else "unconfirmed historical baseline"),
         "confirmed_minutes_sd": confirmed_minutes_sd,
         "availability_confirmed": confirmed_minutes is not None,
         "injury_status": injury_status or "Unknown — no verified injury designation data",
@@ -1492,62 +1505,108 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
                     continue
             eligible_players.append((player, projected_entry, status, rotation_minutes, rotation_sd))
 
-        def fetch_and_project(item):
+        def fetch_player_logs(item):
             player, projected_entry, status, rotation_minutes, rotation_sd = item
-            games = fetch_player_gamelog(player["id"], season, game_date, player.get("gamelog_provider", "NBA Stats"), player.get("team_code"))
-            player_lines = _player_lines_for_team(lines_by_player or {}, team_code, player["name"])
-            projection = project_player(
-                player, games, status, trials,
-                seed + int(player["id"]) % 100000, player_lines,
-                projected_rotation_minutes=rotation_minutes,
-                projected_rotation_minutes_sd=rotation_sd,
-                stat_rate_multipliers=(projected_entry.get("stat_rate_multipliers")
-                                       if isinstance(projected_entry, dict) else None),
-            )
-            if projection:
-                projection["team_code"] = team_code
-                projection["roster_identity"] = (
-                    "verified team-tagged roster entry"
-                    if ALIASES.get(str(player.get("team_code") or "").upper(),
-                                   str(player.get("team_code") or "").upper()) == team_code
-                    else "team code absent from mocked/provider roster entry"
+            try:
+                games = fetch_player_gamelog(
+                    player["id"], season, game_date,
+                    player.get("gamelog_provider", "NBA Stats"),
+                    player.get("team_code"),
                 )
-                projection["roster_source"] = player.get("roster_source", "unspecified roster source")
-                recent_games = games[-10:]
-                start_data_available = any(game.get("start_status_available") for game in recent_games)
-                projection["recent_starts"] = sum(bool(game.get("started")) for game in recent_games) if start_data_available else None
-                projection["recent_start_sample"] = len(recent_games)
-                projection["projected_starter"] = bool(projected_entry.get("starter")) if isinstance(projected_entry, dict) else None
-                projection["projected_starter_source"] = "supplied projected lineup" if isinstance(projected_entry, dict) else (
-                    "automatic ESPN/NBA recent game-log start frequency" if start_data_available else "automatic recent 5-game minutes/rotation rank; starter estimate"
-                )
-                projection["availability"] = (
-                    "listed available/probable in verified official report" if status in {"Available", "Probable"}
-                    else "not confirmed; check official report and lineup"
-                )
-                projection["bet_eligible"] = False
-                projection["warnings"] = [
-                    ("Minutes use a supplied projected rotation estimate, not a confirmed game-specific assignment."
-                     if isinstance(projected_entry, dict)
-                     else "Minutes are a historical season/recent blend, not a confirmed game-specific rotation projection."),
-                    "Availability and starting status are not confirmed by this projection."
-                ]
-            return player, projection, None
+                return item, games, None
+            except (RuntimeError, ValueError, OSError) as exc:
+                return item, None, str(exc)
+            except Exception as exc:
+                return item, None, f"unexpected game-log error: {exc}"
 
-        # Fetch independent player logs concurrently; a single slow request no longer
-        # serializes the entire roster. Per-request HTTP timeouts remain enforced.
+        # Fetch logs first, then allocate a single 240-minute regulation
+        # budget across the eligible rotation before projecting any stat.
+        # This makes each player's minutes and stat distributions consistent
+        # with one shared team rotation rather than independent baselines.
+        fetched_logs = []
         with ThreadPoolExecutor(max_workers=min(6, max(1, len(eligible_players)))) as executor:
-            futures = {executor.submit(fetch_and_project, item): item[0] for item in eligible_players}
+            futures = [executor.submit(fetch_player_logs, item) for item in eligible_players]
             for future in as_completed(futures):
-                player = futures[future]
-                try:
-                    _, projection, error = future.result()
-                    if projection:
-                        projections.append(projection)
-                except (RuntimeError, ValueError, OSError) as exc:
-                    warnings.append(f"Skipped {player.get('name')} ({team_code}): {exc}")
-                except Exception as exc:
-                    warnings.append(f"Skipped {player.get('name')} ({team_code}): unexpected projection error: {exc}")
+                item, games, error = future.result()
+                if error:
+                    warnings.append(f"Skipped {item[0].get('name')} ({team_code}): {error}")
+                elif games:
+                    fetched_logs.append((item, games))
+
+        rotation_scale = 1.0
+        if not projected_lineups and fetched_logs:
+            raw_minutes = []
+            for item, games in fetched_logs:
+                if len(games) < MIN_GAMES:
+                    continue
+                all_minutes = [float(game["minutes"]) for game in games]
+                if not all_minutes or sum(all_minutes) / len(all_minutes) < MIN_AVERAGE_MINUTES:
+                    continue
+                recent_minutes = [float(game["minutes"]) for game in games[-5:]]
+                estimate = 0.65 * (sum(all_minutes) / len(all_minutes)) + 0.35 * (sum(recent_minutes) / len(recent_minutes))
+                raw_minutes.append(estimate)
+            total_raw_minutes = sum(raw_minutes)
+            if total_raw_minutes > 0:
+                rotation_scale = 240.0 / total_raw_minutes
+                if not 0.5 <= rotation_scale <= 1.5:
+                    warnings.append(
+                        f"{team_code} raw historical rotation totals {total_raw_minutes:.1f} minutes; "
+                        f"240-minute normalization factor {rotation_scale:.3f} is outside safety bounds. "
+                        "Player projections withheld for this team."
+                    )
+                    fetched_logs = []
+                else:
+                    warnings.append(
+                        f"{team_code} historical rotation was normalized from {total_raw_minutes:.1f} "
+                        "raw minutes to a 240-minute regulation allocation; individual minutes remain estimates."
+                    )
+
+        for item, games in fetched_logs:
+            player, projected_entry, status, rotation_minutes, rotation_sd = item
+            try:
+                player_lines = _player_lines_for_team(lines_by_player or {}, team_code, player["name"])
+                projection = project_player(
+                    player, games, status, trials,
+                    seed + int(player["id"]) % 100000, player_lines,
+                    projected_rotation_minutes=rotation_minutes,
+                    projected_rotation_minutes_sd=rotation_sd,
+                    stat_rate_multipliers=(projected_entry.get("stat_rate_multipliers")
+                                           if isinstance(projected_entry, dict) else None),
+                    team_minutes_scale=(1.0 if projected_lineups else rotation_scale),
+                )
+                if projection:
+                    projection["team_code"] = team_code
+                    projection["roster_identity"] = (
+                        "verified team-tagged roster entry"
+                        if ALIASES.get(str(player.get("team_code") or "").upper(),
+                                       str(player.get("team_code") or "").upper()) == team_code
+                        else "team code absent from mocked/provider roster entry"
+                    )
+                    projection["roster_source"] = player.get("roster_source", "unspecified roster source")
+                    recent_games = games[-10:]
+                    start_data_available = any(game.get("start_status_available") for game in recent_games)
+                    projection["recent_starts"] = sum(bool(game.get("started")) for game in recent_games) if start_data_available else None
+                    projection["recent_start_sample"] = len(recent_games)
+                    projection["projected_starter"] = bool(projected_entry.get("starter")) if isinstance(projected_entry, dict) else None
+                    projection["projected_starter_source"] = "supplied projected lineup" if isinstance(projected_entry, dict) else (
+                        "automatic ESPN/NBA recent game-log start frequency" if start_data_available else "automatic recent 5-game minutes/rotation rank; starter estimate"
+                    )
+                    projection["availability"] = (
+                        "listed available/probable in verified official report" if status in {"Available", "Probable"}
+                        else "not confirmed; check official report and lineup"
+                    )
+                    projection["bet_eligible"] = False
+                    projection["warnings"] = [
+                        ("Minutes use a supplied projected rotation estimate, not a confirmed game-specific assignment."
+                         if isinstance(projected_entry, dict)
+                         else "Minutes use historical player logs scaled to a shared 240-minute team regulation budget; starter status is estimated."),
+                        "Availability and starting status are not confirmed by this projection."
+                    ]
+                    projections.append(projection)
+            except (RuntimeError, ValueError, OSError) as exc:
+                warnings.append(f"Skipped {player.get('name')} ({team_code}): {exc}")
+            except Exception as exc:
+                warnings.append(f"Skipped {player.get('name')} ({team_code}): unexpected projection error: {exc}")
         # Infer the starting five from each player's last ten starts where
         # the provider supplies start-position data. If it does not, use the
         # recent five-game minutes hierarchy as an explicitly labeled estimate.
