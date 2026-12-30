@@ -408,6 +408,38 @@ class TestNBAPlayerProps(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "between 0.5 and 1.5"):
             project_player(player, games, team_minutes_scale=2.0)
 
+    def test_matchup_rate_multipliers_use_bounded_team_pace_and_defense(self):
+        import json
+        import tempfile
+        from pathlib import Path
+        from nba.player_props import matchup_rate_multipliers
+        payload = {"teams": {
+            "CHA": {"pace": 110, "def_rating": 110, "opp_efg_pct": 0.56, "tov_pct": 0.16},
+            "SA": {"pace": 100, "def_rating": 105, "opp_efg_pct": 0.54, "tov_pct": 0.14},
+            "BOS": {"pace": 95, "def_rating": 100, "opp_efg_pct": 0.52, "tov_pct": 0.12},
+        }}
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "team_stats.json"
+            path.write_text(json.dumps(payload), encoding="utf-8")
+            factors = matchup_rate_multipliers("CHA", "SAS", str(path))
+        self.assertGreater(factors["points"], 1.0)
+        self.assertGreater(factors["rebounds"], 1.0)
+        self.assertTrue(all(0.90 <= value <= 1.10 for value in factors.values()))
+
+    def test_recent_usage_shift_is_applied_as_a_bounded_role_adjustment(self):
+        player = {"id": "124", "name": "Usage Example", "position": "G"}
+        games = []
+        for i in range(10):
+            games.append({
+                "minutes": 30.0, "points": 15 + (i >= 5) * 5, "rebounds": 4,
+                "assists": 5, "threes": 2, "steals": 1, "blocks": 0,
+                "turnovers": 2, "fga": 10 if i < 5 else 20, "fta": 2,
+            })
+        result = project_player(player, games, trials=2000, seed=8)
+        self.assertGreater(result["role_usage_multiplier"], 1.0)
+        self.assertLessEqual(result["role_usage_multiplier"], 1.10)
+        self.assertGreater(result["projections"]["points"]["mean"], 0)
+
     def test_confirmed_lineup_gate(self):
         self.assertEqual(confirmed_minutes({"confirmed": True, "status": "available", "minutes": 34, "minutes_sd": 2}),
                          (34.0, 2.0, None))
