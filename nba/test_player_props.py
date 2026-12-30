@@ -389,6 +389,25 @@ class TestNBAPlayerProps(unittest.TestCase):
         self.assertIsNotNone(result["recent5_usage_proxy_per36"])
         self.assertIn("not official NBA usage percentage",result["usage_proxy_note"])
 
+    def test_automatic_team_minutes_scale_normalizes_player_minutes_and_draws(self):
+        player = {"id": "123", "name": "Example Player", "position": "G"}
+        games = [
+            {"minutes": 30.0, "points": 20, "rebounds": 4, "assists": 5,
+             "threes": 2, "steals": 1, "blocks": 0, "turnovers": 2,
+             "fga": 15, "fta": 4},
+        ] * 10
+        baseline = project_player(player, games, trials=2000, seed=7)
+        scaled = project_player(player, games, trials=2000, seed=7, team_minutes_scale=0.8)
+        self.assertAlmostEqual(scaled["projected_minutes"], baseline["projected_minutes"] * 0.8, places=6)
+        self.assertAlmostEqual(
+            scaled["projections"]["points"]["mean"],
+            baseline["projections"]["points"]["mean"] * 0.8,
+            places=6,
+        )
+        self.assertEqual(scaled["team_minutes_scale"], 0.8)
+        with self.assertRaisesRegex(ValueError, "between 0.5 and 1.5"):
+            project_player(player, games, team_minutes_scale=2.0)
+
     def test_confirmed_lineup_gate(self):
         self.assertEqual(confirmed_minutes({"confirmed": True, "status": "available", "minutes": 34, "minutes_sd": 2}),
                          (34.0, 2.0, None))
