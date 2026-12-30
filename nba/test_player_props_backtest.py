@@ -91,6 +91,44 @@ class TestPlayerPropBacktest(unittest.TestCase):
         self.assertEqual(report["total_rows"],1)
         self.assertIn("threes",report["by_stat"])
 
+    def test_research_only_no_line_forecasts_contribute_to_projection_accuracy(self):
+        rows = [
+            {"forecast_id": "research", "player": "A", "stat": "points",
+             "projection": 22, "actual": 19, "line": "", "over_probability": "",
+             "bet_eligible": "false"},
+        ]
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "research.csv"
+            with path.open("w", newline="", encoding="utf-8") as handle:
+                writer = csv.DictWriter(handle, fieldnames=rows[0].keys())
+                writer.writeheader()
+                writer.writerows(rows)
+            report = evaluate(path)
+        self.assertEqual(report["status"], "projection_only_no_market_lines")
+        self.assertEqual(report["projection_rows"], 1)
+        self.assertEqual(report["total_rows"], 0)
+        self.assertAlmostEqual(report["projection_by_stat"]["points"]["projection_mae"], 3.0)
+        self.assertFalse(report["calibration_ready"])
+
+    def test_ineligible_forecasts_count_for_projection_mae_but_not_market_calibration(self):
+        rows = [
+            {"player": "Eligible", "stat": "points", "projection": 20, "actual": 22,
+             "line": 21.5, "over_probability": 60, "bet_eligible": "true"},
+            {"player": "Research", "stat": "points", "projection": 20, "actual": 18,
+             "line": 19.5, "over_probability": 55, "bet_eligible": "false"},
+        ]
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "mixed.csv"
+            with path.open("w", newline="", encoding="utf-8") as handle:
+                writer = csv.DictWriter(handle, fieldnames=rows[0].keys())
+                writer.writeheader()
+                writer.writerows(rows)
+            report = evaluate(path)
+        self.assertEqual(report["projection_rows"], 2)
+        self.assertEqual(report["total_rows"], 1)
+        self.assertAlmostEqual(report["projection_by_stat"]["points"]["projection_mae"], 2.0)
+        self.assertEqual(report["ineligible_rows_excluded"], 1)
+
     def test_pending_only_ledger_returns_clear_not_ready_report(self):
         row={"player":"A","stat":"points","projection":20,"actual":"","line":19.5,"over_probability":60}
         with tempfile.TemporaryDirectory() as folder:
