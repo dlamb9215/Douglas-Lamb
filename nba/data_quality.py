@@ -127,6 +127,13 @@ def validate_payload(payload: dict, max_age_hours: float = 72, now: datetime | N
                 errors.append(f"{code}.score_sd outside 7-18")
             # Venue fields equal to overall ratings are provider fallbacks, not splits.
             base = "off_rating" if field.endswith("off_rating") else "def_rating"
+            if field == "score_sd" and row.get("score_sd_source") not in {
+                "provider", "historical_game_logs", "official_box_scores"
+            }:
+                # The simulator's neutral 11.5 default is a usable fallback,
+                # but it is not observed feature coverage and must not inflate
+                # the data-readiness report.
+                continue
             if not (field.startswith(("home_", "road_")) and number == row.get(base)):
                 feature_counts[field] += 1
 
