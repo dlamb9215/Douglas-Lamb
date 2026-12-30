@@ -58,7 +58,7 @@ on:
       game_date:
         description: Matchup date YYYY-MM-DD; leave blank to use the current NBA date
         required: false
-        default: "2026-12-30"
+        default: ""
         type: string
       run_all_games:
         description: Simulate every game on the selected NBA schedule date
