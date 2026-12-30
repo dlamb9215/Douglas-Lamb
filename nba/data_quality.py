@@ -137,20 +137,30 @@ def validate_payload(payload: dict, max_age_hours: float = 72, now: datetime | N
             + "; prior-season shrinkage remains important."
         )
     unavailable = [field for field, count in feature_counts.items() if count == 0]
+    partial = [
+        field for field, count in feature_counts.items()
+        if 0 < count < len(teams)
+    ]
     if unavailable:
         warnings.append("Unavailable optional team features: " + ", ".join(unavailable))
-    # "ready" below is intentionally a schema/freshness gate, not a claim that
-    # every optional modelling feature is populated or that the model is bet-ready.
-    available_optional = len(OPTIONAL_FIELDS) - len(unavailable)
+    if partial:
+        warnings.append(
+            "Partially covered optional team features (team records with usable values): "
+            + ", ".join(f"{field}={feature_counts[field]}/{len(teams)}" for field in partial)
+        )
+    # A feature is complete only when every team has a usable value. A value
+    # present for one team must not make a league-wide feature appear complete.
+    available_optional = sum(count > 0 for count in feature_counts.values())
+    fully_covered_optional = sum(count == len(teams) for count in feature_counts.values())
     feature_readiness = (
-        "complete" if not unavailable else
+        "complete" if fully_covered_optional == len(OPTIONAL_FIELDS) else
         "unavailable" if available_optional == 0 else
         "partial"
     )
     if feature_readiness != "complete":
         warnings.append(
             "Feature readiness is " + feature_readiness
-            + "; schema/freshness readiness does not imply full feature coverage."
+            + "; schema/freshness readiness does not imply full league-wide feature coverage."
         )
     if payload.get("source") != "DunkAPI get_team_stats (ESPN-derived)":
         warnings.append("Unrecognized or missing provider provenance; verify source before using.")
@@ -163,7 +173,12 @@ def validate_payload(payload: dict, max_age_hours: float = 72, now: datetime | N
         "readiness_scope": "schema_and_freshness_only",
         "feature_readiness": feature_readiness,
         "available_optional_features": available_optional,
+        "fully_covered_optional_features": fully_covered_optional,
         "optional_feature_count": len(OPTIONAL_FIELDS),
+        "optional_feature_coverage_pct": {
+            field: round(100 * count / len(teams), 1) if teams else 0.0
+            for field, count in feature_counts.items()
+        },
         "team_count": len(teams),
         "season": payload.get("season"),
         "prior_season": payload.get("prior_season"),
