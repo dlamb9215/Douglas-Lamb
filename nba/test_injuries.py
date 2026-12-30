@@ -329,6 +329,52 @@ Memphis Grizzlies Morant, Ja Out Injury/Illness - Left Hamstring Strain
         self.assertFalse(result["player_statuses_verified"])
         self.assertTrue(any("Official NBA injury source unavailable" in w for w in result["warnings"]))
 
+    def test_espn_fallback_parses_team_grouped_injury_feed(self):
+        import json
+        from nba.injuries import _espn_injury_fallback
+        payload = {"injuries": [
+            {"team": {"abbreviation": "SAS"}, "injuries": [
+                {"athlete": {"displayName": "De'Aaron Fox"}, "status": "Out",
+                 "details": "Ankle"},
+                {"athlete": {"displayName": "Keldon Johnson"}, "status": {"name": "Out"}},
+                {"athlete": {"displayName": "Victor Wembanyama"}, "status": "Available"},
+            ]},
+            {"team": {"abbreviation": "CHA"}, "injuries": [
+                {"athlete": {"displayName": "Coby White"}, "status": "Out"},
+                {"athlete": {"displayName": "LaMelo Ball"}, "status": "Questionable"},
+            ]},
+            {"team": {"abbreviation": "BOS"}, "injuries": [
+                {"athlete": {"displayName": "Jayson Tatum"}, "status": "Out"},
+            ]},
+        ]}
+        with patch("nba.injuries._get", return_value=json.dumps(payload).encode()):
+            result = _espn_injury_fallback(date(2026, 12, 31), {"SA", "CHA"})
+        actual = {(row["team"], row["player"], row["status"]) for row in result["player_statuses"]}
+        self.assertEqual(actual, {
+            ("SA", "De'Aaron Fox", "Out"),
+            ("SA", "Keldon Johnson", "Out"),
+            ("SA", "Victor Wembanyama", "Available"),
+            ("CHA", "Coby White", "Out"),
+            ("CHA", "LaMelo Ball", "Questionable"),
+        })
+        self.assertFalse(result["player_statuses_verified"])
+
+    def test_espn_fallback_parses_flat_player_rows_and_deduplicates(self):
+        import json
+        from nba.injuries import _espn_injury_fallback
+        payload = {"injuries": [
+            {"team": {"abbreviation": "SAS"},
+             "athlete": {"displayName": "Example Player"},
+             "injury": {"status": "Out", "details": "ankle"}},
+            {"team": {"abbreviation": "SAS"},
+             "athlete": {"displayName": "Example Player"},
+             "status": "Out"},
+        ]}
+        with patch("nba.injuries._get", return_value=json.dumps(payload).encode()):
+            result = _espn_injury_fallback(date(2026, 12, 31), {"SA"})
+        self.assertEqual(len(result["player_statuses"]), 1)
+        self.assertEqual(result["player_statuses"][0]["status"], "Out")
+
     def test_espn_fallback_does_not_treat_unknown_status_as_available(self):
         import json
         from nba.injuries import _espn_injury_fallback
