@@ -381,28 +381,15 @@ def fetch_projection_roster(team: str, season: int = 2027) -> list[dict[str, Any
     return verified
 
 def fetch_research_projection_roster(team: str, season: int = 2027) -> list[dict[str, Any]]:
-    """Use the independent roster intersection when available; otherwise allow
-    identity-verified ESPN rosters for provisional research projections only.
+    """Require independent NBA Stats + ESPN agreement for every prop candidate.
 
-    This fallback never confirms availability or betting eligibility. ESPN's
-    own team-tagged injury feed must still validate against the same roster.
+    ESPN-only roster fallback is deliberately disabled: a team endpoint can
+    return a plausible but stale/misassigned roster, and historical game logs
+    do not prove current-team membership. If NBA Stats cannot independently
+    corroborate the ESPN roster, fail closed and withhold player projections.
     """
     requested = ALIASES.get(team.upper(), team.upper())
-    try:
-        return fetch_projection_roster(requested, season)
-    except (RuntimeError, OSError, ValueError) as independent_error:
-        roster = _fetch_espn_roster(requested, season)
-        if len(roster) < 8 or any(
-            ALIASES.get(str(player.get("team_code", "")).upper(),
-                        str(player.get("team_code", "")).upper()) != requested
-            or player.get("roster_source") != "ESPN team roster (team identity verified)"
-            or player.get("gamelog_provider") != "ESPN"
-            for player in roster
-        ):
-            raise RuntimeError(
-                f"Independent roster unavailable ({independent_error}); ESPN fallback failed team validation."
-            ) from independent_error
-        return roster
+    return fetch_projection_roster(requested, season)
 
 
 def _player_lines_for_team(lines: dict[str, Any], team_code: str, player_name: str) -> dict[str, Any] | None:
