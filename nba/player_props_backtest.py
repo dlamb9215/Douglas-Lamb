@@ -16,16 +16,26 @@ def mean(values):
 
 
 def evaluate(path):
-    groups = defaultdict(list)
+    """Evaluate projection accuracy separately from sportsbook-line calibration.
+
+    Every settled pregame forecast contributes to projection error, including
+    research-only/no-line forecasts. Only eligible forecasts with a real line
+    and probability contribute to market calibration.
+    """
+    projection_groups = defaultdict(list)
+    market_groups = defaultdict(list)
     forecast_ids = set()
     postgame_excluded = 0
     pending_excluded = 0
     ineligible_excluded = 0
+    missing_market_excluded = 0
+    push_excluded = 0
     with open(path, newline="", encoding="utf-8") as handle:
         rows = csv.DictReader(handle)
-        has_eligibility_field = "bet_eligible" in (rows.fieldnames or [])
-        required = {"player", "stat", "projection", "actual", "line", "over_probability"}
-        if not required.issubset(set(rows.fieldnames or [])):
+        fieldnames = set(rows.fieldnames or [])
+        has_eligibility_field = "bet_eligible" in fieldnames
+        required = {"player", "stat", "projection", "actual"}
+        if not required.issubset(fieldnames):
             raise ValueError("CSV must include: " + ", ".join(sorted(required)))
         for row_number, row in enumerate(rows, 2):
             forecast_id = (row.get("forecast_id") or "").strip()
@@ -48,54 +58,57 @@ def evaluate(path):
                 if forecast_time >= start_time:
                     postgame_excluded += 1
                     continue
-                # Canonical UTC timestamps keep equivalent instants grouped and
-                # correctly ordered even when source rows use different offsets.
                 game_start_time = start_time.astimezone(timezone.utc).isoformat()
             if not str(row.get("actual", "")).strip():
                 pending_excluded += 1
-                continue
-            # The current ledger records research-only/provisional forecasts too.
-            # Never mix those into betting calibration. Legacy CSVs without this
-            # field retain their prior behavior; a present blank/false flag fails closed.
-            if has_eligibility_field and str(row.get("bet_eligible", "")).strip().casefold() not in {"true", "1", "yes"}:
-                ineligible_excluded += 1
                 continue
             try:
                 stat = row["stat"].strip().lower()
                 projection = float(row["projection"])
                 actual = float(row["actual"])
-                line = float(row["line"])
-                probability = float(row["over_probability"])
             except (TypeError, ValueError) as exc:
-                raise ValueError(f"Invalid values on CSV row {row_number}: {exc}") from exc
-            if stat not in {"points", "rebounds", "assists", "threes", "steals", "blocks", "turnovers", "blocks_steals", "pra", "points_rebounds", "points_assists", "rebounds_assists"}:
+                raise ValueError(f"Invalid projection/actual values on CSV row {row_number}: {exc}") from exc
+            if stat not in {"points", "rebounds", "assists", "threes", "steals", "blocks",
+                            "turnovers", "blocks_steals", "pra", "points_rebounds",
+                            "points_assists", "rebounds_assists"}:
                 raise ValueError(f"Unsupported stat on CSV row {row_number}: {stat}")
+            projection_item = {
+                "player": row["player"], "projection": projection, "actual": actual,
+                "game_start_time": game_start_time if forecasted_at and game_start_time else "",
+                "event_id": (row.get("event_id") or "").strip(),
+            }
+            projection_groups[stat].append(projection_item)
+
+            # Research-only forecasts are valuable for projection MAE, but
+            # must never be mixed into sportsbook probability calibration.
+            if has_eligibility_field and str(row.get("bet_eligible", "")).strip().casefold() not in {"true", "1", "yes"}:
+                ineligible_excluded += 1
+                continue
+            line_text = str(row.get("line", "") or "").strip()
+            probability_text = str(row.get("over_probability", "") or "").strip()
+            if not line_text or not probability_text:
+                missing_market_excluded += 1
+                continue
+            try:
+                line = float(line_text)
+                probability = float(probability_text)
+            except (TypeError, ValueError) as exc:
+                raise ValueError(f"Invalid market values on CSV row {row_number}: {exc}") from exc
             if not 0 <= probability <= 100:
                 raise ValueError(f"Probability outside 0-100 on CSV row {row_number}")
             if actual == line:
-                continue  # pushes are excluded from binary over/under calibration
-            item = {"player": row["player"], "projection": projection, "actual": actual,
-                    "line": line, "probability": probability / 100,
-                    "over": 1 if actual > line else 0,
-                    "game_start_time": game_start_time if forecasted_at and game_start_time else "",
-                    "event_id": (row.get("event_id") or "").strip()}
-            groups[stat].append(item)
-    report = {"total_rows": sum(map(len, groups.values())), "postgame_rows_excluded": postgame_excluded,
-              "pending_rows_excluded": pending_excluded, "ineligible_rows_excluded": ineligible_excluded,
-              "by_stat": {}, "calibration_ready": False,
-              "status": "ready_for_review" if groups else "no_settled_nonpush_rows",
-              "calibration_note": "Sample counts alone do not authorize betting; require chronological holdout, market comparison, independent review and documented approval."}
-    if not groups:
-        return report
-    for stat, items in sorted(groups.items()):
-        probs = [min(.999999, max(.000001, x["probability"])) for x in items]
-        outcomes = [x["over"] for x in items]
-        # Event-level chronological holdout: all players from one game stay
-        # together. Without event timestamps, no out-of-sample claim is made.
-        timed = all(x["game_start_time"] for x in items)
+                push_excluded += 1
+                continue
+            market_groups[stat].append({
+                **projection_item, "line": line, "probability": probability / 100,
+                "over": 1 if actual > line else 0,
+            })
+
+    def chronological_holdout(items):
+        timed = all(item["game_start_time"] for item in items)
         event_keys = sorted({
-            (x["game_start_time"], x["event_id"] or x["game_start_time"])
-            for x in items
+            (item["game_start_time"], item["event_id"] or item["game_start_time"])
+            for item in items
         }) if timed else []
         development, holdout = [], []
         if len(event_keys) >= 2:
@@ -104,9 +117,52 @@ def evaluate(path):
             for item in items:
                 key = (item["game_start_time"], item["event_id"] or item["game_start_time"])
                 (development if key in development_keys else holdout).append(item)
+        return development, holdout
+
+    report = {
+        "total_rows": sum(map(len, market_groups.values())),
+        "projection_rows": sum(map(len, projection_groups.values())),
+        "postgame_rows_excluded": postgame_excluded,
+        "pending_rows_excluded": pending_excluded,
+        "ineligible_rows_excluded": ineligible_excluded,
+        "missing_market_rows_excluded": missing_market_excluded,
+        "push_rows_excluded": push_excluded,
+        "projection_by_stat": {},
+        "by_stat": {},
+        "calibration_ready": False,
+        "status": ("ready_for_review" if market_groups else
+                   "projection_only_no_market_lines" if projection_groups else
+                   "no_settled_nonpush_rows"),
+        "calibration_note": "Projection MAE includes all settled pregame forecasts. Betting calibration includes only eligible forecasts with a real sportsbook line and probability. Sample counts alone do not authorize betting; require chronological holdout, market comparison, independent review and documented approval.",
+    }
+
+    for stat, items in sorted(projection_groups.items()):
+        development, holdout = chronological_holdout(items)
+        projection_holdout = {
+            "available": bool(holdout),
+            "method": "chronological event-level 70/30 split; newest events held out",
+            "development_events": len({(x["game_start_time"], x["event_id"] or x["game_start_time"]) for x in development}),
+            "holdout_events": len({(x["game_start_time"], x["event_id"] or x["game_start_time"]) for x in holdout}),
+            "forecasts": len(holdout),
+            "projection_mae": mean([abs(x["projection"] - x["actual"]) for x in holdout]) if holdout else None,
+            "projection_rmse": math.sqrt(mean([(x["projection"] - x["actual"]) ** 2 for x in holdout])) if holdout else None,
+        }
+        errors = [x["projection"] - x["actual"] for x in items]
+        report["projection_by_stat"][stat] = {
+            "forecasts": len(items),
+            "projection_mae": mean([abs(value) for value in errors]),
+            "projection_rmse": math.sqrt(mean([value * value for value in errors])),
+            "projection_bias": mean(errors),
+            "chronological_holdout": projection_holdout,
+        }
+
+    for stat, items in sorted(market_groups.items()):
+        probs = [min(.999999, max(.000001, x["probability"])) for x in items]
+        outcomes = [x["over"] for x in items]
+        development, holdout = chronological_holdout(items)
         holdout_probs = [min(.999999, max(.000001, x["probability"])) for x in holdout]
         holdout_outcomes = [x["over"] for x in holdout]
-        chronological_holdout = {
+        chronological = {
             "available": bool(holdout),
             "method": "chronological event-level 70/30 split; newest events held out",
             "development_events": len({(x["game_start_time"], x["event_id"] or x["game_start_time"]) for x in development}),
@@ -130,10 +186,11 @@ def evaluate(path):
             "over_log_loss": mean([-(y*math.log(p)+(1-y)*math.log(1-p))
                                    for p, y in zip(probs, outcomes)]),
             "over_hit_rate_pct": mean(outcomes) * 100,
-            "mean_predicted_over_pct": mean([p for p in probs]) * 100,
-            "chronological_holdout": chronological_holdout,
+            "mean_predicted_over_pct": mean(probs) * 100,
+            "chronological_holdout": chronological,
             "calibration": [
-                {"bucket": f"{low}-{low+10}%", "count": sum(low/100 <= p < (low+10)/100 for p in probs),
+                {"bucket": f"{low}-{low+10}%",
+                 "count": sum(low/100 <= p < (low+10)/100 for p in probs),
                  "predicted_pct": mean([p for p in probs if low/100 <= p < (low+10)/100]) * 100,
                  "observed_pct": mean([y for p, y in zip(probs, outcomes)
                                        if low/100 <= p < (low+10)/100]) * 100}
