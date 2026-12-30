@@ -124,6 +124,7 @@ jobs:
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
           SPORTRADAR_API_KEY: ${{ secrets.SPORTRADAR_API_KEY }}
           SPORTSGAMEODDS_API_KEY: ${{ secrets.SPORTSGAMEODDS_API_KEY }}
+          DUNKAPI_API_KEY: ${{ secrets.DUNKAPI_API_KEY }}
           SPORTSGAMEODDS_BOOKMAKER: draftkings
           GAME_CONFIG_JSON: ${{ inputs.game_config_json || '{}' }}
         run: |
