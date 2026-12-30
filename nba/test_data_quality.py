@@ -57,11 +57,13 @@ class TestNBADataQuality(unittest.TestCase):
                 "road_def_rating", "three_pa_rate", "fg3_pct",
                 "opp_three_pa_rate", "opp_fg3_pct", "score_sd",
             ):
-                row[field] = 100.0 if field in {
-                    "recent_pace", "recent_off_rating", "recent_def_rating",
-                    "home_off_rating", "home_def_rating", "road_off_rating",
-                    "road_def_rating", "score_sd",
-                } else 0.5
+                row[field] = 10.0 if field == "score_sd" else (
+                    100.0 if field in {
+                        "recent_pace", "recent_off_rating", "recent_def_rating",
+                        "home_off_rating", "home_def_rating", "road_off_rating",
+                        "road_def_rating",
+                    } else 0.5
+                )
         report = validate_payload(data, 72, self.now)
         self.assertEqual(report["feature_readiness"], "complete")
         self.assertEqual(report["fully_covered_optional_features"], len(report["optional_feature_coverage"]))
@@ -96,7 +98,7 @@ class TestNBADataQuality(unittest.TestCase):
         self.assertTrue(any("Early-season sample" in warning for warning in report["warnings"]))
         self.assertTrue(any("Unavailable optional team features" in warning for warning in report["warnings"]))
         self.assertEqual(report["feature_readiness"], "unavailable")
-        self.assertTrue(any("schema/freshness readiness does not imply full feature coverage" in warning for warning in report["warnings"]))
+        self.assertTrue(any("does not imply full league-wide feature coverage" in warning for warning in report["warnings"]))
 
     def test_rejects_invalid_optional_three_point_feature(self):
         data = payload()
