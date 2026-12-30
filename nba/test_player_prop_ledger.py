@@ -62,6 +62,27 @@ class TestNBAPlayerPropLedger(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "scheduled game start"):
             build_rows(self.payload, {"sources": {}}, "run-2", "sha-2")
 
+    def test_build_rows_archives_research_forecast_without_market_line(self):
+        payload = {
+            **self.payload,
+            "teams": {"BOS": [{
+                "player_id": "456", "player": "No Line Player",
+                "projected_minutes": 28, "availability_confirmed": False,
+                "bet_eligible": False,
+                "projections": {"points": {
+                    "mean": 18.7, "line": None,
+                    "over_probability": 50.1, "under_probability": 49.9,
+                    "probability_line_type": "model_reference", "market": {},
+                }},
+            }]},
+        }
+        rows = build_rows(payload, self.readiness, "run-2", "sha-2")
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["projection"], 18.7)
+        self.assertEqual(rows[0]["line"], "")
+        self.assertEqual(rows[0]["over_probability"], "")
+        self.assertFalse(rows[0]["bet_eligible"])
+
     def test_append_is_idempotent_and_schema_checked(self):
         rows = build_rows(self.payload, self.readiness, "run-1", "sha-1")
         with tempfile.TemporaryDirectory() as tmp:
