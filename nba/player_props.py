@@ -2216,6 +2216,7 @@ def main():
     bookmaker = os.getenv("SPORTSGAMEODDS_BOOKMAKER", "draftkings")
     dunkapi_key = os.getenv("DUNKAPI_API_KEY", "").strip()
     external_starting_lineups = None
+    dunk_roster_cache: dict[str, list[dict[str, Any]]] = {}
     if args.provisional and not projected_lineups and dunkapi_key:
         try:
             external_starting_lineups = fetch_dunkapi_starting_lineups(
@@ -2238,7 +2239,6 @@ def main():
     if not live_lines and dunkapi_key and external_starting_lineups and external_starting_lineups.get("game_id"):
         try:
             name_to_teams: dict[str, set[str]] = {}
-            dunk_roster_cache: dict[str, list[dict[str, Any]]] = {}
             for team in (args.home, args.away):
                 roster = fetch_research_projection_roster(team, args.season)
                 canonical_team = ALIASES.get(team.upper(), team.upper())
@@ -2277,7 +2277,7 @@ def main():
             args.home, args.away, game_day, args.season, args.trials, args.seed, lines,
             projected_lineups=projected_lineups,
             external_starting_lineups=external_starting_lineups,
-            roster_cache=locals().get("dunk_roster_cache", {}),
+            roster_cache=dunk_roster_cache,
         )
     else:
         result = build_matchup_player_projections(
