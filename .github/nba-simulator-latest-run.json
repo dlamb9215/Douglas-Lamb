@@ -1,13 +1,13 @@
 {
-  "run_id": 52825240274,
-  "run_number": 1706,
+  "run_id": 52851089632,
+  "run_number": 1710,
   "run_attempt": 1,
-  "head_sha": "365b0bdf8db69c25faf91fbc44ead3595009024d",
+  "head_sha": "fe3a9d4c2d754c37380cd431ef063a325483784f",
   "event": "workflow_dispatch",
   "home": "GSW",
   "away": "HOU",
-  "game_date": "2026-12-30",
+  "game_date": "2026-12-31",
   "trials": "1000000",
   "max_trials": "5000000",
-  "artifact_id": 18272305770
+  "artifact_id": 18281194667
 }
