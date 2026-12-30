@@ -88,7 +88,7 @@ def fetch_dunkapi_player_prop_lines(
     request = urllib.request.Request(
         "https://mcp.dunkapi.com/v1/get_player_props",
         data=json.dumps({
-            "game_id": str(game_id), "bookmaker": book, "league": "nba",
+            "game_id": str(game_id), "bookmaker": book,
             "snapshot_type": "closing",
         }).encode("utf-8"),
         headers={"Content-Type": "application/json", "Accept": "application/json", "x-api-key": key},
