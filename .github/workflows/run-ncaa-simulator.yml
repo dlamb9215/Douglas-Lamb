@@ -94,13 +94,17 @@ jobs:
               stamp = datetime.fromisoformat((meta.get("retrieved_at") or "").replace("Z", "+00:00"))
               if stamp.tzinfo is None: stamp = stamp.replace(tzinfo=timezone.utc)
               age = (datetime.now(timezone.utc) - stamp.astimezone(timezone.utc)).total_seconds() / 86400
+              cached_segment = meta.get("season_type")
+              requested_segment = os.environ["SEASON_TYPE"]
+              segment_compatible = (cached_segment == requested_segment
+                                    or (requested_segment in {"postseason", "both"} and cached_segment == "regular"))
               fresh = (str(meta.get("year")) == os.environ["SEASON_YEAR"]
-                       and meta.get("season_type") == os.environ["SEASON_TYPE"]
+                       and segment_compatible
                        and meta.get("classification") == classification and 0 <= age <= 10)
           except (OSError, ValueError, TypeError):
               fresh = False
           if fresh:
-              print(f"Using verified {classification.upper()} team cache ({age:.1f} days old); skipping slow provider refresh.")
+              print(f"Using verified {classification.upper()} {meta.get('season_type')} team cache ({age:.1f} days old); regular-season stats are the bowl baseline for postseason requests. Skipping provider refresh.")
           else:
               print("Team cache missing/stale; attempting bounded provider refresh.")
               os.execvp("python", ["python", "-m", "ncaa.data.refresh", "--year", os.environ["SEASON_YEAR"],
@@ -126,8 +130,12 @@ jobs:
           if not profiles_path.exists() or not rankings_path.exists():
               raise SystemExit("No usable team-statistics cache exists; refusing to run on missing data.")
           meta = json.loads(rankings_path.read_text(encoding="utf-8")).get("metadata", {})
-          if str(meta.get("year")) != os.environ["SEASON_YEAR"] or meta.get("classification") != classification or meta.get("season_type") != os.environ["SEASON_TYPE"]:
-              raise SystemExit("Cached team statistics do not match the requested season, segment, and division.")
+          cached_segment = meta.get("season_type")
+          requested_segment = os.environ["SEASON_TYPE"]
+          segment_compatible = (cached_segment == requested_segment
+                                or (requested_segment in {"postseason", "both"} and cached_segment == "regular"))
+          if str(meta.get("year")) != os.environ["SEASON_YEAR"] or meta.get("classification") != classification or not segment_compatible:
+              raise SystemExit("Cached team statistics do not match the requested season/division or lack a compatible regular-season baseline.")
           as_of = meta.get("retrieved_at") or meta.get("as_of")
           if not as_of:
               raise SystemExit("Cached team statistics have no verifiable refresh date.")
@@ -166,7 +174,9 @@ jobs:
               row_age = (date.today() - row_date).days
               if games < 1 or row_age < 0 or row_age > 10:
                   raise SystemExit(f"Cached statistics for {canonical} fail sample/freshness checks: games={games}, age={row_age} days.")
-          print(f"Validated {len(rows)} {classification.upper()} team profiles from {meta.get('as_of') or as_of}; age {age_days:.1f} days.")
+          print(f"Validated {len(rows)} {classification.upper()} team profiles from {meta.get('as_of') or as_of}; source segment={cached_segment}; age {age_days:.1f} days.")
+          if requested_segment == "postseason" and cached_segment == "regular":
+              print("Using completed regular-season team statistics as the pregame bowl baseline; no postseason games are required in the team sample.")
           print("The simulator may proceed using refreshed data or this verified recent cache.")
           PY
       - name: Fetch venue weather context for kickoff (optional)
@@ -203,14 +213,18 @@ jobs:
               stamp = datetime.fromisoformat((meta.get("retrieved_at") or "").replace("Z", "+00:00"))
               if stamp.tzinfo is None: stamp = stamp.replace(tzinfo=timezone.utc)
               age = (datetime.now(timezone.utc) - stamp.astimezone(timezone.utc)).total_seconds() / 86400
+              cached_segment = meta.get("season_type")
+              requested_segment = os.environ["SEASON_TYPE"]
+              segment_compatible = (cached_segment == requested_segment
+                                    or (requested_segment in {"postseason", "both"} and cached_segment == "regular"))
               fresh = (str(meta.get("year")) == os.environ["SEASON_YEAR"]
-                       and meta.get("season_type") == os.environ["SEASON_TYPE"]
+                       and segment_compatible
                        and meta.get("classification") == os.environ["CLASSIFICATION"].lower()
                        and meta.get("stats_available") and 0 <= age <= 10)
           except (OSError, ValueError, TypeError):
               fresh = False
           if fresh:
-              print(f"Using verified player cache ({age:.1f} days old); skipping optional provider refresh.")
+              print(f"Using verified {meta.get('season_type')} player cache ({age:.1f} days old); regular-season player stats are the bowl baseline. Skipping optional provider refresh.")
           else:
               print("Player cache missing/stale; attempting bounded optional refresh.")
               os.execvp("python", ["python", "-m", "ncaa.data.player_refresh", "--year", os.environ["SEASON_YEAR"],
