@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from nba.injuries import fetch_official_injuries
-from nba.player_prop_odds import fetch_player_prop_lines
+from nba.player_prop_odds import fetch_player_prop_lines, fetch_dunkapi_player_prop_lines
 import os
 from betting_engine.integrations import evaluate_two_way_market
 
@@ -1491,7 +1491,8 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
                                           season: int = 2027, trials: int = 50000,
                                           seed: int = 42,
                                           lines_by_player: dict[str, dict[str, Any]] | None = None,
-                                          projected_lineups: dict[str, Any] | None = None) -> dict[str, Any]:
+                                          projected_lineups: dict[str, Any] | None = None,
+                                          external_starting_lineups: dict[str, Any] | None = None) -> dict[str, Any]:
     """Produce non-betting projections, optionally guided by an unconfirmed projected rotation."""
     aliases = {"GSW": "GS", "NOP": "NO", "NYK": "NY", "SAS": "SA", "UTA": "UTAH", "WAS": "WSH"}
     team_codes = [aliases.get(home.upper(), home.upper()), aliases.get(away.upper(), away.upper())]
@@ -1534,8 +1535,7 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
             "Starter status is unknown; every projection remains NOT BET ELIGIBLE."
         )
 
-    external_starting_lineups = None
-    if projected_lineups is None and os.environ.get("DUNKAPI_API_KEY", "").strip():
+    if projected_lineups is None and external_starting_lineups is None and os.environ.get("DUNKAPI_API_KEY", "").strip():
         try:
             external_starting_lineups = fetch_dunkapi_starting_lineups(game_date, home, away)
         except (RuntimeError, OSError, ValueError) as exc:
@@ -2189,6 +2189,15 @@ def main():
             parser.error("--lineups-json must contain an object with source, confirmed_at and teams")
     game_day = date.fromisoformat(args.date)
     bookmaker = os.getenv("SPORTSGAMEODDS_BOOKMAKER", "draftkings")
+    dunkapi_key = os.getenv("DUNKAPI_API_KEY", "").strip()
+    external_starting_lineups = None
+    if args.provisional and not projected_lineups and dunkapi_key:
+        try:
+            external_starting_lineups = fetch_dunkapi_starting_lineups(
+                game_day, args.home, args.away, dunkapi_key
+            )
+        except (RuntimeError, OSError, ValueError) as exc:
+            print(f"DunkAPI starting-lineup fallback unavailable: {exc}")
     try:
         live_lines, odds_metadata = fetch_player_prop_lines(
             args.home, args.away, game_day,
@@ -2199,12 +2208,48 @@ def main():
             "status": "unavailable", "provider": "SportsGameOdds",
             "bookmaker": bookmaker, "error": str(exc)
         }
+    # SportsGameOdds can rate-limit. If it does not return two-sided lines,
+    # optionally fall back to DunkAPI's timestamped game-specific markets.
+    if not live_lines and dunkapi_key and external_starting_lineups and external_starting_lineups.get("game_id"):
+        try:
+            name_to_teams: dict[str, set[str]] = {}
+            for team in (args.home, args.away):
+                roster = fetch_research_projection_roster(team, args.season)
+                canonical_team = ALIASES.get(team.upper(), team.upper())
+                for player in roster:
+                    name_key = _player_name_key(player.get("name", ""))
+                    if name_key:
+                        name_to_teams.setdefault(name_key, set()).add(canonical_team)
+            team_by_player = {
+                name: next(iter(team_set))
+                for name, team_set in name_to_teams.items()
+                if len(team_set) == 1
+            }
+            dunk_lines, dunk_metadata = fetch_dunkapi_player_prop_lines(
+                external_starting_lineups["game_id"], game_day, args.home, args.away,
+                dunkapi_key, team_by_player, bookmaker,
+            )
+            if dunk_lines:
+                live_lines, odds_metadata = dunk_lines, dunk_metadata
+            else:
+                odds_metadata = {
+                    **dunk_metadata,
+                    "primary_provider": "SportsGameOdds",
+                    "primary_provider_status": odds_metadata.get("status"),
+                }
+        except (RuntimeError, OSError, ValueError) as exc:
+            odds_metadata = {
+                **odds_metadata,
+                "fallback_provider": "DunkAPI",
+                "fallback_error": str(exc),
+            }
     for player_name, markets in live_lines.items():
         lines.setdefault(player_name, {}).update(markets)
     if args.provisional:
         result = build_provisional_matchup_projections(
             args.home, args.away, game_day, args.season, args.trials, args.seed, lines,
-            projected_lineups=projected_lineups
+            projected_lineups=projected_lineups,
+            external_starting_lineups=external_starting_lineups,
         )
     else:
         result = build_matchup_player_projections(
@@ -2215,7 +2260,7 @@ def main():
     result["player_prop_odds"] = odds_metadata
     if odds_metadata.get("status") != "available":
         result.setdefault("warnings", []).append(
-            "No verified two-sided DraftKings player-prop lines were retrieved; model projections may still be shown without sportsbook comparisons."
+            f"No verified two-sided {bookmaker} player-prop lines were retrieved from the configured market providers; model projections remain available without sportsbook comparisons."
         )
     Path(args.output).write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     if args.summary_output:
