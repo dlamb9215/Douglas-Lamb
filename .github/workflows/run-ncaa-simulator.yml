@@ -45,7 +45,7 @@ on:
       game_config_json:
         description: Optional JSON for kickoff, lines/odds, neutral site, sourced pregame checks and player inputs
         required: false
-        default: '{"neutral_site":true,"require_verified_pregame":false,"kickoff":"2026-12-30T18:30:00-06:00"}'
+        default: '{"neutral_site":true,"require_verified_pregame":false,"kickoff":"2026-12-30T14:00:00-06:00"}'
         type: string
 jobs:
   simulate:
