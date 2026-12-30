@@ -139,7 +139,7 @@ def fetch_dunkapi_starting_lineups(game_date: date, home: str, away: str,
         raise RuntimeError("DUNKAPI_API_KEY is not configured")
     request = urllib.request.Request(
         "https://mcp.dunkapi.com/v1/get_starting_lineups",
-        data=json.dumps({"date": game_date.isoformat(), "team": home.upper()}).encode("utf-8"),
+        data=json.dumps({"date": game_date.isoformat()}).encode("utf-8"),
         headers={"Content-Type": "application/json", "Accept": "application/json", "x-api-key": key},
         method="POST",
     )
@@ -1986,7 +1986,10 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
         "limitations": [
             "Not a confirmed active-player list or confirmed lineup; every projection remains bet_eligible=false.",
             ("Projected minutes are supplied rotation estimates, not confirmed game-specific rotations."
-             if projected_lineups else "Projected starters and rotations are estimated from each player’s recent 10-game starts and last 5-game minutes; provider start-status gaps use a labeled minutes-rank proxy, not official confirmation."),
+             if projected_lineups else
+             "Starting five comes from a roster-validated DunkAPI Expected/Confirmed feed when available; minutes remain estimated from player game logs."
+             if external_starting_lineups else
+             "Projected starters and rotations are estimated from each player’s recent 10-game starts and last 5-game minutes; provider start-status gaps use a labeled minutes-rank proxy, not official confirmation."),
             "Model-reference probabilities are exploratory only and are excluded from the 85–95% shortlist. Shortlist candidates require a verified two-sided sportsbook quote.",
             "Players listed Out, Questionable, or Doubtful in the roster-validated injury feed are excluded. Players absent from that feed still have unconfirmed availability; verify the official report and starting lineup before betting."
         ]
