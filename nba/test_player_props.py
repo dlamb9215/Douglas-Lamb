@@ -915,7 +915,7 @@ class TestNBAPlayerProps(unittest.TestCase):
         self.assertEqual(result["top_provisional_props_by_team"]["BOS"], [], "Degenerate near-certain estimates must not be shortlisted.")
         self.assertTrue(result["teams"]["BOS"][0]["projections"], "Full projections remain available for research.")
 
-    def test_render_prop_summary_lists_over_under_percentages_for_every_stat(self):
+    def test_render_prop_summary_separates_model_forecasts_from_market_probabilities(self):
         from nba.player_props import render_prop_summary
         summary = render_prop_summary({
             "mode": "provisional_projection_only", "bet_eligible": False,
@@ -940,15 +940,14 @@ class TestNBAPlayerProps(unittest.TestCase):
             "warnings": [],
         })
         self.assertIn("ALL PLAYER PROJECTIONS", summary)
-        self.assertIn("POINTS OVER 61.0% | UNDER 39.0%", summary)
-        self.assertIn("REBOUNDS OVER 42.0% | UNDER 58.0%", summary)
+        self.assertIn("POINTS FORECAST: mean 20.0", summary)
+        self.assertIn("REBOUNDS FORECAST: mean 5.0", summary)
+        self.assertIn("PRA FORECAST: mean 29.0", summary)
         self.assertIn("ASSISTS OVER 55.0% | UNDER 45.0%", summary)
-        self.assertIn("PRA OVER 57.0% | UNDER 43.0%", summary)
-        self.assertIn("POINTS PROJECTION: projected 20.0 — OVER by 0.5 (line 19.5)", summary)
-        self.assertIn("REBOUNDS PROJECTION: projected 5.0 — UNDER by 0.5 (line 5.5)", summary)
-        self.assertIn("ASSISTS PROJECTION: projected 4.0 — OVER by 0.5 (line 3.5)", summary)
-        self.assertIn("PRA PROJECTION: projected 29.0 — OVER by 0.5 (line 28.5)", summary)
-        self.assertIn("MODEL REFERENCE LINE — NOT A BOOK LINE", summary)
+        self.assertNotIn("POINTS OVER 61.0%", summary)
+        self.assertNotIn("REBOUNDS OVER 42.0%", summary)
+        self.assertNotIn("PRA OVER 57.0%", summary)
+        self.assertIn("no sportsbook line; no market over/under probability", summary)
 
     def test_render_prop_summary_displays_candidates_and_provisional_gate(self):
         from nba.player_props import render_prop_summary
