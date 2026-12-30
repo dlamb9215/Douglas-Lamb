@@ -687,6 +687,62 @@ def fetch_player_gamelog(player_id: str, season: int, cutoff: date | None = None
     payload = _get_nba_stats_json(url)
     return parse_nba_stats_gamelog(payload, cutoff, team_code)
 
+def matchup_rate_multipliers(team_code: str, opponent_code: str,
+                              team_stats_path: str = "nba/team_stats.json") -> dict[str, float]:
+    """Build conservative pace/defense multipliers from the refreshed team data.
+
+    Only measured fields are used. Missing or stale fields fall back to neutral
+    factors; every factor is deliberately bounded to avoid overreacting to a
+    small team sample or imperfect public-data feed.
+    """
+    aliases = {"GSW": "GS", "NOP": "NO", "NYK": "NY", "SAS": "SA", "UTA": "UTAH", "WAS": "WSH"}
+    team = aliases.get(team_code.upper(), team_code.upper())
+    opponent = aliases.get(opponent_code.upper(), opponent_code.upper())
+    payload = json.loads(Path(team_stats_path).read_text(encoding="utf-8"))
+    teams = payload.get("teams") if isinstance(payload, dict) else None
+    if not isinstance(teams, dict) or team not in teams or opponent not in teams:
+        raise ValueError(f"Team stats are missing {team} or {opponent}")
+    def numeric(row, key):
+        value = row.get(key) if isinstance(row, dict) else None
+        return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else None
+    def average(key):
+        values = [numeric(row, key) for row in teams.values()]
+        values = [value for value in values if value is not None and value > 0]
+        return sum(values) / len(values) if values else None
+    own = teams[team]
+    opp = teams[opponent]
+    league_pace = average("pace")
+    league_def = average("def_rating")
+    league_opp_efg = average("opp_efg_pct")
+    league_tov = average("tov_pct")
+    own_pace, opp_pace = numeric(own, "pace"), numeric(opp, "pace")
+    opp_def = numeric(opp, "def_rating")
+    opp_efg = numeric(opp, "opp_efg_pct")
+    opp_tov = numeric(opp, "tov_pct")
+    pace = ((own_pace + opp_pace) / 2 / league_pace
+            if own_pace and opp_pace and league_pace else 1.0)
+    defense = (1.0 + ((opp_def / league_def) - 1.0) * 0.30
+               if opp_def and league_def else 1.0)
+    efg = (opp_efg / league_opp_efg
+           if opp_efg and league_opp_efg else 1.0)
+    turnover = (opp_tov / league_tov
+                if opp_tov and league_tov else 1.0)
+    pace = min(1.05, max(0.95, pace))
+    defense = min(1.06, max(0.94, defense))
+    efg = min(1.04, max(0.96, efg))
+    turnover = min(1.10, max(0.90, turnover))
+    scoring = min(1.10, max(0.90, pace * (0.55 * defense + 0.45 * efg)))
+    return {
+        "points": scoring,
+        "rebounds": pace,
+        "assists": min(1.08, max(0.92, pace * (0.65 + 0.35 * defense))),
+        "threes": min(1.10, max(0.90, scoring)),
+        "steals": turnover,
+        "blocks": 1.0,
+        "turnovers": 1.0,
+    }
+
+
 def project_player(player: dict[str, Any], games: list[dict[str, Any]], injury_status: str | None = None,
                    trials: int = 50000, seed: int = 42, lines: dict[str, float] | None = None,
                    confirmed_minutes: float | None = None,
@@ -694,7 +750,8 @@ def project_player(player: dict[str, Any], games: list[dict[str, Any]], injury_s
                    projected_rotation_minutes: float | None = None,
                    projected_rotation_minutes_sd: float | None = None,
                    stat_rate_multipliers: dict[str, float] | None = None,
-                   team_minutes_scale: float = 1.0) -> dict[str, Any] | None:
+                   team_minutes_scale: float = 1.0,
+                   matchup_multipliers: dict[str, float] | None = None) -> dict[str, Any] | None:
     import numpy as np
     if _is_out_status(injury_status):
         return None
@@ -720,6 +777,19 @@ def project_player(player: dict[str, Any], games: list[dict[str, Any]], injury_s
     recent5_usage_rows = [row for row in last5 if all(isinstance(row.get(key),(int,float)) for key in ("fga","fta","turnovers"))]
     recent5_usage_proxy = usage_proxy_per36(recent5_usage_rows)
     usage_change_pct = ((recent5_usage_proxy/usage_proxy)-1)*100 if usage_proxy and recent5_usage_proxy is not None else None
+    role_usage_multiplier = 1.0
+    if usage_proxy and recent5_usage_proxy is not None and usage_proxy > 0:
+        usage_ratio = recent5_usage_proxy / usage_proxy
+        role_usage_multiplier = min(1.10, max(0.90, 1.0 + 0.25 * (usage_ratio - 1.0)))
+    matchup_multipliers = dict(matchup_multipliers or {})
+    allowed_rate_stats = {"points", "rebounds", "assists", "threes", "steals", "blocks", "turnovers"}
+    if set(matchup_multipliers) - allowed_rate_stats:
+        raise ValueError("Unknown stat in matchup multipliers")
+    for stat_name, multiplier in matchup_multipliers.items():
+        if (not isinstance(multiplier, (int, float)) or isinstance(multiplier, bool)
+                or not 0.85 <= float(multiplier) <= 1.15):
+            raise ValueError("Matchup multipliers must be finite and between 0.85 and 1.15")
+        matchup_multipliers[stat_name] = float(multiplier)
     projected_minutes = 0.65 * season_minutes + 0.35 * recent_minutes
     if (not isinstance(team_minutes_scale, (int, float)) or isinstance(team_minutes_scale, bool)
             or not 0.5 <= float(team_minutes_scale) <= 1.5):
@@ -733,7 +803,6 @@ def project_player(player: dict[str, Any], games: list[dict[str, Any]], injury_s
         if projected_rotation_minutes_sd is None or not 8 <= projected_rotation_minutes <= 48 or not 0 <= projected_rotation_minutes_sd <= 8:
             raise ValueError("Projected minutes require minutes_sd and must be within safe limits")
         projected_minutes = float(projected_rotation_minutes)
-    allowed_rate_stats = {"points", "rebounds", "assists", "threes", "steals", "blocks", "turnovers"}
     rate_multipliers = dict(stat_rate_multipliers or {})
     unknown_rate_stats = set(rate_multipliers) - allowed_rate_stats
     if unknown_rate_stats:
@@ -777,6 +846,9 @@ def project_player(player: dict[str, Any], games: list[dict[str, Any]], injury_s
         # Explicit role/usage scenario inputs are applied per stat. The model
         # never infers a teammate's vacated usage from an injury designation.
         rate_draw = rate_draw * rate_multipliers.get(stat, 1.0)
+        rate_draw = rate_draw * matchup_multipliers.get(stat, 1.0)
+        if stat in {"points", "assists", "threes", "turnovers"}:
+            rate_draw = rate_draw * role_usage_multiplier
         distribution = np.maximum(0, rate_draw * minute_draw)
         draws[stat] = distribution
         line_spec = (lines or {}).get(stat)
@@ -876,6 +948,8 @@ def project_player(player: dict[str, Any], games: list[dict[str, Any]], injury_s
         "recent5_usage_proxy_per36": recent5_usage_proxy,
         "usage_proxy_change_pct": usage_change_pct,
         "stat_rate_multipliers": rate_multipliers,
+        "matchup_rate_multipliers": matchup_multipliers,
+        "role_usage_multiplier": role_usage_multiplier,
         "usage_proxy_note": "FGA + 0.44*FTA + turnovers per 36 minutes; descriptive role-volume proxy, not official NBA usage percentage. Unavailable when source logs omit these fields.",
         "minutes_source": ("confirmed game-specific input" if confirmed_minutes is not None
                            else "projected rotation input" if projected_rotation_minutes_sd is not None
@@ -1460,7 +1534,15 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
             injury_statuses_by_team[status_team].append({"player_key": player_key, "status": status_value})
 
     teams = {}
-    for team_code in team_codes:
+    for team_index, team_code in enumerate(team_codes):
+        opponent_code = team_codes[1 - team_index]
+        try:
+            matchup_multipliers = matchup_rate_multipliers(team_code, opponent_code)
+        except (OSError, ValueError, KeyError, json.JSONDecodeError) as exc:
+            matchup_multipliers = {}
+            warnings.append(
+                f"{team_code} matchup adjustments unavailable ({exc}); neutral rate multipliers used."
+            )
         try:
             roster = roster_cache.get(team_code) or fetch_research_projection_roster(team_code, season)
         except (RuntimeError, OSError, ValueError) as exc:
@@ -1573,6 +1655,7 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
                     stat_rate_multipliers=(projected_entry.get("stat_rate_multipliers")
                                            if isinstance(projected_entry, dict) else None),
                     team_minutes_scale=(1.0 if projected_lineups else rotation_scale),
+                    matchup_multipliers=matchup_multipliers,
                 )
                 if projection:
                     projection["team_code"] = team_code
