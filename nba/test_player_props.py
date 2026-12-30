@@ -450,6 +450,41 @@ class TestNBAPlayerProps(unittest.TestCase):
         )
         self.assertIn("not confirmed", availability_label(None, "unavailable", False))
 
+    def test_dunkapi_lineup_parser_requires_exact_matchup_and_five_unique_starters(self):
+        from nba.player_props import parse_dunkapi_starting_lineups
+        payload = {"data": {"games": [{
+            "game_id": "401937999", "date": "2026-12-31",
+            "home": "CHA", "away": "SAS",
+            "teams": [
+                {"team": "CHA", "lineup_status": "Expected",
+                 "starters": [{"name": f"Charlotte Player {i}"} for i in range(5)],
+                 "inactive": [{"name": "Charlotte Inactive"}],
+                 "expected_at": "2026-12-31T14:00:00Z"},
+                {"team": "SA", "lineup_status": "Confirmed",
+                 "starters": [f"San Antonio Player {i}" for i in range(5)],
+                 "inactive": [], "confirmed_at": "2026-12-31T14:30:00Z"},
+            ],
+        }]}}
+        result = parse_dunkapi_starting_lineups(payload, date(2026, 12, 31), "CHA", "SAS")
+        self.assertEqual(result["teams"]["CHA"]["lineup_status"], "Expected")
+        self.assertEqual(result["teams"]["SA"]["lineup_status"], "Confirmed")
+        self.assertEqual(len(result["teams"]["CHA"]["starters"]), 5)
+        self.assertEqual(result["away"], "SA")
+
+    def test_dunkapi_lineup_parser_rejects_wrong_game_or_bad_starter_count(self):
+        from nba.player_props import parse_dunkapi_starting_lineups
+        payload = {"games": [{
+            "date": "2026-12-31", "home": "CHA", "away": "SAS",
+            "teams": [
+                {"team": "CHA", "lineup_status": "Expected", "starters": ["A", "B", "C", "D"]},
+                {"team": "SA", "lineup_status": "Expected", "starters": ["E", "F", "G", "H", "I"]},
+            ],
+        }]}
+        with self.assertRaisesRegex(ValueError, "exactly five"):
+            parse_dunkapi_starting_lineups(payload, date(2026, 12, 31), "CHA", "SAS")
+        with self.assertRaisesRegex(ValueError, "exact CHA@SA games"):
+            parse_dunkapi_starting_lineups(payload, date(2026, 12, 30), "CHA", "SAS")
+
     def test_confirmed_lineup_gate(self):
         self.assertEqual(confirmed_minutes({"confirmed": True, "status": "available", "minutes": 34, "minutes_sd": 2}),
                          (34.0, 2.0, None))
