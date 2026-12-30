@@ -1090,7 +1090,9 @@ class TestNBAPlayerProps(unittest.TestCase):
         ):
             roster = fetch_projection_roster("ATL", 2027)
         self.assertEqual([p["id"] for p in roster], [str(2000+i) for i in range(10)])
-        self.assertTrue(all(p["roster_source"] == "ESPN team roster (team identity verified)" for p in roster))
+        self.assertTrue(all(p["roster_source"] == "NBA Stats CommonTeamRoster + ESPN team-verified intersection" for p in roster))
+        self.assertTrue(all(p["roster_verification"] == "independent NBA Stats/ESPN intersection" for p in roster))
+        self.assertTrue(all(p["official_team_id"] == "1610612737" for p in roster))
         self.assertTrue(all(p["gamelog_provider"] == "ESPN" for p in roster))
 
     def test_protected_props_require_stable_recent_role_and_real_book_line(self):
