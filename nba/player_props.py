@@ -819,18 +819,21 @@ def project_player(player: dict[str, Any], games: list[dict[str, Any]], injury_s
     # preserves empirical cross-stat and minutes covariance in PRA outcomes.
     shared_idx = rng.integers(0, len(recent), size=trials)
     sampled_minutes = np.asarray([recent[i]["minutes"] for i in shared_idx], dtype=float)
+    minute_sample_for_draw = sampled_minutes.copy()
     # Automatic historical rotations are normalized as a team so the projected
     # player pool cannot allocate 300+ regulation minutes to a 240-minute game.
-    # Explicit game-specific lineup minutes are already supplied as team inputs.
+    # Keep raw historical minutes for per-minute rate calculations; only the
+    # sampled game-minute draw is scaled. Explicit lineup minutes are supplied
+    # as game-specific team inputs and are not rescaled here.
     if confirmed_minutes is None and projected_rotation_minutes is None:
         projected_minutes *= team_minutes_scale
-        sampled_minutes *= team_minutes_scale
+        minute_sample_for_draw *= team_minutes_scale
     if confirmed_minutes is not None:
         minute_draw = np.clip(rng.normal(confirmed_minutes, confirmed_minutes_sd, trials), 0, 48)
     elif projected_rotation_minutes_sd is not None:
         minute_draw = np.clip(rng.normal(projected_minutes, projected_rotation_minutes_sd, trials), 0, 48)
     else:
-        minute_draw = 0.5 * sampled_minutes + 0.5 * projected_minutes
+        minute_draw = 0.5 * minute_sample_for_draw + 0.5 * projected_minutes
     for stat in ("points", "rebounds", "assists", "threes", "steals", "blocks", "turnovers"):
         if not all(isinstance(g.get(stat), (int, float)) for g in games):
             continue
@@ -1628,9 +1631,9 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
                 estimate = 0.65 * (sum(all_minutes) / len(all_minutes)) + 0.35 * (sum(recent_minutes) / len(recent_minutes))
                 raw_minutes.append(estimate)
             total_raw_minutes = sum(raw_minutes)
-            if total_raw_minutes > 0:
+            if total_raw_minutes > 240.0:
                 rotation_scale = 240.0 / total_raw_minutes
-                if not 0.5 <= rotation_scale <= 1.5:
+                if rotation_scale < 0.5:
                     warnings.append(
                         f"{team_code} raw historical rotation totals {total_raw_minutes:.1f} minutes; "
                         f"240-minute normalization factor {rotation_scale:.3f} is outside safety bounds. "
@@ -1639,9 +1642,14 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
                     fetched_logs = []
                 else:
                     warnings.append(
-                        f"{team_code} historical rotation was normalized from {total_raw_minutes:.1f} "
+                        f"{team_code} historical rotation was reduced from {total_raw_minutes:.1f} "
                         "raw minutes to a 240-minute regulation allocation; individual minutes remain estimates."
                     )
+            elif total_raw_minutes > 0:
+                warnings.append(
+                    f"{team_code} eligible historical rotation totals {total_raw_minutes:.1f} minutes; "
+                    "no upward minute scaling was applied because available player logs do not cover a full rotation."
+                )
 
         for item, games in fetched_logs:
             player, projected_entry, status, rotation_minutes, rotation_sd = item
