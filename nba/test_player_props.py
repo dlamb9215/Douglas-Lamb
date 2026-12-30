@@ -721,10 +721,10 @@ class TestNBAPlayerProps(unittest.TestCase):
                     },
                 },
             )
-        self.assertEqual(result["mode"], "withheld_invalid_injury_roster")
+        self.assertEqual(result["mode"], "provisional_projection_only")
         self.assertEqual(result["teams"], {"ATL": [], "BOS": []})
         self.assertFalse(result["bet_eligible"])
-        self.assertTrue(any("failed current-team roster validation" in warning for warning in result["warnings"]))
+        self.assertTrue(any("all injury statuses ignored" in warning for warning in result["warnings"]))
 
     def test_provisional_props_mark_availability_unknown_when_official_team_report_not_submitted(self):
         from unittest.mock import patch
@@ -1106,7 +1106,7 @@ class TestNBAPlayerProps(unittest.TestCase):
         self.assertEqual(result["top_provisional_props_by_team"]["ATL"], [])
 
 
-    def test_research_projection_roster_fails_closed_without_independent_nba_stats(self):
+    def test_research_projection_roster_uses_exact_team_espn_fallback_for_research(self):
         from unittest.mock import patch
         from nba.player_props import fetch_research_projection_roster
         roster = [{
@@ -1120,9 +1120,41 @@ class TestNBAPlayerProps(unittest.TestCase):
                   side_effect=RuntimeError("NBA Stats unavailable")),
             patch("nba.player_props._fetch_espn_roster", return_value=roster) as espn,
         ):
-            with self.assertRaisesRegex(RuntimeError, "NBA Stats unavailable"):
-                fetch_research_projection_roster("BOS", 2027)
-        espn.assert_not_called()
+            result = fetch_research_projection_roster("BOS", 2027)
+        self.assertEqual(len(result), 12)
+        self.assertTrue(all("research-only fallback" in p["roster_source"] for p in result))
+        espn.assert_called_once_with("BOS", 2027)
+
+    def test_provisional_projection_continues_when_injury_feed_is_unavailable(self):
+        from unittest.mock import patch
+        from nba.player_props import build_provisional_matchup_projections
+        rosters = {
+            "BOS": [{"id": "1", "name": "Boston Player", "position": "G", "active": True,
+                     "team_code": "BOS", "gamelog_provider": "ESPN"}],
+            "ATL": [{"id": "2", "name": "Atlanta Player", "position": "G", "active": True,
+                     "team_code": "ATL", "gamelog_provider": "ESPN"}],
+        }
+        games = [
+            {"date": f"2026-11-{i:02d}", "minutes": 30, "points": 20, "rebounds": 5,
+             "assists": 4, "threes": 2, "steals": 1, "blocks": 1, "turnovers": 2}
+            for i in range(1, 11)
+        ]
+        with (
+            patch("nba.player_props.fetch_official_injuries",
+                  side_effect=RuntimeError("official injury PDF unavailable")),
+            patch("nba.player_props.fetch_research_projection_roster",
+                  side_effect=lambda team, season=2027: rosters[team]),
+            patch("nba.player_props.fetch_player_gamelog", return_value=games),
+        ):
+            result = build_provisional_matchup_projections(
+                "ATL", "BOS", date(2026, 12, 8), trials=2000
+            )
+        self.assertEqual(len(result["teams"]["ATL"]), 1)
+        self.assertEqual(len(result["teams"]["BOS"]), 1)
+        self.assertFalse(result["bet_eligible"])
+        self.assertTrue(all(p["availability"] == "not confirmed; check official report and lineup"
+                            for team in result["teams"].values() for p in team))
+        self.assertTrue(any("availability unknown" in warning for warning in result["warnings"]))
 
     def test_research_projection_roster_does_not_fallback_to_wrong_team_espn(self):
         from unittest.mock import patch
