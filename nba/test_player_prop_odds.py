@@ -113,5 +113,49 @@ class TestSportsGameOddsPlayerProps(unittest.TestCase):
         self.assertEqual(metadata["status"], "not_configured")
 
 
+    def test_dunkapi_player_props_require_exact_roster_team_and_fresh_two_sided_quote(self):
+        import json
+        from datetime import datetime, timedelta, timezone
+        from unittest.mock import patch
+        from nba.player_prop_odds import fetch_dunkapi_player_prop_lines
+
+        now = datetime.now(timezone.utc)
+        payload = {"data": {"props": [
+            {
+                "game_id": "game-1", "game_date": "2026-12-31",
+                "player_name": "Example Player", "market": "player_points",
+                "bookmaker": "draftkings", "line": 20.5,
+                "over_odds": -110, "under_odds": -115,
+                "captured_at": (now - timedelta(minutes=5)).isoformat(),
+                "scheduled_start": (now + timedelta(hours=2)).isoformat(),
+            },
+            {
+                "game_id": "game-1", "game_date": "2026-12-31",
+                "player_name": "Unknown Player", "market": "player_rebounds",
+                "bookmaker": "draftkings", "line": 5.5,
+                "over_odds": -110, "under_odds": -110,
+                "captured_at": (now - timedelta(minutes=5)).isoformat(),
+                "scheduled_start": (now + timedelta(hours=2)).isoformat(),
+            },
+        ]}}
+
+        class Response:
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+            def read(self):
+                return json.dumps(payload).encode()
+
+        with patch("urllib.request.urlopen", return_value=Response()):
+            lines, metadata = fetch_dunkapi_player_prop_lines(
+                "game-1", date(2026, 12, 31), "CHA", "SAS", "test-key",
+                {"Example Player": "SA"},
+            )
+        self.assertEqual(metadata["status"], "available")
+        self.assertEqual(lines["SA:example player"]["points"]["line"], 20.5)
+        self.assertEqual(lines["SA:example player"]["points"]["under_odds"], -115)
+        self.assertNotIn("unknown player", str(lines))
+
 if __name__ == "__main__":
     unittest.main()
