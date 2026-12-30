@@ -440,6 +440,12 @@ class TestNBAPlayerProps(unittest.TestCase):
         self.assertLessEqual(result["role_usage_multiplier"], 1.10)
         self.assertGreater(result["projections"]["points"]["mean"], 0)
 
+    def test_rotation_allocation_requires_full_regulation_minutes(self):
+        from nba.player_props import rotation_allocation_status
+        self.assertEqual(rotation_allocation_status(240.0), "passed")
+        self.assertEqual(rotation_allocation_status(239.0), "underfilled")
+        self.assertEqual(rotation_allocation_status(241.0), "failed_overallocated")
+
     def test_third_party_availability_is_never_labeled_as_official(self):
         from nba.player_props import availability_label
         self.assertIn(
