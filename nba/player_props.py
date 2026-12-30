@@ -1089,6 +1089,8 @@ def availability_label(status: str | None, source: str, official_verified: bool)
     if status in {"Available", "Probable"}:
         if official_verified:
             return f"listed {status.lower()} in verified NBA official injury report"
+        if source == "NBA official injury report":
+            return f"listed {status.lower()} in NBA official report; roster/team validation incomplete"
         return f"listed {status.lower()} by third-party {source}; official availability unconfirmed"
     if status:
         return f"listed {status} by {source}; verify latest official report"
@@ -1577,10 +1579,16 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
                 injury_status_map = {}
             # Validate every official injury row against the correct current roster before trusting any status.
             rosters_for_validation = {team: fetch_research_projection_roster(team, season) for team in team_codes}
-            if all(
-                all(player.get("roster_source") == "NBA Stats CommonTeamRoster" for player in roster)
+            independent_roster_verified = all(
+                all(
+                    player.get("roster_source") == "ESPN team roster (team identity verified)"
+                    and player.get("official_team_id") is not None
+                    for player in roster
+                ) is False
+                and all(player.get("roster_source") == "NBA Stats CommonTeamRoster" for player in roster)
                 for roster in rosters_for_validation.values()
-            ):
+            )
+            if independent_roster_verified:
                 warnings.append("Player projection pool is restricted to the independent NBA Stats + team-verified ESPN roster intersection; unmatched players are excluded.")
             else:
                 warnings.append("NBA Stats roster service unavailable: provisional candidates use ESPN team-identity-verified rosters only. This fallback is research-only and cannot establish betting eligibility.")
@@ -1608,6 +1616,7 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
                 )
             injury_availability_verified = bool(
                 injury_rows_verified and not missing_submissions and not bad_rows
+                and independent_roster_verified
             )
             # If the official PDF is incomplete or has bad player/team associations,
             # use ESPN's team-tagged feed only when every injury row matches the
