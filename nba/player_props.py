@@ -45,6 +45,114 @@ EXCLUDED_PLAYER_NAMES = {"rj barrett"}
 MIN_GAMES = 5
 MIN_AVERAGE_MINUTES = 10.0
 
+
+def _lineup_names(value: Any) -> list[str]:
+    """Extract player names from DunkAPI lineup list/object/string variants."""
+    if isinstance(value, str):
+        raw = value.strip()
+        if not raw:
+            return []
+        try:
+            decoded = json.loads(raw)
+        except json.JSONDecodeError:
+            return [raw]
+        return _lineup_names(decoded)
+    if isinstance(value, dict):
+        name = (value.get("displayName") or value.get("fullName")
+                or value.get("name") or value.get("player_name"))
+        return [str(name).strip()] if name else []
+    if isinstance(value, list):
+        names = []
+        for item in value:
+            names.extend(_lineup_names(item))
+        return names
+    return []
+
+
+def parse_dunkapi_starting_lineups(payload: dict[str, Any], game_date: date,
+                                   home: str, away: str) -> dict[str, Any]:
+    """Parse one exact matchup's Expected/Confirmed DunkAPI starting fives."""
+    aliases = {"GSW": "GS", "NOP": "NO", "NYK": "NY", "SAS": "SA", "UTA": "UTAH", "WAS": "WSH"}
+    home_code = aliases.get(home.upper(), home.upper())
+    away_code = aliases.get(away.upper(), away.upper())
+    data = payload.get("data", payload) if isinstance(payload, dict) else {}
+    games = data.get("games") if isinstance(data, dict) else None
+    if not isinstance(games, list):
+        raise ValueError("DunkAPI starting-lineup response has no games array")
+    matched = [
+        game for game in games
+        if isinstance(game, dict)
+        and str(game.get("date") or "")[:10] == game_date.isoformat()
+        and aliases.get(str(game.get("home") or "").upper(), str(game.get("home") or "").upper()) == home_code
+        and aliases.get(str(game.get("away") or "").upper(), str(game.get("away") or "").upper()) == away_code
+    ]
+    if len(matched) != 1:
+        raise ValueError(
+            f"DunkAPI lineup feed returned {len(matched)} exact {away_code}@{home_code} games for {game_date}"
+        )
+    game = matched[0]
+    team_rows = game.get("teams")
+    if not isinstance(team_rows, list):
+        raise ValueError("DunkAPI matchup is missing team lineup rows")
+    result = {}
+    for team_row in team_rows:
+        if not isinstance(team_row, dict):
+            continue
+        code = aliases.get(str(team_row.get("team") or "").upper(), str(team_row.get("team") or "").upper())
+        if code not in {home_code, away_code}:
+            continue
+        status = str(team_row.get("lineup_status") or "").strip().title()
+        if status not in {"Expected", "Confirmed"}:
+            raise ValueError(f"DunkAPI {code} lineup status is missing or unsupported: {status!r}")
+        starters = _lineup_names(team_row.get("starters"))
+        inactive = _lineup_names(team_row.get("inactive"))
+        starter_keys = [_player_name_key(name) for name in starters]
+        if len(starters) != 5 or len(set(starter_keys)) != 5:
+            raise ValueError(f"DunkAPI {code} lineup must contain exactly five unique starters")
+        if len({_player_name_key(name) for name in inactive}) != len(inactive):
+            raise ValueError(f"DunkAPI {code} inactive list contains duplicate names")
+        result[code] = {
+            "lineup_status": status,
+            "starters": starters,
+            "inactive": inactive,
+            "expected_at": team_row.get("expected_at") or game.get("expected_at"),
+            "confirmed_at": team_row.get("confirmed_at") or game.get("confirmed_at"),
+        }
+    if set(result) != {home_code, away_code}:
+        raise ValueError("DunkAPI lineup response did not include both requested teams")
+    return {
+        "source": "DunkAPI NBA starting lineups",
+        "game_id": game.get("game_id"),
+        "game_date": game_date.isoformat(),
+        "home": home_code,
+        "away": away_code,
+        "starts_at": game.get("starts_at"),
+        "teams": result,
+    }
+
+
+def fetch_dunkapi_starting_lineups(game_date: date, home: str, away: str,
+                                   api_key: str | None = None, timeout: int = 20) -> dict[str, Any]:
+    """Fetch the live expected/confirmed lineup snapshot when a DunkAPI key exists."""
+    key = (api_key or os.environ.get("DUNKAPI_API_KEY", "")).strip()
+    if not key:
+        raise RuntimeError("DUNKAPI_API_KEY is not configured")
+    request = urllib.request.Request(
+        "https://mcp.dunkapi.com/v1/get_starting_lineups",
+        data=json.dumps({"date": game_date.isoformat(), "team": home.upper()}).encode("utf-8"),
+        headers={"Content-Type": "application/json", "Accept": "application/json", "x-api-key": key},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+    except Exception as exc:
+        raise RuntimeError(f"DunkAPI starting-lineup request failed: {exc}") from exc
+    if not isinstance(payload, dict):
+        raise RuntimeError("DunkAPI starting-lineup response was not a JSON object")
+    return parse_dunkapi_starting_lineups(payload, game_date, home, away)
+
+
 def _is_out_status(value: Any) -> bool:
     """Treat Out as a hard exclusion regardless of source capitalization."""
     return str(value or "").strip().casefold() == "out"
@@ -1416,6 +1524,15 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
             "Starter status is unknown; every projection remains NOT BET ELIGIBLE."
         )
 
+    external_starting_lineups = None
+    if projected_lineups is None and os.environ.get("DUNKAPI_API_KEY", "").strip():
+        try:
+            external_starting_lineups = fetch_dunkapi_starting_lineups(game_date, home, away)
+        except (RuntimeError, OSError, ValueError) as exc:
+            warnings.append(
+                f"DunkAPI projected/confirmed starting lineup unavailable ({exc}); "
+                "recent game-log rotation fallback will be used."
+            )
     injury_status_map = {}
     injury_availability_verified = False
     provisional_injury_feed_verified = False
@@ -1541,6 +1658,39 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
             "inactives before relying on any player projection."
         )
 
+    # Ensure both current-team rosters are available before validating any
+    # external starting-five or inactive-player names.
+    for team_code in team_codes:
+        if team_code not in roster_cache:
+            try:
+                roster_cache[team_code] = fetch_research_projection_roster(team_code, season)
+            except (RuntimeError, OSError, ValueError) as exc:
+                warnings.append(f"Could not prefetch {team_code} roster for lineup validation: {exc}")
+
+    if external_starting_lineups is not None:
+        lineup_errors = []
+        for team_code in team_codes:
+            roster_names = {
+                _player_name_key(player.get("name", ""))
+                for player in roster_cache.get(team_code, [])
+            }
+            lineup_row = external_starting_lineups["teams"].get(team_code, {})
+            supplied_names = lineup_row.get("starters", []) + lineup_row.get("inactive", [])
+            unmatched = [name for name in supplied_names if _player_name_key(name) not in roster_names]
+            if unmatched:
+                lineup_errors.append(f"{team_code}: " + ", ".join(unmatched))
+        if lineup_errors:
+            warnings.append(
+                "DunkAPI lineup/inactive names failed exact current-roster membership checks; "
+                "the entire external lineup snapshot was rejected: " + "; ".join(lineup_errors)
+            )
+            external_starting_lineups = None
+        else:
+            warnings.append(
+                "DunkAPI expected/confirmed starting fives and inactive lists matched both current team rosters; "
+                "historical game logs still determine estimated minutes."
+            )
+
     injury_statuses_by_team = {team: [] for team in team_codes}
     excluded_players_by_team = {team: [] for team in team_codes}
     for (status_team, player_key), status_value in injury_status_map.items():
@@ -1576,11 +1726,22 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
             if unknown_names:
                 warnings.append(f"{team_code} projected lineup contains names not found on the NBA roster; ignored: {', '.join(unknown_names)}")
         eligible_players = []
+        external_lineup = external_starting_lineups["teams"].get(team_code) if external_starting_lineups else None
+        external_inactive_keys = {
+            _player_name_key(name) for name in (external_lineup.get("inactive", []) if external_lineup else [])
+        }
         for player in roster:
             if _player_name_key(player.get("name", "")) in EXCLUDED_PLAYER_NAMES:
                 warnings.append(f"Excluded {player.get('name')} ({team_code}) by explicit simulator exclusion.")
                 continue
             if not player.get("active", False):
+                continue
+            if _player_name_key(player.get("name", "")) in external_inactive_keys:
+                excluded_players_by_team[team_code].append({
+                    "player": player["name"], "status": "Inactive",
+                    "source": "DunkAPI starting-lineup feed",
+                })
+                warnings.append(f"Excluded {player['name']} ({team_code}): listed inactive by DunkAPI lineup feed.")
                 continue
             projected_entry = next((entry for name, entry in projected_roster.items()
                                     if _player_name_key(name) == _player_name_key(player.get("name", ""))), None)
@@ -1716,10 +1877,19 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
                 warnings.append(f"Skipped {player.get('name')} ({team_code}): {exc}")
             except Exception as exc:
                 warnings.append(f"Skipped {player.get('name')} ({team_code}): unexpected projection error: {exc}")
-        # Infer the starting five from each player's last ten starts where
-        # the provider supplies start-position data. If it does not, use the
-        # recent five-game minutes hierarchy as an explicitly labeled estimate.
-        if not projected_lineups:
+        # Prefer a roster-validated external starting five when available.
+        # It determines starter labels only; minutes remain historical estimates.
+        if external_lineup is not None:
+            external_starters = {_player_name_key(name) for name in external_lineup.get("starters", [])}
+            lineup_status = external_lineup.get("lineup_status", "Expected")
+            for player_projection in projections:
+                is_starter = _player_name_key(player_projection.get("player", "")) in external_starters
+                player_projection["projected_starter"] = is_starter
+                player_projection["projected_starter_source"] = f"DunkAPI {lineup_status.lower()} starting lineup"
+                player_projection["projected_starter_status"] = lineup_status
+        # Otherwise infer the starting five from recent official game-log
+        # starts, then recent minutes as an explicitly labeled fallback.
+        elif not projected_lineups:
             has_start_data = any(player.get("recent_starts") is not None for player in projections)
             if has_start_data:
                 projections.sort(key=lambda row: (
@@ -1773,9 +1943,21 @@ def build_provisional_matchup_projections(home: str, away: str, game_date: date,
         "source": "NBA official roster and NBA Stats historical player game logs",
         "injury_report_source": injury_source, "injury_report_url": injury_url,
         "primary_player_data_source": "ESPN team rosters, ESPN athlete game logs, ESPN scoreboard/event team identity and ESPN injury/lineup feeds where available; NBA official injury report used as a safety cross-check",
-        "projected_lineup_source": projected_lineups.get("source") if projected_lineups else "Automatic ESPN recent game-log starter-frequency and rotation-minutes model",
-        "projected_lineup_timestamp": projected_lineups.get("projected_at") if projected_lineups else None,
-        "projected_lineup_method": "last 10 games start frequency when supplied by provider; otherwise last 5 game minutes hierarchy; player projections use recent/season rates and projected rotation minutes",
+        "projected_lineup_source": (
+            projected_lineups.get("source") if projected_lineups
+            else external_starting_lineups.get("source") if external_starting_lineups
+            else "Automatic ESPN recent game-log starter-frequency and rotation-minutes model"
+        ),
+        "projected_lineup_timestamp": (
+            projected_lineups.get("projected_at") if projected_lineups
+            else max((row.get("confirmed_at") or row.get("expected_at") or "" for row in external_starting_lineups["teams"].values()), default=None)
+            if external_starting_lineups else None
+        ),
+        "projected_lineup_method": (
+            "DunkAPI Expected/Confirmed starting five; player minutes estimated from historical game logs"
+            if external_starting_lineups else
+            "last 10 games start frequency when supplied by provider; otherwise last 5 game minutes hierarchy; player projections use recent/season rates and projected rotation minutes"
+        ),
         "retrieved_at": datetime.now(timezone.utc).isoformat(),
         "injury_statuses_by_team": injury_statuses_by_team,
         "excluded_players_by_team": excluded_players_by_team,
