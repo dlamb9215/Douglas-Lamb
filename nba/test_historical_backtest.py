@@ -3,6 +3,12 @@ from pathlib import Path
 from nba.historical_backtest import run, _paired_mae_evidence
 
 class HistoricalBacktestTests(unittest.TestCase):
+    def test_paired_mae_evidence_rejects_misaligned_actual_outcomes(self):
+        model_pairs = [(10.0, 9.0), (12.0, 11.0)]
+        baseline_pairs = [(11.0, 8.0), (12.0, 10.0)]
+        with self.assertRaisesRegex(ValueError, "same actual outcomes"):
+            _paired_mae_evidence(model_pairs, baseline_pairs, ["2026-01-01", "2026-01-02"])
+
     def test_walk_forward_uses_only_prior_games(self):
         with tempfile.TemporaryDirectory() as d:
             team=Path(d)/"team.csv"; player=Path(d)/"player.csv"; out=Path(d)/"out.json"
