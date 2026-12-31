@@ -321,6 +321,7 @@ jobs:
           GAME_DATE: ${{ inputs.game_date || '' }}
           TRIALS: ${{ inputs.trials || '1000000' }}
           SPORTSGAMEODDS_API_KEY: ${{ secrets.SPORTSGAMEODDS_API_KEY }}
+          DUNKAPI_API_KEY: ${{ secrets.DUNKAPI_API_KEY }}
           SPORTSGAMEODDS_BOOKMAKER: draftkings
         run: |
           set -euo pipefail
