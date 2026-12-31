@@ -101,6 +101,14 @@ class TestNBADataQuality(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "decimal from 0 to 1"):
             validate_payload(data, 72, self.now)
 
+    def test_rejects_fractional_and_boolean_games_played(self):
+        for invalid in (12.5, True):
+            data = payload()
+            data["teams"]["BOS"]["games_played"] = invalid
+            with self.subTest(games_played=invalid):
+                with self.assertRaisesRegex(ValueError, "games_played must be a non-negative integer"):
+                    validate_payload(data, 72, self.now)
+
     def test_flags_small_sample_and_missing_features(self):
         data = payload()
         data["teams"]["BOS"]["games_played"] = 6
