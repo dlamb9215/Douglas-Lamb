@@ -104,13 +104,18 @@ def validate_payload(payload: dict, max_age_hours: float = 72, now: datetime | N
             elif field in PERCENT_FIELDS and not 0 <= number <= 1:
                 errors.append(f"{code}.{field} must be stored as a decimal from 0 to 1")
         try:
-            gp = int(row.get("games_played", -1))
+            raw_gp = row.get("games_played", -1)
+            if isinstance(raw_gp, bool):
+                raise ValueError("boolean is not a game count")
+            gp = int(raw_gp)
+            if isinstance(raw_gp, float) and not raw_gp.is_integer():
+                raise ValueError("fractional game count")
             if gp < 0:
                 errors.append(f"{code}.games_played must be non-negative")
             elif gp < 10:
                 low_sample.append(code)
-        except (TypeError, ValueError):
-            errors.append(f"{code}.games_played must be an integer")
+        except (TypeError, ValueError, OverflowError):
+            errors.append(f"{code}.games_played must be a non-negative integer")
         for field in OPTIONAL_FIELDS:
             value = row.get(field)
             if value is None:
