@@ -1,6 +1,6 @@
 import csv, tempfile, unittest, json
 from pathlib import Path
-from nba.historical_backtest import run
+from nba.historical_backtest import run, _paired_mae_evidence
 
 class HistoricalBacktestTests(unittest.TestCase):
     def test_walk_forward_uses_only_prior_games(self):
@@ -55,7 +55,7 @@ class HistoricalBacktestTests(unittest.TestCase):
             result=run(team,player,Path(d)/"out.json","2026-03-09",min_history=5)
             evidence=result["players"]["points"]["paired_mae_evidence"]
             self.assertEqual(evidence["samples"],3)
-            self.assertEqual(evidence["interval_method"],"paired normal approximation; descriptive, not betting validation")
+            self.assertEqual(evidence["interval_method"],"date-cluster bootstrap percentile; descriptive, not betting validation")
 
 
     def test_traded_player_history_is_separated_by_team(self):
@@ -103,4 +103,20 @@ class HistoricalBacktestTests(unittest.TestCase):
             result=run(team,player,Path(d)/"out.json","2026-01-09")
             self.assertEqual(result["status"],"insufficient_history")
             self.assertEqual(result["team"]["score_samples"],0)
+
+    def test_cluster_bootstrap_is_reproducible_and_groups_dates(self):
+        model = [(10, 10), (10, 10), (10, 9), (10, 9), (10, 9)]
+        baseline = [(10, 0), (10, 0), (10, 10), (10, 10), (10, 10)]
+        clusters = ["2026-06-01", "2026-06-01", "2026-06-02", "2026-06-03", "2026-06-03"]
+        first = _paired_mae_evidence(model, baseline, clusters, bootstrap_samples=500, seed=17)
+        second = _paired_mae_evidence(model, baseline, clusters, bootstrap_samples=500, seed=17)
+        self.assertEqual(first, second)
+        self.assertEqual(first["samples"], 5)
+        self.assertEqual(first["clusters"], 3)
+        self.assertEqual(first["bootstrap_samples"], 500)
+
+    def test_cluster_bootstrap_rejects_mismatched_cluster_ids(self):
+        with self.assertRaisesRegex(ValueError, "cluster_ids must match"):
+            _paired_mae_evidence([(1, 1)], [(1, 2)], ["one", "two"])
+
 if __name__=="__main__": unittest.main()
