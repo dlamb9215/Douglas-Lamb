@@ -1,10 +1,180 @@
 {
   "total_rows": 0,
+  "projection_rows": 3826,
   "postgame_rows_excluded": 0,
-  "pending_rows_excluded": 192,
+  "pending_rows_excluded": 504,
   "ineligible_rows_excluded": 3826,
+  "missing_market_rows_excluded": 0,
+  "push_rows_excluded": 0,
+  "projection_by_stat": {
+    "assists": {
+      "forecasts": 725,
+      "projection_mae": 1.7587894544216152,
+      "projection_rmse": 2.4064562031411763,
+      "projection_bias": -0.09274979596571856,
+      "chronological_holdout": {
+        "available": true,
+        "method": "chronological event-level 70/30 split; newest events held out",
+        "development_events": 27,
+        "holdout_events": 12,
+        "forecasts": 145,
+        "projection_mae": 1.6798653316576917,
+        "projection_rmse": 2.317050597638542
+      }
+    },
+    "blocks": {
+      "forecasts": 13,
+      "projection_mae": 0.8537864803723062,
+      "projection_rmse": 1.0636249511802758,
+      "projection_bias": 0.24443210653287661,
+      "chronological_holdout": {
+        "available": true,
+        "method": "chronological event-level 70/30 split; newest events held out",
+        "development_events": 4,
+        "holdout_events": 2,
+        "forecasts": 3,
+        "projection_mae": 0.8719165615136318,
+        "projection_rmse": 0.9227878966859233
+      }
+    },
+    "blocks_steals": {
+      "forecasts": 1,
+      "projection_mae": 0.8746549638442835,
+      "projection_rmse": 0.8746549638442835,
+      "projection_bias": 0.8746549638442835,
+      "chronological_holdout": {
+        "available": false,
+        "method": "chronological event-level 70/30 split; newest events held out",
+        "development_events": 0,
+        "holdout_events": 0,
+        "forecasts": 0,
+        "projection_mae": null,
+        "projection_rmse": null
+      }
+    },
+    "points": {
+      "forecasts": 917,
+      "projection_mae": 5.116056304174338,
+      "projection_rmse": 6.365449400584623,
+      "projection_bias": -0.027355451409937174,
+      "chronological_holdout": {
+        "available": true,
+        "method": "chronological event-level 70/30 split; newest events held out",
+        "development_events": 27,
+        "holdout_events": 12,
+        "forecasts": 187,
+        "projection_mae": 4.770037993215041,
+        "projection_rmse": 6.071299222174115
+      }
+    },
+    "points_assists": {
+      "forecasts": 82,
+      "projection_mae": 6.264403071353029,
+      "projection_rmse": 7.444263402302284,
+      "projection_bias": -0.14809826605696347,
+      "chronological_holdout": {
+        "available": true,
+        "method": "chronological event-level 70/30 split; newest events held out",
+        "development_events": 5,
+        "holdout_events": 3,
+        "forecasts": 23,
+        "projection_mae": 6.664080918386604,
+        "projection_rmse": 8.205696928173117
+      }
+    },
+    "points_rebounds": {
+      "forecasts": 89,
+      "projection_mae": 6.29600332924263,
+      "projection_rmse": 7.689284589064328,
+      "projection_bias": -0.9468387373294735,
+      "chronological_holdout": {
+        "available": true,
+        "method": "chronological event-level 70/30 split; newest events held out",
+        "development_events": 5,
+        "holdout_events": 3,
+        "forecasts": 28,
+        "projection_mae": 6.3532937408054675,
+        "projection_rmse": 7.925160579631183
+      }
+    },
+    "pra": {
+      "forecasts": 777,
+      "projection_mae": 6.907765479463028,
+      "projection_rmse": 8.580602943042676,
+      "projection_bias": 0.026921967874766316,
+      "chronological_holdout": {
+        "available": true,
+        "method": "chronological event-level 70/30 split; newest events held out",
+        "development_events": 27,
+        "holdout_events": 12,
+        "forecasts": 158,
+        "projection_mae": 7.063796055602116,
+        "projection_rmse": 8.472990814772919
+      }
+    },
+    "rebounds": {
+      "forecasts": 883,
+      "projection_mae": 2.1642902172334755,
+      "projection_rmse": 2.7477073590955863,
+      "projection_bias": 0.10689929280819281,
+      "chronological_holdout": {
+        "available": true,
+        "method": "chronological event-level 70/30 split; newest events held out",
+        "development_events": 27,
+        "holdout_events": 12,
+        "forecasts": 185,
+        "projection_mae": 2.110614460925178,
+        "projection_rmse": 2.8082902600573916
+      }
+    },
+    "rebounds_assists": {
+      "forecasts": 82,
+      "projection_mae": 2.6921373962491044,
+      "projection_rmse": 3.2758877557191153,
+      "projection_bias": 0.12198973325057334,
+      "chronological_holdout": {
+        "available": true,
+        "method": "chronological event-level 70/30 split; newest events held out",
+        "development_events": 5,
+        "holdout_events": 3,
+        "forecasts": 23,
+        "projection_mae": 2.809185047628458,
+        "projection_rmse": 3.4807586851120336
+      }
+    },
+    "steals": {
+      "forecasts": 44,
+      "projection_mae": 0.9470407630072999,
+      "projection_rmse": 1.2488192660991848,
+      "projection_bias": -0.2298347225883347,
+      "chronological_holdout": {
+        "available": true,
+        "method": "chronological event-level 70/30 split; newest events held out",
+        "development_events": 9,
+        "holdout_events": 5,
+        "forecasts": 10,
+        "projection_mae": 1.306334883799088,
+        "projection_rmse": 1.4907850872305572
+      }
+    },
+    "threes": {
+      "forecasts": 213,
+      "projection_mae": 1.20367311032722,
+      "projection_rmse": 1.497770963891808,
+      "projection_bias": 0.19427826412393356,
+      "chronological_holdout": {
+        "available": true,
+        "method": "chronological event-level 70/30 split; newest events held out",
+        "development_events": 12,
+        "holdout_events": 6,
+        "forecasts": 57,
+        "projection_mae": 1.2120439663870006,
+        "projection_rmse": 1.5639640409988729
+      }
+    }
+  },
   "by_stat": {},
   "calibration_ready": false,
-  "status": "no_settled_nonpush_rows",
-  "calibration_note": "Sample counts alone do not authorize betting; require chronological holdout, market comparison, independent review and documented approval."
+  "status": "projection_only_no_market_lines",
+  "calibration_note": "Projection MAE includes all settled pregame forecasts. Betting calibration includes only eligible forecasts with a real sportsbook line and probability. Sample counts alone do not authorize betting; require chronological holdout, market comparison, independent review and documented approval."
 }
