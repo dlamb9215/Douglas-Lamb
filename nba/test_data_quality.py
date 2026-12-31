@@ -122,5 +122,18 @@ class TestNBADataQuality(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "include a timezone"):
             validate_payload(data, 72, self.now)
 
+    def test_rejects_non_finite_required_metric(self):
+        data = payload()
+        data["teams"]["BOS"]["pace"] = float("nan")
+        with self.assertRaisesRegex(ValueError, "BOS.pace must be finite"):
+            validate_payload(data, 72, self.now)
+
+    def test_rejects_non_finite_optional_metric(self):
+        data = payload()
+        data["teams"]["BOS"]["score_sd"] = float("inf")
+        data["teams"]["BOS"]["score_sd_source"] = "historical_game_logs"
+        with self.assertRaisesRegex(ValueError, "BOS.score_sd must be finite"):
+            validate_payload(data, 72, self.now)
+
 if __name__ == "__main__":
     unittest.main()
