@@ -35,6 +35,9 @@ def _paired_mae_evidence(model_pairs, baseline_pairs, cluster_ids=None,
              "interval_method": "date-cluster bootstrap percentile"}
     if not model_pairs or len(model_pairs) != len(baseline_pairs):
         return empty
+    if any(model_actual != baseline_actual
+           for (model_actual, _), (baseline_actual, _) in zip(model_pairs, baseline_pairs)):
+        raise ValueError("model_pairs and baseline_pairs must contain the same actual outcomes in the same order")
     if cluster_ids is None:
         cluster_ids = list(range(len(model_pairs)))
     if len(cluster_ids) != len(model_pairs):
