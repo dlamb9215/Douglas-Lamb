@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -93,6 +94,9 @@ def validate_payload(payload: dict, max_age_hours: float = 72, now: datetime | N
             except (TypeError, ValueError):
                 errors.append(f"{code}.{field} is missing or non-numeric")
                 continue
+            if not math.isfinite(number):
+                errors.append(f"{code}.{field} must be finite")
+                continue
             if field == "pace" and not 70 <= number <= 115:
                 errors.append(f"{code}.pace outside 70-115")
             elif field in ("off_rating", "def_rating") and not 80 <= number <= 140:
@@ -115,6 +119,9 @@ def validate_payload(payload: dict, max_age_hours: float = 72, now: datetime | N
                 number = float(value)
             except (TypeError, ValueError):
                 errors.append(f"{code}.{field} must be numeric when supplied")
+                continue
+            if not math.isfinite(number):
+                errors.append(f"{code}.{field} must be finite when supplied")
                 continue
             if field in {"recent_pace"} and not 70 <= number <= 115:
                 errors.append(f"{code}.{field} outside 70-115")
