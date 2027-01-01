@@ -30,7 +30,7 @@ on:
       home:
         description: Home college team (Utah)
         required: true
-        default: Georgia
+        default: Wake Forest
         type: string
       away:
         description: Away college team (Miami)
@@ -45,7 +45,7 @@ on:
       game_config_json:
         description: Optional JSON for kickoff, lines/odds, neutral site, sourced pregame checks and player inputs
         required: false
-        default: '{"neutral_site":true,"require_verified_pregame":false,"kickoff":"2027-01-14T19:30:00-05:00"}'
+        default: '{"neutral_site":true,"require_verified_pregame":false,"kickoff":"2027-01-01T20:00:00-05:00"}'
         type: string
 jobs:
   simulate:
