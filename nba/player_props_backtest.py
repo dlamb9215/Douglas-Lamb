@@ -89,6 +89,8 @@ def evaluate(path):
     forecast_ids = set()
     postgame_excluded = pending_excluded = ineligible_excluded = 0
     invalid_market_quotes = 0
+    raw_rows = 0
+    push_rows_excluded = 0
     with open(path, newline="", encoding="utf-8") as handle:
         rows = csv.DictReader(handle)
         has_eligibility_field = "bet_eligible" in (rows.fieldnames or [])
@@ -96,6 +98,7 @@ def evaluate(path):
         if not required.issubset(set(rows.fieldnames or [])):
             raise ValueError("CSV must include: " + ", ".join(sorted(required)))
         for row_number, row in enumerate(rows, 2):
+            raw_rows += 1
             forecast_id = (row.get("forecast_id") or "").strip()
             if forecast_id:
                 if forecast_id in forecast_ids:
@@ -134,6 +137,7 @@ def evaluate(path):
             if not all(math.isfinite(v) for v in (projection, actual, line, probability)) or not 0 <= probability <= 100:
                 raise ValueError(f"Invalid projection, actual, line, or probability on CSV row {row_number}")
             if actual == line:
+                push_rows_excluded += 1
                 continue
             item = {"player": row["player"], "projection": projection, "actual": actual,
                     "line": line, "probability": probability / 100,
@@ -146,7 +150,9 @@ def evaluate(path):
                                                   for k in ("over_odds", "under_odds", "quote_at")):
                 invalid_market_quotes += 1
             groups[stat].append(item)
-    report = {"total_rows": sum(map(len, groups.values())), "postgame_rows_excluded": postgame_excluded,
+    evaluated_rows = sum(map(len, groups.values()))
+    report = {"raw_rows": raw_rows, "total_rows": evaluated_rows, "evaluated_rows": evaluated_rows,
+              "push_rows_excluded": push_rows_excluded, "postgame_rows_excluded": postgame_excluded,
               "pending_rows_excluded": pending_excluded, "ineligible_rows_excluded": ineligible_excluded,
               "invalid_or_unusable_market_quotes": invalid_market_quotes,
               "by_stat": {}, "calibration_ready": False,
