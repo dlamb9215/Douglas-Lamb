@@ -51,6 +51,31 @@ class SharedIntegrationTests(unittest.TestCase):
         ]}
         self.assertEqual(evaluate_market_set([market])["status"], "PASS_ALL_MARKETS")
 
+    def test_fractional_american_prices_are_not_truncated_by_adapter(self):
+        result = evaluate_two_way_market(
+            sport="NBA", event="A at B", market="moneyline", line=None,
+            selection_a="A", probability_a=.6, odds_a=100.5,
+            selection_b="B", probability_b=.4, odds_b=-110.5,
+            sportsbook="Book", quoted_at=self.quote,
+            data_ready=True, availability_confirmed=True,
+            calibration_ready=True, now=self.now,
+        )
+        self.assertEqual(result["selections"][0]["odds_american"], 100.5)
+        self.assertEqual(result["selections"][0]["opposite_odds_american"], -110.5)
+
+    def test_boolean_american_prices_fail_closed_in_adapter(self):
+        result = evaluate_two_way_market(
+            sport="NBA", event="A at B", market="moneyline", line=None,
+            selection_a="A", probability_a=.6, odds_a=True,
+            selection_b="B", probability_b=.4, odds_b=-110,
+            sportsbook="Book", quoted_at=self.quote,
+            data_ready=True, availability_confirmed=True,
+            calibration_ready=True, now=self.now,
+        )
+        self.assertEqual(result["decision"], "PASS")
+        self.assertTrue(any("finite non-zero American price" in blocker
+                            for blocker in result["selections"][0]["blockers"]))
+
 
 if __name__ == "__main__":
     unittest.main()
