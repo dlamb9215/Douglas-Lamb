@@ -34,8 +34,8 @@ def evaluate_two_way_market(
     ):
         candidate = BetCandidate(
             sport=sport, event=event, market=market, selection=selection,
-            model_probability=float(probability), odds_american=int(odds),
-            line=line, opposite_odds_american=int(opposite),
+            model_probability=float(probability), odds_american=odds,
+            line=line, opposite_odds_american=opposite,
             push_probability=float(push_probability), sportsbook=sportsbook,
             quoted_at=quoted_at, data_ready=data_ready,
             availability_confirmed=availability_confirmed,
