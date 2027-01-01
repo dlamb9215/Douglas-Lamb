@@ -37,6 +37,31 @@ class HistoricalFeatureQualityTests(unittest.TestCase):
         self.assertEqual(report["coverage"]["recent_pace"]["status"], "partial")
         self.assertIn("does not alter simulator inputs", report["limitations"][1])
 
+    def test_boolean_metrics_and_sample_counts_are_not_observations(self):
+        payload = {
+            "status": "ready",
+            "teams": {
+                "BOS": {
+                    "last_20": {"games": 20, "pace_est": True, "off_rating": 110, "def_rating": 108},
+                    "home": {"games": 8, "off_rating": 112, "def_rating": 109},
+                    "away": {"games": 8, "off_rating": 111, "def_rating": 108},
+                    "all": {"games": 20, "three_pa_rate": .45, "fg3_pct": .37,
+                            "opp_three_pa_rate": .40, "opp_fg3_pct": .36, "score_sd": 11.2},
+                },
+                "NYK": {
+                    "last_20": {"games": True, "pace_est": 99.0, "off_rating": 111, "def_rating": 109},
+                    "home": {"games": 8, "off_rating": 113, "def_rating": 110},
+                    "away": {"games": 8, "off_rating": 111, "def_rating": 108},
+                    "all": {"games": 20, "three_pa_rate": .44, "fg3_pct": .36,
+                            "opp_three_pa_rate": .41, "opp_fg3_pct": .35, "score_sd": 10.8},
+                },
+            },
+        }
+        report = audit_payload(payload)
+        self.assertEqual(report["coverage"]["recent_pace"]["covered_teams"], 0)
+        self.assertEqual(report["coverage"]["recent_pace"]["thin_sample_teams"], 0)
+        self.assertEqual(report["coverage"]["recent_off_rating"]["covered_teams"], 1)
+
     def test_empty_historical_data_reports_unavailable_without_fabricating(self):
         report = audit_payload({"status": "no_historical_team_data", "teams": {}})
         self.assertEqual(report["team_count"], 0)

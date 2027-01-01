@@ -42,9 +42,15 @@ def audit_payload(payload: dict) -> dict:
             section = team.get(scope) if isinstance(team, dict) else None
             if not isinstance(section, dict):
                 continue
+            raw_value = section.get(metric)
+            raw_games = section.get("games", 0)
+            # JSON booleans are Python ints; they are flags, never observed stats
+            # or sample counts. Exclude them rather than counting True as 1.
+            if isinstance(raw_value, bool) or isinstance(raw_games, bool):
+                continue
             try:
-                value = float(section.get(metric))
-                games = int(section.get("games", 0))
+                value = float(raw_value)
+                games = int(raw_games)
             except (TypeError, ValueError, OverflowError):
                 continue
             if not math.isfinite(value):
