@@ -73,13 +73,15 @@ jobs:
           print(f"NBA matchup defaults and fallbacks agree: {expected['away']} at {expected['home']}")
           PY
       - name: Run NBA unit and backtest tests
-        run: python -m unittest -v nba.test_historical_edges nba.test_historical_import nba.test_historical_backtest nba.test_historical_player_profiles nba.test_simulator nba.test_backtest nba.test_prediction_ledger nba.test_settle_ledger nba.test_data_quality nba.test_data_hub nba.test_schedule nba.test_odds nba.test_espn_odds nba.test_injuries nba.test_player_props nba.test_prop_correlations nba.test_player_prop_odds nba.test_player_props_backtest nba.test_player_prop_ledger nba.test_settle_player_prop_ledger nba.test_slate_runner betting_engine.test_decision betting_engine.test_integrations
+        run: python -m unittest -v nba.test_historical_edges nba.test_historical_feature_quality nba.test_historical_import nba.test_historical_backtest nba.test_historical_player_profiles nba.test_simulator nba.test_backtest nba.test_prediction_ledger nba.test_settle_ledger nba.test_data_quality nba.test_data_hub nba.test_schedule nba.test_odds nba.test_espn_odds nba.test_injuries nba.test_player_props nba.test_prop_correlations nba.test_player_prop_odds nba.test_player_props_backtest nba.test_player_prop_ledger nba.test_settle_player_prop_ledger nba.test_slate_runner betting_engine.test_decision betting_engine.test_integrations
       - name: Compile NBA simulator modules
         run: python -m compileall -q nba
       - name: Import free public NBA historical game logs (no API key)
         run: python -m nba.historical_import --output-dir nba/data --venue-splits
       - name: Build historical edge context
         run: python -m nba.historical_edges --team-csv nba/data/historical_team_games.csv --player-csv nba/data/historical_player_games.csv --output nba/historical_edges.json
+      - name: Audit observed historical feature coverage
+        run: python -m nba.historical_feature_quality --data nba/historical_edges.json
       - name: Run chronological historical backtest
         run: python -m nba.historical_backtest --team-csv nba/data/historical_team_games.csv --player-csv nba/data/historical_player_games.csv --output nba/historical_backtest.json
       - name: Validate NBA data quality and freshness
