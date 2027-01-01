@@ -50,11 +50,20 @@ def audit_payload(payload: dict) -> dict:
                 continue
             try:
                 value = float(raw_value)
-                games = int(raw_games)
+                games_value = float(raw_games)
             except (TypeError, ValueError, OverflowError):
                 continue
-            if not math.isfinite(value):
+            # Sample counts must be finite, non-negative whole numbers. Using
+            # int() directly would silently truncate malformed values such as
+            # 10.9 and could incorrectly satisfy a minimum-sample gate.
+            if (
+                not math.isfinite(value)
+                or not math.isfinite(games_value)
+                or games_value < 0
+                or not games_value.is_integer()
+            ):
                 continue
+            games = int(games_value)
             if games < minimum_games:
                 thin += 1
                 continue
