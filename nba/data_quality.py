@@ -105,11 +105,9 @@ def validate_payload(payload: dict, max_age_hours: float = 72, now: datetime | N
                 errors.append(f"{code}.{field} must be stored as a decimal from 0 to 1")
         try:
             raw_gp = row.get("games_played", -1)
-            if isinstance(raw_gp, bool):
-                raise ValueError("boolean is not a game count")
-            gp = int(raw_gp)
-            if isinstance(raw_gp, float) and not raw_gp.is_integer():
-                raise ValueError("fractional game count")
+            if isinstance(raw_gp, bool) or not isinstance(raw_gp, int):
+                raise ValueError("game count must be represented as an integer")
+            gp = raw_gp
             if gp < 0:
                 errors.append(f"{code}.games_played must be non-negative")
             elif gp < 10:
