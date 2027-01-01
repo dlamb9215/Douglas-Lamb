@@ -1,190 +1,190 @@
 {
   "total_rows": 0,
-  "projection_rows": 4306,
+  "projection_rows": 5578,
   "postgame_rows_excluded": 0,
-  "pending_rows_excluded": 2040,
-  "ineligible_rows_excluded": 4306,
+  "pending_rows_excluded": 1044,
+  "ineligible_rows_excluded": 5578,
   "missing_market_rows_excluded": 0,
   "push_rows_excluded": 0,
   "projection_by_stat": {
     "assists": {
-      "forecasts": 765,
-      "projection_mae": 1.7352222204811694,
-      "projection_rmse": 2.3942448342502276,
-      "projection_bias": -0.11742797192335784,
+      "forecasts": 871,
+      "projection_mae": 1.665672669685343,
+      "projection_rmse": 2.3179088350871315,
+      "projection_bias": -0.12719588417240832,
       "chronological_holdout": {
         "available": true,
         "method": "chronological event-level 70/30 split; newest events held out",
-        "development_events": 28,
-        "holdout_events": 12,
-        "forecasts": 161,
-        "projection_mae": 1.550931793710033,
-        "projection_rmse": 2.13931175330469
+        "development_events": 29,
+        "holdout_events": 13,
+        "forecasts": 246,
+        "projection_mae": 1.3658581312926976,
+        "projection_rmse": 1.9271193620290703
       }
     },
     "blocks": {
-      "forecasts": 53,
-      "projection_mae": 0.5521733466436485,
-      "projection_rmse": 0.771525551860711,
-      "projection_bias": 0.020847390153636354,
+      "forecasts": 159,
+      "projection_mae": 0.48733196882370683,
+      "projection_rmse": 0.6483501954537425,
+      "projection_bias": 0.0009099184422337866,
       "chronological_holdout": {
         "available": true,
         "method": "chronological event-level 70/30 split; newest events held out",
-        "development_events": 4,
+        "development_events": 6,
         "holdout_events": 3,
-        "forecasts": 43,
-        "projection_mae": 0.4832956467863787,
-        "projection_rmse": 0.6716186092235055
+        "forecasts": 146,
+        "projection_mae": 0.45470245752143434,
+        "projection_rmse": 0.5975408720885588
       }
     },
     "blocks_steals": {
-      "forecasts": 41,
-      "projection_mae": 0.8763845923770809,
-      "projection_rmse": 0.9613974907086222,
-      "projection_bias": -0.022965912531882387,
+      "forecasts": 147,
+      "projection_mae": 0.9624901491962966,
+      "projection_rmse": 1.1681255637440786,
+      "projection_bias": -0.18662999767750243,
       "chronological_holdout": {
         "available": true,
         "method": "chronological event-level 70/30 split; newest events held out",
-        "development_events": 1,
-        "holdout_events": 1,
-        "forecasts": 40,
-        "projection_mae": 0.8764278330904007,
-        "projection_rmse": 0.9634659988162115
+        "development_events": 2,
+        "holdout_events": 2,
+        "forecasts": 106,
+        "projection_mae": 0.9957951287207104,
+        "projection_rmse": 1.2388687679373016
       }
     },
     "points": {
-      "forecasts": 957,
-      "projection_mae": 5.0790464910121225,
-      "projection_rmse": 6.331767788567817,
-      "projection_bias": -0.09929219924637882,
+      "forecasts": 1063,
+      "projection_mae": 5.045968134494133,
+      "projection_rmse": 6.305197463924884,
+      "projection_bias": -0.2907763363981351,
       "chronological_holdout": {
         "available": true,
         "method": "chronological event-level 70/30 split; newest events held out",
-        "development_events": 28,
-        "holdout_events": 12,
-        "forecasts": 185,
-        "projection_mae": 4.892662307679913,
-        "projection_rmse": 6.095851474589433
+        "development_events": 29,
+        "holdout_events": 13,
+        "forecasts": 261,
+        "projection_mae": 4.834229978911262,
+        "projection_rmse": 6.116443545947419
       }
     },
     "points_assists": {
-      "forecasts": 122,
-      "projection_mae": 5.793861643761481,
-      "projection_rmse": 7.226206569004556,
-      "projection_bias": -0.8579552458915243,
+      "forecasts": 228,
+      "projection_mae": 5.39442750604315,
+      "projection_rmse": 6.899879007231781,
+      "projection_bias": -1.4899051206315699,
       "chronological_holdout": {
         "available": true,
         "method": "chronological event-level 70/30 split; newest events held out",
-        "development_events": 6,
-        "holdout_events": 3,
-        "forecasts": 53,
-        "projection_mae": 5.555793633876165,
-        "projection_rmse": 7.560486249585536
+        "development_events": 7,
+        "holdout_events": 4,
+        "forecasts": 154,
+        "projection_mae": 4.984085812018306,
+        "projection_rmse": 6.673279046768503
       }
     },
     "points_rebounds": {
-      "forecasts": 129,
-      "projection_mae": 5.68418105196201,
-      "projection_rmse": 7.101242037857144,
-      "projection_bias": -1.2061386398774274,
+      "forecasts": 235,
+      "projection_mae": 5.969376633176498,
+      "projection_rmse": 7.539219365935572,
+      "projection_bias": -1.8432541940778497,
       "chronological_holdout": {
         "available": true,
         "method": "chronological event-level 70/30 split; newest events held out",
-        "development_events": 6,
-        "holdout_events": 3,
-        "forecasts": 58,
-        "projection_mae": 4.767568218260243,
-        "projection_rmse": 6.232946851997086
+        "development_events": 7,
+        "holdout_events": 4,
+        "forecasts": 157,
+        "projection_mae": 5.693953264878224,
+        "projection_rmse": 7.359437546329609
       }
     },
     "pra": {
-      "forecasts": 817,
-      "projection_mae": 6.80646241064759,
-      "projection_rmse": 8.502834776553168,
-      "projection_bias": -0.08934353039093554,
+      "forecasts": 923,
+      "projection_mae": 6.794243923630499,
+      "projection_rmse": 8.50341202388989,
+      "projection_bias": -0.40251541927009726,
       "chronological_holdout": {
         "available": true,
         "method": "chronological event-level 70/30 split; newest events held out",
-        "development_events": 28,
-        "holdout_events": 12,
-        "forecasts": 162,
-        "projection_mae": 6.744780411751138,
-        "projection_rmse": 8.34317420802617
+        "development_events": 29,
+        "holdout_events": 13,
+        "forecasts": 247,
+        "projection_mae": 6.553526286391755,
+        "projection_rmse": 8.226562004070871
       }
     },
     "rebounds": {
-      "forecasts": 923,
-      "projection_mae": 2.14907945208447,
-      "projection_rmse": 2.721954368110898,
-      "projection_bias": 0.10076546518271008,
+      "forecasts": 1029,
+      "projection_mae": 2.1511983476369507,
+      "projection_rmse": 2.743642308564776,
+      "projection_bias": 0.028674717407160318,
       "chronological_holdout": {
         "available": true,
         "method": "chronological event-level 70/30 split; newest events held out",
-        "development_events": 28,
-        "holdout_events": 12,
-        "forecasts": 183,
-        "projection_mae": 1.9653687800126631,
-        "projection_rmse": 2.490326969303717
+        "development_events": 29,
+        "holdout_events": 13,
+        "forecasts": 259,
+        "projection_mae": 1.984181871127166,
+        "projection_rmse": 2.592416067591207
       }
     },
     "rebounds_assists": {
-      "forecasts": 122,
-      "projection_mae": 2.643683701771239,
-      "projection_rmse": 3.1886700173055424,
-      "projection_bias": -0.11451794676777566,
+      "forecasts": 228,
+      "projection_mae": 2.6686590716446967,
+      "projection_rmse": 3.4228635504608054,
+      "projection_bias": -0.4316958168865832,
       "chronological_holdout": {
         "available": true,
         "method": "chronological event-level 70/30 split; newest events held out",
-        "development_events": 6,
-        "holdout_events": 3,
-        "forecasts": 53,
-        "projection_mae": 2.679501564408864,
-        "projection_rmse": 3.201071087335444
+        "development_events": 7,
+        "holdout_events": 4,
+        "forecasts": 154,
+        "projection_mae": 2.6681067169401795,
+        "projection_rmse": 3.506585603580395
       }
     },
     "steals": {
-      "forecasts": 84,
-      "projection_mae": 0.799526860601028,
-      "projection_rmse": 1.0671749506583894,
-      "projection_bias": -0.11733666029468474,
+      "forecasts": 190,
+      "projection_mae": 0.8193175416115079,
+      "projection_rmse": 1.0785537963292997,
+      "projection_bias": -0.18625816875637707,
       "chronological_holdout": {
         "available": true,
         "method": "chronological event-level 70/30 split; newest events held out",
-        "development_events": 10,
-        "holdout_events": 5,
-        "forecasts": 49,
-        "projection_mae": 0.7727804361109725,
-        "projection_rmse": 0.9979152546219645
+        "development_events": 11,
+        "holdout_events": 6,
+        "forecasts": 152,
+        "projection_mae": 0.8061546432740737,
+        "projection_rmse": 1.0523307866392815
       }
     },
     "threes": {
-      "forecasts": 253,
-      "projection_mae": 1.1180515109425522,
-      "projection_rmse": 1.418501401552132,
-      "projection_bias": 0.13066390012061177,
+      "forecasts": 359,
+      "projection_mae": 0.963936415441996,
+      "projection_rmse": 1.2857814745676435,
+      "projection_bias": 0.09374227246360556,
       "chronological_holdout": {
         "available": true,
         "method": "chronological event-level 70/30 split; newest events held out",
-        "development_events": 13,
-        "holdout_events": 6,
-        "forecasts": 76,
-        "projection_mae": 0.9066385849381676,
-        "projection_rmse": 1.291652812317909
+        "development_events": 14,
+        "holdout_events": 7,
+        "forecasts": 174,
+        "projection_mae": 0.7298445254231111,
+        "projection_rmse": 1.0882461303101068
       }
     },
     "turnovers": {
-      "forecasts": 40,
-      "projection_mae": 0.7122805294549235,
-      "projection_rmse": 0.8189784267916622,
-      "projection_bias": -0.05073114395427214,
+      "forecasts": 146,
+      "projection_mae": 0.8727247021329037,
+      "projection_rmse": 1.2334921870780782,
+      "projection_bias": -0.09137482265218373,
       "chronological_holdout": {
-        "available": false,
+        "available": true,
         "method": "chronological event-level 70/30 split; newest events held out",
-        "development_events": 0,
-        "holdout_events": 0,
-        "forecasts": 0,
-        "projection_mae": null,
-        "projection_rmse": null
+        "development_events": 2,
+        "holdout_events": 1,
+        "forecasts": 68,
+        "projection_mae": 0.9154402873339635,
+        "projection_rmse": 1.2293074698975652
       }
     }
   },
