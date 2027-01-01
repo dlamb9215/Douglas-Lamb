@@ -102,7 +102,7 @@ class TestNBADataQuality(unittest.TestCase):
             validate_payload(data, 72, self.now)
 
     def test_rejects_fractional_and_boolean_games_played(self):
-        for invalid in (12.5, True):
+        for invalid in (12.5, 12.0, "12", True):
             data = payload()
             data["teams"]["BOS"]["games_played"] = invalid
             with self.subTest(games_played=invalid):
