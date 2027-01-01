@@ -98,5 +98,32 @@ class TestNBAPlayerPropLedger(unittest.TestCase):
                 self.assertEqual(len(list(reader)), 1)
 
 
+    def test_rejects_non_finite_projection_values(self):
+        for bad_value in (None, "not-a-number", "nan", "inf"):
+            with self.subTest(projection_mean=bad_value):
+                payload = dict(self.payload)
+                teams = {"BOS": [dict(self.payload["teams"]["BOS"][0])]}
+                player = teams["BOS"][0]
+                player["projections"] = {"points": dict(player["projections"]["points"])}
+                player["projections"]["points"]["mean"] = bad_value
+                payload["teams"] = teams
+                with self.assertRaisesRegex(ValueError, "invalid numeric|non-finite"):
+                    build_rows(payload, self.readiness, "run-invalid", "sha-invalid")
+
+    def test_rejects_nan_or_infinite_probability_and_line(self):
+        for field, bad_value in (("over_probability", "nan"),
+                                 ("under_probability", "inf"),
+                                 ("line", "nan")):
+            with self.subTest(field=field):
+                payload = dict(self.payload)
+                teams = {"BOS": [dict(self.payload["teams"]["BOS"][0])]}
+                player = teams["BOS"][0]
+                player["projections"] = {"points": dict(player["projections"]["points"])}
+                player["projections"]["points"][field] = bad_value
+                payload["teams"] = teams
+                with self.assertRaisesRegex(ValueError, "non-finite"):
+                    build_rows(payload, self.readiness, "run-invalid", "sha-invalid")
+
+
 if __name__ == "__main__":
     unittest.main()
