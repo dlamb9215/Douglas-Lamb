@@ -35,7 +35,7 @@ on:
       away:
         description: Away college team (Miami)
         required: true
-        default: BYU
+        default: Texas
         type: string
       trials:
         description: Monte Carlo trials
@@ -45,7 +45,7 @@ on:
       game_config_json:
         description: Optional JSON for kickoff, lines/odds, neutral site, sourced pregame checks and player inputs
         required: false
-        default: '{"neutral_site":true,"require_verified_pregame":false,"kickoff":"2027-01-01T16:00:00-05:00"}'
+        default: '{"neutral_site":true,"require_verified_pregame":false,"kickoff":"2027-01-14T19:30:00-05:00"}'
         type: string
 jobs:
   simulate:
