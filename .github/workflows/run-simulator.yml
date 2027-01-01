@@ -42,12 +42,12 @@ on:
       home:
         description: Home team abbreviation
         required: true
-        default: "CIN"
+        default: "JAX"
         type: string
       away:
         description: Away team abbreviation
         required: true
-        default: "BAL"
+        default: "WAS"
         type: string
       trials:
         description: Simulation trials
@@ -57,7 +57,7 @@ on:
       game_date:
         description: Matchup date YYYY-MM-DD; blank uses the current Eastern date
         required: false
-        default: "2026-12-31"
+        default: "2027-01-02"
         type: string
       game_config_json:
         description: Optional JSON for confirmed QBs and official source URLs, official game-day confirmation payload, player-prop lines, sportsbook lines/prices/source/timestamp, and neutral_site
@@ -240,7 +240,7 @@ jobs:
             echo ""
             echo "- Matchup: ${{ inputs.away || 'NE' }} at ${{ inputs.home || 'KC' }}"
             echo "- Trials requested: ${{ inputs.trials || '100000' }}"
-            echo "- Game date: ${{ inputs.game_date || '2026-12-21' }}"
+            echo "- Game date: ${{ inputs.game_date || '2027-01-02' }}"
             echo "- Workflow run: ${{ github.run_id }}"
             echo ""
             echo "## Pregame gates"
