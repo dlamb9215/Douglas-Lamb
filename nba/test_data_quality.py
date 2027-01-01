@@ -143,5 +143,13 @@ class TestNBADataQuality(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "BOS.score_sd must be finite"):
             validate_payload(data, 72, self.now)
 
+    def test_rejects_boolean_season_metadata(self):
+        for field, invalid in (("season", True), ("prior_season", False)):
+            data = payload()
+            data[field] = invalid
+            with self.subTest(field=field):
+                with self.assertRaisesRegex(ValueError, "season and prior_season metadata must be integers"):
+                    validate_payload(data, 72, self.now)
+
 if __name__ == "__main__":
     unittest.main()
