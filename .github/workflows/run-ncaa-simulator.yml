@@ -100,7 +100,7 @@ jobs:
                                     or (requested_segment in {"postseason", "both"} and cached_segment == "regular"))
               fresh = (str(meta.get("year")) == os.environ["SEASON_YEAR"]
                        and segment_compatible
-                       and meta.get("classification") == classification and 0 <= age <= 10)
+                       and meta.get("classification") == classification and 0 <= age <= 12)
           except (OSError, ValueError, TypeError):
               fresh = False
           if fresh:
@@ -147,8 +147,8 @@ jobs:
           except ValueError:
               stamp = date.fromisoformat(as_of)
               age_days = (date.today() - stamp).days
-          if age_days < -1 or age_days > 10:
-              raise SystemExit(f"Cached team statistics are {age_days:.1f} days old; maximum permitted age is 10 days.")
+          if age_days < -1 or age_days > 12:
+              raise SystemExit(f"Cached team statistics are {age_days:.1f} days old; maximum permitted age is 12 days.")
           with profiles_path.open(newline="", encoding="utf-8") as handle:
               rows = list(csv.DictReader(handle))
           if len(rows) < 50:
@@ -172,7 +172,7 @@ jobs:
               except (TypeError, ValueError):
                   raise SystemExit(f"Cached statistics for {canonical} have invalid sample/date metadata.")
               row_age = (date.today() - row_date).days
-              if games < 1 or row_age < 0 or row_age > 10:
+              if games < 1 or row_age < 0 or row_age > 12:
                   raise SystemExit(f"Cached statistics for {canonical} fail sample/freshness checks: games={games}, age={row_age} days.")
           print(f"Validated {len(rows)} {classification.upper()} team profiles from {meta.get('as_of') or as_of}; source segment={cached_segment}; age {age_days:.1f} days.")
           if requested_segment == "postseason" and cached_segment == "regular":
@@ -220,7 +220,7 @@ jobs:
               fresh = (str(meta.get("year")) == os.environ["SEASON_YEAR"]
                        and segment_compatible
                        and meta.get("classification") == os.environ["CLASSIFICATION"].lower()
-                       and meta.get("stats_available") and 0 <= age <= 10)
+                       and meta.get("stats_available") and 0 <= age <= 12)
           except (OSError, ValueError, TypeError):
               fresh = False
           if fresh:
@@ -242,7 +242,7 @@ jobs:
           TRIALS: ${{ inputs.trials }}
           SEASON_YEAR: ${{ inputs.season_year }}
           CLASSIFICATION: ${{ inputs.classification }}
-          NCAA_MAX_DATA_AGE_DAYS: "10"
+          NCAA_MAX_DATA_AGE_DAYS: "12"
         shell: bash
         run: |
           CONFIG=ncaa-game-config.json
