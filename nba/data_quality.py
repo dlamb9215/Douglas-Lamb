@@ -48,7 +48,7 @@ def validate_payload(payload: dict, max_age_hours: float = 72, now: datetime | N
         raise ValueError("NBA data root must be a JSON object")
     if payload.get("league") != "NBA":
         errors.append("league metadata must be NBA")
-    if not isinstance(payload.get("season"), int) or not isinstance(payload.get("prior_season"), int):
+    if type(payload.get("season")) is not int or type(payload.get("prior_season")) is not int:
         errors.append("season and prior_season metadata must be integers")
     elif payload["prior_season"] >= payload["season"]:
         errors.append("prior_season must be earlier than season")
