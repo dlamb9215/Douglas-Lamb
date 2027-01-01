@@ -62,6 +62,26 @@ class HistoricalFeatureQualityTests(unittest.TestCase):
         self.assertEqual(report["coverage"]["recent_pace"]["thin_sample_teams"], 0)
         self.assertEqual(report["coverage"]["recent_off_rating"]["covered_teams"], 1)
 
+    def test_fractional_and_negative_sample_counts_are_rejected(self):
+        payload = {
+            "status": "ready",
+            "teams": {
+                "BOS": {
+                    "last_20": {"games": 10.9, "pace_est": 99.0},
+                    "home": {"games": -1, "off_rating": 115},
+                },
+                "NYK": {
+                    "last_20": {"games": -2, "pace_est": 98.0},
+                    "home": {"games": 5.5, "off_rating": 112},
+                },
+            },
+        }
+        report = audit_payload(payload)
+        self.assertEqual(report["coverage"]["recent_pace"]["covered_teams"], 0)
+        self.assertEqual(report["coverage"]["recent_pace"]["thin_sample_teams"], 0)
+        self.assertEqual(report["coverage"]["home_off_rating"]["covered_teams"], 0)
+        self.assertEqual(report["coverage"]["home_off_rating"]["thin_sample_teams"], 0)
+
     def test_empty_historical_data_reports_unavailable_without_fabricating(self):
         report = audit_payload({"status": "no_historical_team_data", "teams": {}})
         self.assertEqual(report["team_count"], 0)
