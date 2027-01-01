@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import math
 import os
 from datetime import datetime, timezone
 from pathlib import Path
@@ -74,7 +75,20 @@ def build_rows(payload: dict[str, Any], readiness: dict[str, Any],
                 under_p = projection.get("under_probability")
                 if line is None or over_p is None or under_p is None:
                     continue
-                line, over_p, under_p = float(line), float(over_p), float(under_p)
+                try:
+                    line = float(line)
+                    over_p = float(over_p)
+                    under_p = float(under_p)
+                    projection_mean = float(projection.get("mean"))
+                except (TypeError, ValueError, OverflowError) as exc:
+                    raise ValueError(
+                        f"invalid numeric {stat} projection for {player.get('player')}"
+                    ) from exc
+                if not all(math.isfinite(value) for value in
+                           (line, over_p, under_p, projection_mean)):
+                    raise ValueError(
+                        f"non-finite {stat} projection or probability for {player.get('player')}"
+                    )
                 if not 0 <= over_p <= 100 or not 0 <= under_p <= 100:
                     raise ValueError(f"invalid {stat} probability for {player.get('player')}")
                 market = projection.get("market") or {}
@@ -91,7 +105,7 @@ def build_rows(payload: dict[str, Any], readiness: dict[str, Any],
                     "event_id": event_id,
                     "home_team": home, "away_team": away, "team": team,
                     "player_id": player_id, "player": player_name,
-                    "stat": stat.lower(), "projection": projection.get("mean"),
+                    "stat": stat.lower(), "projection": projection_mean,
                     "line": line, "over_probability": over_p,
                     "under_probability": under_p,
                     "over_odds": market.get("over_odds"),
