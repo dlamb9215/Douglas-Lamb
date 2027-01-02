@@ -95,8 +95,8 @@ jobs:
               "LINEUP / INJURY STATUS: not verified by the NHL data endpoint; confirm official scratches and injuries.",
               "MODEL LIMITATIONS: player props use independent Poisson approximations; no betting edge without sportsbook odds and vig removal."
           ]
-          Path("nhl-elite-results.txt").write_text("\\n".join(report) + "\\n", encoding="utf-8")
-          print("\\n".join(report))
+          Path("nhl-elite-results.txt").write_text("\n".join(report) + "\n", encoding="utf-8")
+          print("\n".join(report))
           PY
       - name: Upload NHL results
         uses: actions/upload-artifact@v4
