@@ -1,13 +1,13 @@
 {
-  "run_id": 53306803905,
-  "run_number": 1842,
+  "run_id": 53308765348,
+  "run_number": 1845,
   "run_attempt": 1,
-  "head_sha": "379e532cafb79491f0d3941b6a57c19b5509f18d",
+  "head_sha": "a1fc5d68482c56e590068f92af1f9e9f36672586",
   "event": "workflow_dispatch",
-  "home": "PHX",
-  "away": "SAC",
+  "home": "POR",
+  "away": "BOS",
   "game_date": "2027-01-02",
   "trials": "1000000",
   "max_trials": "5000000",
-  "artifact_id": 18469566807
+  "artifact_id": 18470625833
 }
