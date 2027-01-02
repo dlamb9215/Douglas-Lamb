@@ -30,12 +30,22 @@ def stats_report(kind, season, limit=1000):
     # Keep the request to supported Stats REST parameters. Some deployments
     # reject legacy isAggregate/isGame flags with "Unsupported request (PARAM)".
     # The inclusive season range avoids equality-only "Unsupported request (SEASON)".
-    q = urllib.parse.urlencode({"limit":str(limit),
-        "cayenneExp":f"gameTypeId=2 and seasonId<={season} and seasonId>={season}"})
-    payload = get_json(f"{STATS}/{kind}/summary?{q}")
-    rows = payload.get("data", [])
-    if not isinstance(rows, list):
-        raise RuntimeError(f"Unexpected {kind} stats response")
+    # The Stats REST endpoint rejects oversized page limits. Fetch bounded
+    # pages and follow the reported total so player pools are not truncated.
+    page_size = min(max(int(limit), 1), 100)
+    rows, start = [], 0
+    while True:
+        q = urllib.parse.urlencode({"start":str(start), "limit":str(page_size),
+            "cayenneExp":f"gameTypeId=2 and seasonId<={season} and seasonId>={season}"})
+        payload = get_json(f"{STATS}/{kind}/summary?{q}")
+        page = payload.get("data", []) if isinstance(payload, dict) else None
+        if not isinstance(page, list):
+            raise RuntimeError(f"Unexpected {kind} stats response")
+        rows.extend(page)
+        total = payload.get("total", len(rows))
+        start += len(page)
+        if not page or start >= total:
+            break
     return rows
 
 def first_num(row, names, default=None):
