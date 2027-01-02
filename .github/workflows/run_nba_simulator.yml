@@ -25,15 +25,13 @@ on:
     - cron: "23 12 * * *"
   workflow_dispatch:
     inputs:
-      home:
-        description: Home team abbreviation
+              description: Home team abbreviation
         required: true
-        default: "OKC"
+        default: "CHA"
         type: string
-      away:
-        description: Away team abbreviation
+              description: Away team abbreviation
         required: true
-        default: "MIA"
+        default: "CLE"
         type: string
       spread:
         description: Home spread, e.g. -3.5; blank to skip
@@ -55,10 +53,9 @@ on:
         required: true
         default: "5000000"
         type: string
-      game_date:
-        description: Matchup date YYYY-MM-DD; leave blank to use the current NBA date
+              description: Matchup date YYYY-MM-DD; leave blank to use the current NBA date
         required: false
-        default: ""
+        default: "2027-01-02"
         type: string
       run_all_games:
         description: Simulate every game on the selected NBA schedule date
