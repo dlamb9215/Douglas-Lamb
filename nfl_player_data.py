@@ -366,7 +366,11 @@ def build_player_pool(stat_rows, roster_rows, depth_rows, injury_rows,
 
 def fetch_player_pool(season=None, last_n_weeks=5):
     """Download latest nflverse weekly stats, roster, depth charts and injuries."""
-    season = int(season or datetime.now(timezone.utc).year)
+    # NFL seasons roll over in late summer, not on January 1.
+    # Keep January playoff games attached to the prior calendar year's season.
+    today = datetime.now(timezone.utc)
+    nfl_season = today.year if today.month >= 8 else today.year - 1
+    season = int(season or nfl_season)
     if not isinstance(last_n_weeks, int) or not 1 <= last_n_weeks <= 18:
         raise ValueError("last_n_weeks must be between 1 and 18.")
     urls = {
