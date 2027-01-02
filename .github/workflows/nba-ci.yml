@@ -42,7 +42,10 @@ jobs:
           workflow = yaml.safe_load(path.read_text(encoding="utf-8"))
           assert isinstance(workflow, dict) and isinstance(workflow.get("jobs"), dict), "NBA workflow must define jobs"
           assert "workflow_dispatch" in workflow.get(True, workflow.get("on", {})), "NBA workflow must retain workflow_dispatch"
-          print("NBA workflow YAML structure: valid")
+          settlement = Path(".github/workflows/settle-nba-ledger.yml").read_text(encoding="utf-8")
+          assert "ref: main" not in settlement, "NBA ledger settlement must check out the triggering branch"
+          assert 'git push origin "HEAD:${GITHUB_REF_NAME}"' in settlement, "NBA ledger settlement must push to the triggering branch"
+          print("NBA workflow YAML structure and branch-safe settlement routing: valid")
           PY
       - name: Validate matchup dispatch defaults and fallbacks
         run: |
