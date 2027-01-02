@@ -6,12 +6,12 @@ on:
       home:
         description: Home NHL team abbreviation
         required: true
-        default: "DAL"
+        default: "LAK"
         type: string
       away:
         description: Away NHL team abbreviation
         required: true
-        default: "CHI"
+        default: "NJD"
         type: string
       trials:
         description: Monte Carlo trials
