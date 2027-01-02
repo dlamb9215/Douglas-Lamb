@@ -45,6 +45,14 @@ def _aware(value: Any, label: str) -> datetime:
     return parsed.astimezone(timezone.utc)
 
 
+def _scheduled_team_code(value: Any) -> str:
+    """Read a canonical team code from the ESPN schedule event."""
+    if isinstance(value, dict):
+        value = value.get("abbreviation") or value.get("team") or ""
+    aliases = {"GSW": "GS", "NOP": "NO", "NYK": "NY", "SAS": "SA", "UTA": "UTAH", "WAS": "WSH"}
+    code = str(value or "").strip().upper()
+    return aliases.get(code, code)
+
 def build_rows(payload: dict[str, Any], readiness: dict[str, Any],
                run_id: str, git_sha: str) -> list[dict[str, Any]]:
     event = ((readiness.get("sources") or {}).get("schedule_rest") or {}).get("event") or {}
@@ -56,10 +64,19 @@ def build_rows(payload: dict[str, Any], readiness: dict[str, Any],
     if forecasted_at >= game_start:
         raise ValueError("refusing to archive player props generated at or after game start")
     event_id = str(event.get("event_id") or "")
-    home = str(payload.get("home") or "").upper()
-    away = str(payload.get("away") or "").upper()
+    home = _scheduled_team_code(payload.get("home"))
+    away = _scheduled_team_code(payload.get("away"))
+    scheduled_home = _scheduled_team_code(event.get("home"))
+    scheduled_away = _scheduled_team_code(event.get("away"))
     if not event_id or not home or not away or home == away:
         raise ValueError("player-prop payload/readiness must identify one scheduled matchup")
+    if not scheduled_home or not scheduled_away:
+        raise ValueError("readiness event is missing scheduled home/away team identities")
+    if (home, away) != (scheduled_home, scheduled_away):
+        raise ValueError(
+            "player-prop matchup does not match scheduled event: "
+            f"payload {away} at {home}, schedule {scheduled_away} at {scheduled_home}"
+        )
 
     rows: list[dict[str, Any]] = []
     for team, players in (payload.get("teams") or {}).items():
