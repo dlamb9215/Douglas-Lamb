@@ -6,12 +6,12 @@ on:
       home:
         description: Home NHL team abbreviation
         required: true
-        default: "WPG"
+        default: "SJS"
         type: string
       away:
         description: Away NHL team abbreviation
         required: true
-        default: "CGY"
+        default: "TOR"
         type: string
       trials:
         description: Monte Carlo trials
