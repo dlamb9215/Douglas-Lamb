@@ -181,7 +181,7 @@ def load_data(home, away, season):
             team_stats[code]["team_summary_source"] = None
             team_stats[code]["team_summary_error"] = str(exc)
     attach_team_ranks(team_stats)
-    skaters = stats_report("skater", season, 1500)
+    skaters = stats_report("skater", season, 1000)
     goalies = stats_report("goalie", season, 500)
     roster_data = {}
     for code in (home, away):
