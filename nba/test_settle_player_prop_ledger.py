@@ -44,6 +44,7 @@ class TestNBAPlayerPropSettlement(unittest.TestCase):
         readiness = {"sources": {"schedule_rest": {"event": {
             "event_id": "event-1", "date": "2026-12-08",
             "start_time": "2026-12-08T20:00:00Z",
+            "home": {"abbreviation": "ATL"}, "away": {"abbreviation": "BOS"},
         }}}}
         return build_rows(payload, readiness, "run-1", "sha-1")
 
@@ -95,6 +96,7 @@ class TestNBAPlayerPropSettlement(unittest.TestCase):
         readiness = {"sources": {"schedule_rest": {"event": {
             "event_id": "event-1", "date": "2026-12-08",
             "start_time": "2026-12-08T20:00:00Z",
+            "home": {"abbreviation": "ATL"}, "away": {"abbreviation": "BOS"},
         }}}}
         rows = build_rows(payload, readiness, "run-all-markets", "sha-2")
         with tempfile.TemporaryDirectory() as tmp:
@@ -121,6 +123,7 @@ class TestNBAPlayerPropSettlement(unittest.TestCase):
         readiness = {"sources": {"schedule_rest": {"event": {
             "event_id": "event-1", "date": "2026-12-08",
             "start_time": "2026-12-08T20:00:00Z",
+            "home": {"abbreviation": "ATL"}, "away": {"abbreviation": "BOS"},
         }}}}
         rows = build_rows(payload, readiness, "run-missing-stat", "sha-3")
         with tempfile.TemporaryDirectory() as tmp:
