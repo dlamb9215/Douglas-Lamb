@@ -8,6 +8,10 @@ concurrency:
   cancel-in-progress: false
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/run-ncaa-simulator.yml"
   workflow_dispatch:
     inputs:
       season_year:
@@ -78,9 +82,9 @@ jobs:
         continue-on-error: true
         env:
           CFBD_API_KEY: ${{ secrets.CFBD_API_KEY }}
-          SEASON_YEAR: ${{ inputs.season_year }}
-          SEASON_TYPE: ${{ inputs.season_type }}
-          CLASSIFICATION: ${{ inputs.classification }}
+          SEASON_YEAR: ${{ inputs.season_year || '2026' }}
+          SEASON_TYPE: ${{ inputs.season_type || 'postseason' }}
+          CLASSIFICATION: ${{ inputs.classification || 'fbs' }}
         run: |
           python - <<'PY'
           import json, os
@@ -112,11 +116,11 @@ jobs:
           PY
       - name: Validate refreshed data or recent cached team statistics
         env:
-          SEASON_YEAR: ${{ inputs.season_year }}
-          SEASON_TYPE: ${{ inputs.season_type }}
-          CLASSIFICATION: ${{ inputs.classification }}
-          HOME_TEAM: ${{ inputs.home }}
-          AWAY_TEAM: ${{ inputs.away }}
+          SEASON_YEAR: ${{ inputs.season_year || '2026' }}
+          SEASON_TYPE: ${{ inputs.season_type || 'postseason' }}
+          CLASSIFICATION: ${{ inputs.classification || 'fbs' }}
+          HOME_TEAM: ${{ inputs.home || 'Wake Forest' }}
+          AWAY_TEAM: ${{ inputs.away || 'Texas' }}
         run: |
           python - <<'PY'
           import csv, json, os, sys
@@ -184,11 +188,11 @@ jobs:
         continue-on-error: true
         env:
           CFBD_API_KEY: ${{ secrets.CFBD_API_KEY }}
-          HOME_TEAM: ${{ inputs.home }}
-          AWAY_TEAM: ${{ inputs.away }}
-          SEASON_YEAR: ${{ inputs.season_year }}
-          SEASON_TYPE: ${{ inputs.season_type }}
-          CLASSIFICATION: ${{ inputs.classification }}
+          HOME_TEAM: ${{ inputs.home || 'Wake Forest' }}
+          AWAY_TEAM: ${{ inputs.away || 'Texas' }}
+          SEASON_YEAR: ${{ inputs.season_year || '2026' }}
+          SEASON_TYPE: ${{ inputs.season_type || 'postseason' }}
+          CLASSIFICATION: ${{ inputs.classification || 'fbs' }}
         run: |
           GAME_KICKOFF="$(jq -r '.kickoff // empty' ncaa-game-config.json)"
           args=(--year "$SEASON_YEAR" --season-type "$SEASON_TYPE" --classification "$CLASSIFICATION" --home "$HOME_TEAM" --away "$AWAY_TEAM" --output weather.json)
@@ -199,9 +203,9 @@ jobs:
         continue-on-error: true
         env:
           CFBD_API_KEY: ${{ secrets.CFBD_API_KEY }}
-          SEASON_YEAR: ${{ inputs.season_year }}
-          SEASON_TYPE: ${{ inputs.season_type }}
-          CLASSIFICATION: ${{ inputs.classification }}
+          SEASON_YEAR: ${{ inputs.season_year || '2026' }}
+          SEASON_TYPE: ${{ inputs.season_type || 'postseason' }}
+          CLASSIFICATION: ${{ inputs.classification || 'fbs' }}
         run: |
           python - <<'PY'
           import json, os
@@ -237,11 +241,11 @@ jobs:
 
       - name: Run NCAA matchup
         env:
-          HOME_TEAM: ${{ inputs.home }}
-          AWAY_TEAM: ${{ inputs.away }}
-          TRIALS: ${{ inputs.trials }}
-          SEASON_YEAR: ${{ inputs.season_year }}
-          CLASSIFICATION: ${{ inputs.classification }}
+          HOME_TEAM: ${{ inputs.home || 'Wake Forest' }}
+          AWAY_TEAM: ${{ inputs.away || 'Texas' }}
+          TRIALS: ${{ inputs.trials || '500000' }}
+          SEASON_YEAR: ${{ inputs.season_year || '2026' }}
+          CLASSIFICATION: ${{ inputs.classification || 'fbs' }}
           NCAA_MAX_DATA_AGE_DAYS: "12"
         shell: bash
         run: |
