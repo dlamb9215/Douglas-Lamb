@@ -6,12 +6,12 @@ on:
       home:
         description: Home NHL team abbreviation
         required: true
-        default: "TBL"
+        default: "WSH"
         type: string
       away:
         description: Away NHL team abbreviation
         required: true
-        default: "BUF"
+        default: "OTT"
         type: string
       trials:
         description: Monte Carlo trials
