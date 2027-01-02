@@ -25,11 +25,13 @@ on:
     - cron: "23 12 * * *"
   workflow_dispatch:
     inputs:
-              description: Home team abbreviation
+      home:
+        description: Home team abbreviation
         required: true
         default: "CHA"
         type: string
-              description: Away team abbreviation
+      away:
+        description: Away team abbreviation
         required: true
         default: "CLE"
         type: string
@@ -53,7 +55,8 @@ on:
         required: true
         default: "5000000"
         type: string
-              description: Matchup date YYYY-MM-DD; leave blank to use the current NBA date
+      game_date:
+        description: Matchup date YYYY-MM-DD; leave blank to use the current NBA date
         required: false
         default: "2027-01-02"
         type: string
