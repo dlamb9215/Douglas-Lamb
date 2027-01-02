@@ -19,8 +19,12 @@ def season_id(now=None):
 
 def get_json(url, timeout=25):
     req = urllib.request.Request(url, headers={"User-Agent":"DougsEliteNHL/2.0","Accept":"application/json"})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return json.loads(r.read().decode("utf-8"))
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return json.loads(r.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", errors="replace")[:2000]
+        raise RuntimeError(f"NHL API HTTP {exc.code} for {url}: {detail}") from exc
 
 def stats_report(kind, season, limit=1000):
     q = urllib.parse.urlencode({"isAggregate":"false","isGame":"false","limit":str(limit),
