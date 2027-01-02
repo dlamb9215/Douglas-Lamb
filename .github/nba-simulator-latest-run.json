@@ -1,13 +1,13 @@
 {
-  "run_id": 53249752769,
-  "run_number": 1829,
+  "run_id": 53251027309,
+  "run_number": 1831,
   "run_attempt": 1,
-  "head_sha": "bbb0d4d2cd50c2d30dc4bda6999b809b89e09705",
+  "head_sha": "cce3f374e438d38216feb9b09c21e5cce11c1eb4",
   "event": "workflow_dispatch",
-  "home": "ATL",
-  "away": "DAL",
+  "home": "OKC",
+  "away": "UTA",
   "game_date": "2027-01-02",
   "trials": "1000000",
   "max_trials": "5000000",
-  "artifact_id": 18446297806
+  "artifact_id": 18446812104
 }
