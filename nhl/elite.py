@@ -163,6 +163,53 @@ def attach_team_summary(team_stats, rows, team_lookup=None):
     return team_stats
 
 
+def club_stats_rows(code, season):
+    """Load a team's current-season skater and goalie rows from NHL Web API."""
+    payload = get_json(f"{WEB}/club-stats/{code}/{season}/2")
+    if not isinstance(payload, dict):
+        raise RuntimeError(f"NHL club stats returned an unexpected payload for {code}")
+    skaters, goalies = [], []
+    for row in payload.get("skaters", []) or []:
+        pid = row.get("playerId", row.get("player_id"))
+        gp = row.get("gamesPlayed", row.get("games_played", 0))
+        if not pid or not gp:
+            continue
+        first = row.get("firstName", row.get("first_name_default", ""))
+        last = row.get("lastName", row.get("last_name_default", ""))
+        if isinstance(first, dict): first = first.get("default", "")
+        if isinstance(last, dict): last = last.get("default", "")
+        toi = row.get("avgTimeOnIcePerGame", row.get("avg_time_on_ice_per_game", 0))
+        if isinstance(toi, str) and ":" in toi:
+            parts = [int(x) for x in toi.split(":")]
+            toi = sum(v * (60 ** (len(parts)-i-1)) for i, v in enumerate(parts))
+        skaters.append({
+            "playerId": pid, "teamAbbrevs": code,
+            "skaterFullName": row.get("skaterFullName") or " ".join(x for x in (str(first), str(last)) if x),
+            "gamesPlayed": gp, "goals": row.get("goals", 0),
+            "assists": row.get("assists", 0), "points": row.get("points", 0),
+            "shots": row.get("shots", 0), "blockedShots": row.get("blockedShots", 0),
+            "timeOnIcePerGame": toi or 0,
+        })
+    for row in payload.get("goalies", []) or []:
+        pid = row.get("playerId", row.get("player_id"))
+        gp = row.get("gamesPlayed", row.get("games_played", 0))
+        if not pid or not gp:
+            continue
+        first = row.get("firstName", row.get("first_name_default", ""))
+        last = row.get("lastName", row.get("last_name_default", ""))
+        if isinstance(first, dict): first = first.get("default", "")
+        if isinstance(last, dict): last = last.get("default", "")
+        save_pct = row.get("savePct", row.get("savePercentage", row.get("save_percentage", 0.90)))
+        gaa = row.get("goalsAgainstAverage", row.get("goals_against_average", 3.0))
+        goalies.append({
+            "playerId": pid, "teamAbbrevs": code,
+            "goalieFullName": row.get("goalieFullName") or " ".join(x for x in (str(first), str(last)) if x),
+            "gamesPlayed": gp, "gamesStarted": row.get("gamesStarted", row.get("games_started", gp)),
+            "savePct": save_pct, "goalsAgainstAverage": gaa,
+        })
+    return skaters, goalies
+
+
 def load_data(home, away, season):
     # Standings provide current-season GP/GF/GA; the Stats REST team summary
     # adds shots, special teams and faceoff rates used by the matchup model.
@@ -198,11 +245,17 @@ def load_data(home, away, season):
             team_stats[code]["team_summary_source"] = None
             team_stats[code]["team_summary_error"] = str(exc)
     attach_team_ranks(team_stats)
-    skaters = stats_report("skater", season, 1000)
-    goalies = stats_report("goalie", season, 500)
+    # Player stats use the NHL Web API club-stats feed. The Stats REST
+    # skater/goalie endpoints have recently rejected valid-looking params.
+    skaters, goalies = [], []
     roster_data = {}
     for code in (home, away):
+        team_skaters, team_goalies = club_stats_rows(code, season)
+        skaters.extend(team_skaters)
+        goalies.extend(team_goalies)
         roster_data[code] = get_json(f"{WEB}/roster/{code}/current")
+    if not skaters:
+        raise RuntimeError("NHL Web API returned no current-season skater stats for either team.")
     return team_stats, skaters, goalies, roster_data
 
 def build_player_pool(code, roster, skater_rows, goalie_rows, excluded_ids=None, confirmed_active_ids=None):
