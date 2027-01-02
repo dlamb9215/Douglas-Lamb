@@ -204,6 +204,7 @@ def club_stats_rows(code, season):
         goalies.append({
             "playerId": pid, "teamAbbrevs": code,
             "goalieFullName": row.get("goalieFullName") or " ".join(x for x in (str(first), str(last)) if x),
+            "playerName": row.get("goalieFullName") or " ".join(x for x in (str(first), str(last)) if x),
             "gamesPlayed": gp, "gamesStarted": row.get("gamesStarted", row.get("games_started", gp)),
             "savePct": save_pct, "goalsAgainstAverage": gaa,
         })
