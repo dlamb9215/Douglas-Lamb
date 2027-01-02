@@ -149,7 +149,7 @@ class TestNBAPlayerPropLedger(unittest.TestCase):
             build_rows(self.payload, readiness, "run-no-teams", "sha-no-teams")
 
     def test_normalizes_espn_team_aliases_before_comparison(self):
-        payload = dict(self.payload, home="GSW", away="NOP")
+        payload = dict(self.payload, home="GSW", away="NOP", teams={"NOP": self.payload["teams"]["BOS"]})
         readiness = {
             "sources": {"schedule_rest": {"event": {
                 "event_id": "event-2",
