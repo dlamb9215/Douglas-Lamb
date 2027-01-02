@@ -117,4 +117,15 @@ class EliteNHLTests(unittest.TestCase):
         x=normalize_team({"teamAbbrev":"BOS","gamesPlayed":20})
         self.assertIsNone(x["gf"]); self.assertIsNone(x["ga"])
 
+
+    def test_stats_report_uses_supported_inclusive_season_filter(self):
+        from unittest.mock import patch
+        from urllib.parse import urlparse, parse_qs
+        from nhl.elite import stats_report
+        with patch("nhl.elite.get_json", return_value={"data": []}) as mocked:
+            self.assertEqual(stats_report("skater", 20262027, 1000), [])
+        query = parse_qs(urlparse(mocked.call_args.args[0]).query)
+        self.assertEqual(query["cayenneExp"], ["gameTypeId=2 and seasonId<=20262027 and seasonId>=20262027"])
+
+
 if __name__=="__main__": unittest.main()
