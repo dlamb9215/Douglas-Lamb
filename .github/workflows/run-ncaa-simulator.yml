@@ -49,7 +49,7 @@ on:
       game_config_json:
         description: Optional JSON for kickoff, lines/odds, neutral site, sourced pregame checks and player inputs
         required: false
-        default: '{"neutral_site":true,"require_verified_pregame":false,"kickoff":"2027-01-01T20:00:00-05:00"}'
+        default: '{"neutral_site":true,"require_verified_pregame":false,"kickoff":"2027-01-02T13:00:00-08:00"}'
         type: string
 jobs:
   simulate:
@@ -63,7 +63,7 @@ jobs:
           python-version: "3.12"
       - name: Parse NCAA matchup configuration
         env:
-          GAME_CONFIG_JSON: ${{ inputs.game_config_json }}
+          GAME_CONFIG_JSON: ${{ inputs.game_config_json || '{"neutral_site":true,"require_verified_pregame":false,"kickoff":"2027-01-02T13:00:00-08:00"}' }}
         run: |
           python - <<'PY'
           import json, os
