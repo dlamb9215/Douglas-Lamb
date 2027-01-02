@@ -118,6 +118,31 @@ class EliteNHLTests(unittest.TestCase):
         self.assertIsNone(x["gf"]); self.assertIsNone(x["ga"])
 
 
+    def test_club_stats_rows_normalizes_web_api_skaters_and_goalies(self):
+        from unittest.mock import patch
+        from nhl.elite import club_stats_rows
+        payload = {
+            "skaters": [{
+                "playerId": 8471, "gamesPlayed": 10, "firstName": {"default": "Test"},
+                "lastName": {"default": "Skater"}, "goals": 4, "assists": 5,
+                "points": 9, "shots": 30, "avgTimeOnIcePerGame": 1100
+            }],
+            "goalies": [{
+                "playerId": 8472, "gamesPlayed": 8, "gamesStarted": 7,
+                "firstName": {"default": "Test"}, "lastName": {"default": "Goalie"},
+                "savePercentage": 0.915, "goalsAgainstAverage": 2.4
+            }]
+        }
+        with patch("nhl.elite.get_json", return_value=payload) as mocked:
+            skaters, goalies = club_stats_rows("FLA", 20262027)
+        self.assertIn("/club-stats/FLA/20262027/2", mocked.call_args.args[0])
+        self.assertEqual(skaters[0]["teamAbbrevs"], "FLA")
+        self.assertEqual(skaters[0]["playerId"], 8471)
+        self.assertEqual(skaters[0]["timeOnIcePerGame"], 1100)
+        self.assertEqual(goalies[0]["playerId"], 8472)
+        self.assertEqual(goalies[0]["savePct"], 0.915)
+        self.assertEqual(goalies[0]["playerName"], "Test Goalie")
+
     def test_stats_report_uses_supported_inclusive_season_filter(self):
         from unittest.mock import patch
         from urllib.parse import urlparse, parse_qs
