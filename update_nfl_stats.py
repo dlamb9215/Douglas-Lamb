@@ -6,7 +6,13 @@ from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
-SEASON = int(os.environ.get("NFL_SEASON", datetime.now(timezone.utc).year))
+def nfl_season_for_date(today=None):
+    """Return the NFL season year; seasons roll over in late summer, not Jan 1."""
+    today = today or datetime.now(timezone.utc)
+    return today.year if today.month >= 8 else today.year - 1
+
+
+SEASON = int(os.environ.get("NFL_SEASON", nfl_season_for_date()))
 API_URL = (
     "https://api.github.com/repos/"
     "nflverse/nflverse-data/releases/tags/stats_team"
