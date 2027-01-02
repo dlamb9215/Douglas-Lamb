@@ -32,14 +32,14 @@ on:
         type: choice
         options: [regular, postseason, both]
       home:
-        description: Home college team (Utah)
+        description: Home college team (Memphis)
         required: true
-        default: Wake Forest
+        default: Memphis
         type: string
       away:
-        description: Away college team (Miami)
+        description: Away college team (Louisiana Tech)
         required: true
-        default: Texas
+        default: Louisiana Tech
         type: string
       trials:
         description: Monte Carlo trials
@@ -49,7 +49,7 @@ on:
       game_config_json:
         description: Optional JSON for kickoff, lines/odds, neutral site, sourced pregame checks and player inputs
         required: false
-        default: '{"neutral_site":true,"require_verified_pregame":false,"kickoff":"2027-01-02T13:00:00-08:00"}'
+        default: '{"neutral_site":true,"require_verified_pregame":false,"kickoff":"2027-01-02T15:00:00-06:00"}'
         type: string
 jobs:
   simulate:
@@ -63,7 +63,7 @@ jobs:
           python-version: "3.12"
       - name: Parse NCAA matchup configuration
         env:
-          GAME_CONFIG_JSON: ${{ inputs.game_config_json || '{"neutral_site":true,"require_verified_pregame":false,"kickoff":"2027-01-02T13:00:00-08:00"}' }}
+          GAME_CONFIG_JSON: ${{ inputs.game_config_json || '{"neutral_site":true,"require_verified_pregame":false,"kickoff":"2027-01-02T15:00:00-06:00"}' }}
         run: |
           python - <<'PY'
           import json, os
