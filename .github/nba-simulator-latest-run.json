@@ -1,13 +1,13 @@
 {
-  "run_id": 53246662903,
-  "run_number": 1827,
+  "run_id": 53249752769,
+  "run_number": 1829,
   "run_attempt": 1,
-  "head_sha": "b579bb0180f83d1257a684420935c094fc5f29fd",
+  "head_sha": "bbb0d4d2cd50c2d30dc4bda6999b809b89e09705",
   "event": "workflow_dispatch",
-  "home": "GSW",
-  "away": "BKN",
+  "home": "ATL",
+  "away": "DAL",
   "game_date": "2027-01-02",
   "trials": "1000000",
   "max_trials": "5000000",
-  "artifact_id": 18444273622
+  "artifact_id": 18446297806
 }
