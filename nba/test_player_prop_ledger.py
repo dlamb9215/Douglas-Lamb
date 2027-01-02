@@ -39,7 +39,8 @@ class TestNBAPlayerPropLedger(unittest.TestCase):
         self.readiness = {
             "sources": {"schedule_rest": {"event": {
                 "event_id": "event-1", "start_time": "2026-12-08T20:00:00Z",
-                "date": "2026-12-08"
+                "date": "2026-12-08", "home": {"abbreviation": "ATL"},
+                "away": {"abbreviation": "BOS"}
             }}}
         }
 
@@ -124,6 +125,42 @@ class TestNBAPlayerPropLedger(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "non-finite"):
                     build_rows(payload, self.readiness, "run-invalid", "sha-invalid")
 
+
+    def test_rejects_payload_for_different_scheduled_matchup(self):
+        readiness = {
+            "sources": {"schedule_rest": {"event": {
+                "event_id": "event-1",
+                "start_time": "2026-12-08T20:00:00Z",
+                "home": {"abbreviation": "PHX"},
+                "away": {"abbreviation": "SAC"},
+            }}}
+        }
+        with self.assertRaisesRegex(ValueError, "does not match scheduled event"):
+            build_rows(self.payload, readiness, "run-mismatch", "sha-mismatch")
+
+    def test_requires_scheduled_home_and_away_identity(self):
+        readiness = {
+            "sources": {"schedule_rest": {"event": {
+                "event_id": "event-1",
+                "start_time": "2026-12-08T20:00:00Z",
+            }}}
+        }
+        with self.assertRaisesRegex(ValueError, "missing scheduled home/away"):
+            build_rows(self.payload, readiness, "run-no-teams", "sha-no-teams")
+
+    def test_normalizes_espn_team_aliases_before_comparison(self):
+        payload = dict(self.payload, home="GSW", away="NOP")
+        readiness = {
+            "sources": {"schedule_rest": {"event": {
+                "event_id": "event-2",
+                "start_time": "2026-12-08T20:00:00Z",
+                "home": {"abbreviation": "GS"},
+                "away": {"abbreviation": "NO"},
+            }}}
+        }
+        rows = build_rows(payload, readiness, "run-alias", "sha-alias")
+        self.assertEqual(rows[0]["home_team"], "GS")
+        self.assertEqual(rows[0]["away_team"], "NO")
 
 if __name__ == "__main__":
     unittest.main()
