@@ -80,7 +80,7 @@ def build_rows(payload: dict[str, Any], readiness: dict[str, Any],
 
     rows: list[dict[str, Any]] = []
     for team, players in (payload.get("teams") or {}).items():
-        team = str(team).upper()
+        team = _scheduled_team_code(team)
         if team not in {home, away}:
             raise ValueError(f"unexpected player team key in prop payload: {team}")
         for player in players or []:
