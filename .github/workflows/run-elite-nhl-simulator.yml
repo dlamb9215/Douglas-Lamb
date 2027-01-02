@@ -1,0 +1,109 @@
+name: "Run Doug's Elite NHL Simulator"
+
+on:
+  workflow_dispatch:
+    inputs:
+      home:
+        description: Home NHL team abbreviation
+        required: true
+        default: "FLA"
+        type: string
+      away:
+        description: Away NHL team abbreviation
+        required: true
+        default: "MTL"
+        type: string
+      trials:
+        description: Monte Carlo trials
+        required: true
+        default: "1000000"
+        type: string
+      total:
+        description: Game total goals line
+        required: true
+        default: "6.0"
+        type: string
+      puck_line:
+        description: Puck line magnitude
+        required: true
+        default: "1.5"
+        type: string
+      seed:
+        description: Reproducible random seed
+        required: true
+        default: "42"
+        type: string
+      game_date:
+        description: Game date YYYY-MM-DD
+        required: true
+        default: "2027-01-02"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  simulate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run NHL simulator and readiness tests
+        run: python -m unittest -v nhl.test_simulator nhl.test_elite nhl.test_readiness nhl.test_ledger
+      - name: Run Doug's Elite NHL matchup
+        env:
+          HOME_TEAM: ${{ inputs.home }}
+          AWAY_TEAM: ${{ inputs.away }}
+          TRIALS: ${{ inputs.trials }}
+          TOTAL: ${{ inputs.total }}
+          PUCK_LINE: ${{ inputs.puck_line }}
+          SEED: ${{ inputs.seed }}
+          GAME_DATE: ${{ inputs.game_date }}
+        run: |
+          set -euo pipefail
+          python -m nhl.elite --home "$HOME_TEAM" --away "$AWAY_TEAM" \
+            --trials "$TRIALS" --total "$TOTAL" --puck-line "$PUCK_LINE" \
+            --seed "$SEED" --game-date "$GAME_DATE" --output nhl-elite-results.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p = json.loads(Path("nhl-elite-results.json").read_text(encoding="utf-8"))
+          expected = ( "${{ inputs.home }}".upper(), "${{ inputs.away }}".upper() )
+          actual = (str(p.get("home", "")).upper(), str(p.get("away", "")).upper())
+          if actual != expected:
+              raise SystemExit(f"MATCHUP IDENTITY FAILURE: expected {expected}, got {actual}")
+          if int(p.get("trials", 0)) < 1000:
+              raise SystemExit("Simulation trial count is below the minimum.")
+          print(f"VERIFIED NHL MATCHUP: {actual[1]} at {actual[0]}; trials={p['trials']}; game_date=${{ inputs.game_date }}")
+          report = [
+              "DOUG'S ELITE NHL SIMULATOR",
+              f"{actual[1]} at {actual[0]} | Game date ${{ inputs.game_date }}",
+              f"Trials: {p['trials']:,} | Seed: {p.get('seed')}",
+              f"Projected score: {actual[0]} {p['projected_score']['home']:.2f} - {actual[1]} {p['projected_score']['away']:.2f}",
+              f"Moneyline: {actual[0]} {p['moneyline_pct']['home']:.2f}% | {actual[1]} {p['moneyline_pct']['away']:.2f}%",
+              f"Puck line: {actual[0]} -1.5 {p['puck_line_pct']['home_minus_1_5']:.2f}% | {actual[1]} +1.5 {p['puck_line_pct']['away_plus_1_5']:.2f}%",
+              f"Total {p['total_line']}: Over {p['total_pct']['over']:.2f}% | Under {p['total_pct']['under']:.2f}% | Push {p['total_pct']['push']:.2f}%",
+              f"Regulation tie: {p['regulation_tie_pct']:.2f}%",
+              f"Projected shots: {actual[0]} {p['projected_shots']['home']:.1f} | {actual[1]} {p['projected_shots']['away']:.1f}",
+              "",
+              "GOALIE STATUS: projected from season starts; confirm official starters before betting.",
+              "LINEUP / INJURY STATUS: not verified by the NHL data endpoint; confirm official scratches and injuries.",
+              "MODEL LIMITATIONS: player props use independent Poisson approximations; no betting edge without sportsbook odds and vig removal."
+          ]
+          Path("nhl-elite-results.txt").write_text("\\n".join(report) + "\\n", encoding="utf-8")
+          print("\\n".join(report))
+          PY
+      - name: Upload NHL results
+        uses: actions/upload-artifact@v4
+        with:
+          name: nhl-elite-matchup-results
+          retention-days: 14
+          if-no-files-found: error
+          path: |
+            nhl-elite-results.json
+            nhl-elite-results.txt
