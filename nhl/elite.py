@@ -27,8 +27,10 @@ def get_json(url, timeout=25):
         raise RuntimeError(f"NHL API HTTP {exc.code} for {url}: {detail}") from exc
 
 def stats_report(kind, season, limit=1000):
+    # NHL Stats REST rejects equality-only season filters with
+    # "Unsupported request (SEASON)". Use an inclusive range for one season.
     q = urllib.parse.urlencode({"isAggregate":"false","isGame":"false","limit":str(limit),
-        "cayenneExp":f"gameTypeId=2 and seasonId={season}"})
+        "cayenneExp":f"gameTypeId=2 and seasonId<={season} and seasonId>={season}"})
     payload = get_json(f"{STATS}/{kind}/summary?{q}")
     rows = payload.get("data", [])
     if not isinstance(rows, list):
